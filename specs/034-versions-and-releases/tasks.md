@@ -96,20 +96,20 @@ for a run the maintainer hasn't started.
 
 ## Stage 5: `nnh` and the version string
 
-- [ ] **T5.1** `NNH_TOOL_VERSION` = `NNHGE_VERSION_STRING` — files: `tools/nnh/CMakeLists.txt`,
+- [x] **T5.1** `NNH_TOOL_VERSION` = `NNHGE_VERSION_STRING` — files: `tools/nnh/CMakeLists.txt`,
   `tools/nnh/tests/test_build_info.cpp` — test: `test_build_info.cpp`, ctest `nnh_new_files` (`--version` line) —
   covers FR-1
 - [x] **T5.2** (done in stage 1: see plan "Stage 1 refinements") Engine folder and version from `version.hpp` (C++ reader with the parser's rules; fuzz seeds) — files:
   `tools/nnh/src/new/engine_location.{hpp,cpp}`, `tools/nnh/tests/test_engine_location.cpp`,
   `tools/nnh/tests/test_fuzz_tool.cpp` — test: those (red first: a folder with a header and a `project()` taking a
   variable is an engine) — covers FR-1
-- [ ] **T5.3** [P] `doctor` reads `NNHGE_VERSION_STRING` first — files: `tools/nnh/src/doctor/project_versions.{hpp,cpp}`,
+- [x] **T5.3** [P] `doctor` reads `NNHGE_VERSION_STRING` first — files: `tools/nnh/src/doctor/project_versions.{hpp,cpp}`,
   `tools/nnh/tests/test_doctor_project.cpp` — test: those (a label on both sides → equal; numeric-only cache →
   fallback) — covers FR-1
-- [ ] **T5.4** [P] `NNH_TOOL_STATIC_RUNTIME` (Linux `-static-libstdc++ -static-libgcc`) — files:
+- [x] **T5.4** [P] `NNH_TOOL_STATIC_RUNTIME` (Linux `-static-libstdc++ -static-libgcc`) — files:
   `tools/nnh/CMakeLists.txt` — test: on the VM, `readelf -d` of an `nnh` built with it lists no `libstdc++`/`libgcc_s`
   (stage 6's `check_nnh_binary.sh`) — covers FR-17
-- [ ] **T5.5** Stage end: `nnh_tool_tests`, ctests `nnh_tool`, `nnh_pin_check`, `nnh_new_files`, `nnh_template_smoke`.
+- [x] **T5.5** Stage end: `nnh_tool_tests`, ctests `nnh_tool`, `nnh_pin_check`, `nnh_new_files`, `nnh_template_smoke`.
 
 ## Stage 6: release scripts (FR-15 to FR-22)
 

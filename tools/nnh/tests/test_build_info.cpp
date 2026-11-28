@@ -1,33 +1,16 @@
 // What nnh was built from (build_info.hpp, spec 033 FR-1).
 
 #include "build_info.hpp"
+#include "new/engine_location.hpp"
 #include "nnh_link/messages.hpp"
 #include "remote/remote_wire.hpp"
 #include "test.hpp"
 
-#include <cctype>
 #include <string>
 
 using namespace nnh::tool;
 
 namespace {
-
-bool is_version(const std::string& text) { // "<n>.<n>.<n>"
-    int dots = 0;
-    bool digit = false;
-    for (char c : text) {
-        if (c == '.') {
-            if (!digit) return false;
-            ++dots;
-            digit = false;
-        } else if (std::isdigit(static_cast<unsigned char>(c))) {
-            digit = true;
-        } else {
-            return false;
-        }
-    }
-    return dots == 2 && digit;
-}
 
 BuildInfo sample() {
     BuildInfo info;
@@ -54,6 +37,8 @@ NNH_TEST(the_version_line_names_version_protocols_host_and_build_kind) {
     info.link_protocol = 3;
     info.version = "1.2.3";
     CHECK(version_line(info) == "nnh 1.2.3 (protocol 2, link 3, linux-arm64, release build)");
+    info.version = "1.0.0-rc.1"; // spec 034: the label is part of the version nnh shows
+    CHECK(version_line(info) == "nnh 1.0.0-rc.1 (protocol 2, link 3, linux-arm64, release build)");
 }
 
 NNH_TEST(a_release_build_is_exactly_one_with_a_pin) {
@@ -69,7 +54,8 @@ NNH_TEST(a_release_build_is_exactly_one_with_a_pin) {
 
 NNH_TEST(this_nnh_reports_its_engine_version_protocols_and_host) {
     const BuildInfo& info = build_info();
-    CHECK(is_version(info.version));
+    // spec 034 FR-1: the engine's whole version, label included, as <nnh/version.hpp> of this checkout says
+    CHECK(!info.version.empty() && info.version == engine_folder_version(NNH_TOOL_SOURCE_DIR "/../.."));
     CHECK(info.remote_protocol == nnh::detail::remote::kVersion);
     CHECK(info.link_protocol == nnh::link::kProtocolVersion);
     CHECK(info.os == "windows" || info.os == "linux" || info.os == "macos");

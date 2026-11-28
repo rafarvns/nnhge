@@ -622,3 +622,16 @@ No exception is requested. The design adds one decision, D57 (proposed).
   console's code page can't print. It is 251 lines (plan: ≤ 250, one over).
 - `CHANGELOG.md`'s Unreleased section was written from the draft: one line per spec in a developer's words, 3D, live
   values and hot reload under `### Experimental`.
+
+### Stage 5 refinements
+
+- T5.2 was done in stage 1. T5.1 red: with the header set to `0.1.0-dev` for the test, `test_build_info` (now: the
+  version equals `engine_folder_version(this checkout)`) and `test_engine_location` failed while `nnh` still had the
+  numeric `NNHGE_VERSION`; green with `NNHGE_VERSION_STRING`. With the `dev` label `nnh_tool`, `nnh_pin_check`,
+  `nnh_new_files` (its `--version` pattern accepts `-dev`/`-rc.N`), `nnh_template_smoke`, `version_read` and `consumer`
+  passed, and `nnh doctor` in the repository showed `0.1.0-dev (...; this nnh: 0.1.0-dev)`; the header went back to
+  `0.1.0` (the `1.0.0-dev` bump is stage 10).
+- T5.3: `cache_engine_version` reads `NNHGE_VERSION_STRING` first (labels `dev`, `rc.N`), falling back to
+  `NNHGE_VERSION`; red on the two labelled cases first.
+- T5.4: `NNH_TOOL_STATIC_RUNTIME` (OFF) adds `-static-libstdc++ -static-libgcc` with GCC/clang outside MinGW and Apple;
+  checked on the VM in stage 6.

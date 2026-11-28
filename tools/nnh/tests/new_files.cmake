@@ -24,7 +24,7 @@ function(listing dir out_var)
     set(${out_var} "${files}" PARENT_SCOPE)
 endfunction()
 
-run(0 "^nnh [0-9]+\\.[0-9]+\\.[0-9]+ \\(protocol [0-9]+, link [0-9]+, [a-z]+-[a-z0-9]+, (release build|from a source checkout)\\)\n$" --version)
+run(0 "^nnh [0-9]+\\.[0-9]+\\.[0-9]+(-dev|-rc\\.[0-9]+)? \\(protocol [0-9]+, link [0-9]+, [a-z]+-[a-z0-9]+, (release build|from a source checkout)\\)\n$" --version)
 run(0 "nnh new <name>.*nnh doctor.*nnh --version" help)
 run(2 "unknown option '--fast' for nnh new" new demo --fast)
 run(2 "which name" new)

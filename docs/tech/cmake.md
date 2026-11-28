@@ -362,8 +362,10 @@ download. `ctest -LE consumer` skips them while developing; `scripts/vm_check.sh
 byte; the normalisation is done in hex because `file(WRITE)` is a text write on Windows). Two cache entries,
 `NNH_RELEASE_ENGINE_URL` and `NNH_RELEASE_ENGINE_SHA256`, are the release pin a release `nnh` writes into new projects
 (spec 034 sets them; both or neither, `https://` or `file://`, 64 hex digits, checked by
-`tools/nnh/nnh_release_pin.cmake` at configure); they and `NNHGE_VERSION` reach `build_info.cpp` only, so a new pin
-recompiles one file. With tests, in PC presets:
+`tools/nnh/nnh_release_pin.cmake` at configure); they and `NNHGE_VERSION_STRING` (the version with its label, what
+`nnh --version` prints) reach `build_info.cpp` only, so a new pin recompiles one file. `NNH_TOOL_STATIC_RUNTIME` (OFF;
+the release scripts turn it on) links `nnh`'s C++ runtime statically with GCC/clang outside MinGW
+(`-static-libstdc++ -static-libgcc`; MinGW always links `-static`), so a release `nnh` needs no `libstdc++`/`libgcc_s`. With tests, in PC presets:
 
 | ctest | Label | What |
 |-------|-------|------|

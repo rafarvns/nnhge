@@ -136,6 +136,14 @@ NNH_TEST(the_cache_reader_finds_the_engine_version) {
     CHECK(cache_engine_version("//NNHGE_VERSION:STRING=9.9.9\nNNHGE_VERSION_MAJOR:INTERNAL=0\n").empty());
     CHECK(cache_engine_version("NNHGE_VERSION:INTERNAL=x.y\n").empty());
     CHECK(cache_engine_version("").empty());
+    // spec 034: the whole string (with its label) first, the numbers of an older engine's cache as the fallback
+    CHECK(cache_engine_version("NNHGE_VERSION:INTERNAL=1.0.0\nNNHGE_VERSION_STRING:INTERNAL=1.0.0-rc.1\n") ==
+          "1.0.0-rc.1");
+    CHECK(cache_engine_version("NNHGE_VERSION_STRING:INTERNAL=1.1.0-dev\r\nNNHGE_VERSION:INTERNAL=1.1.0\r\n") ==
+          "1.1.0-dev");
+    CHECK(cache_engine_version("NNHGE_VERSION_STRING:INTERNAL=not a version\nNNHGE_VERSION:INTERNAL=1.0.0\n") ==
+          "1.0.0");
+    CHECK(cache_engine_version("NNHGE_VERSION_STRING:INTERNAL=1.0.0-beta\n").empty());
     CHECK(project_pin_url("set(nnhge_url \"https://a/b.tar.gz\")\n") == "https://a/b.tar.gz");
     CHECK(project_pin_url("set(nnhge_url \"\")\n").empty());
     CHECK(project_pin_url("FetchContent_Declare(nnhge URL https://x)\n")

@@ -167,15 +167,15 @@ for a run the maintainer hasn't started.
 
 ## Stage 8: notices and audit (FR-17, FR-19, FR-24; constitution IX)
 
-- [ ] **T8.1** Licence audit of what each package links: static libstdc++/libgcc, MinGW-w64 CRT and winpthreads, Ryu,
+- [x] **T8.1** Licence audit of what each package links: static libstdc++/libgcc, MinGW-w64 CRT and winpthreads, Ryu,
   stb_vorbis, libctru, citro2d, citro3d, newlib, devkitARM's libstdc++; the notices texts — files:
   `scripts/release/data/NOTICES-nnh.txt`, `NOTICES-3ds.txt`, `docs/tech/third-party.md` — test: review; `build_nnh.sh` and
   `build_3ds.sh` refuse to pack without them — covers FR-17, FR-19
-- [ ] **T8.2** [P] Asset audit: every file in `examples/*/assets`, `apps/`, the template and `tests/consumer` assets the
+- [x] **T8.2** [P] Asset audit: every file in `examples/*/assets`, `apps/`, the template and `tests/consumer` assets the
   3DS package embeds is engine-made (provenance noted) or carries its licence; the example sounds' provenance recorded —
   files: the assets' `README`/licence files, `docs/tech/third-party.md` — test: review; checklist line — covers FR-19,
   FR-24
-- [ ] **T8.3** [P] Package READMEs (`nnh`: docs at the tag, `SHA256SUMS` on Linux and PowerShell, the unsigned
+- [x] **T8.3** [P] Package READMEs (`nnh`: docs at the tag, `SHA256SUMS` on Linux and PowerShell, the unsigned
   `nnh.exe` warning; 3DS: SD card layout, FBI, the NNH Link `.cia` note) — files: `scripts/release/data/*.txt.in` —
   test: `make_all.sh --snapshot` output read — covers FR-17, FR-19, FR-21
 

@@ -691,3 +691,18 @@ No exception is requested. The design adds one decision, D57 (proposed).
   `on:` as expected) and `check_workflows.sh` passes; the dry run (part B, R1) is the real test.
 - `check_workflows.sh` is tested on copies of the real files with each rule broken once by `sed` (8 cases), so the
   fixtures follow the files; red: each case ran against the script before its rule existed.
+
+### Stage 8 refinements
+
+- **Licences** (`docs/tech/third-party.md`, "What the release packages contain"): the `nnh` packages carry Ryu's BSL
+  notice, winpthreads' MIT-style notice and the GCC Runtime Library Exception (static libstdc++/libgcc, no notice
+  needed); the 3DS package carries libctru/citro2d/citro3d's zlib text, newlib's BSD-style licences by reference to
+  `COPYING.NEWLIB` (which holds the notices they ask to keep), devkitARM's runtime exception and the stb_vorbis credit.
+  Written in stage 6 because the packaging steps refuse to pack without them.
+- **Assets** (the 56 media files of `examples/`, `apps/`, the template and `tests/consumer`): every one is written by a
+  script in the repository or is a byte-identical copy of one that is (the reload example's HUD font = the localization
+  example's), except the OFL-licensed *NNHGE Example Sans JP*, whose licence is packed with the game. NNH Link ships no
+  assets. The check was a name search of each file in its example's scripts and READMEs (no automatic check: a
+  checklist line).
+- `docs/process/releasing.md` came with this stage (its checklist holds the audit line the stage asks for); stage 9 adds
+  the rest of the docs.

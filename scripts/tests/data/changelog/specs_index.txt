@@ -1,0 +1,10 @@
+# Specs
+
+| # | Spec | Status |
+|---|------|--------|
+| 001 | [Event bus and scenes](001-event-bus/spec.md) | implemented |
+| 002 | [Core foundation](002-core/spec.md) (logs, errors) | implemented, verified on 3DS |
+| 004 | [2D graphics](004-2d-graphics/spec.md) (textures) | **implemented** 2026-11-20; [plan](004-2d-graphics/plan.md) |
+| 003 | [Full input](003-full-input/spec.md) | implemented — New 3DS run pending |
+| 005 | [Text](005-text/spec.md) | approved (2026-11-21) |
+| 006 | [Window](006-window/spec.md) | not implemented yet |

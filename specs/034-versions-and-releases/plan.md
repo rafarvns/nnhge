@@ -609,3 +609,16 @@ No exception is requested. The design adds one decision, D57 (proposed).
   cache, against the 401 s clean `pc-debug` build of stage 0 (well under the +3 % target); the one-file edit is
   unchanged (nothing includes them). Built in `pc-debug`, `3ds-release` (with `v1_3ds.cpp`) and `3ds-dev`, 0 warnings.
 - `hello.3dsx` unchanged.
+
+### Stage 4 refinements
+
+- `scripts/docs_changelog.py` holds both drafts (changelog and checklist: one small module, 110 lines, instead of
+  adding the checklist to `docs_tool.py`). "Implemented" = the status cell holds the word `implemented` not preceded by
+  `not ` (bold or plain, wherever in the cell): it reads all 33 implemented specs of today's index and leaves 034 out.
+  ROADMAP links are rewritten for a file at the root (`../specs/` → `specs/`, `api/x.md` → `docs/api/x.md`).
+  `--after-release X.Y.Z` = the highest `specs/NNN-` its CHANGELOG section links. `checklist` accepts release and
+  candidate versions only (`X.Y.Z`, `X.Y.Z-rc.N`) and replaces every `X.Y.Z` of the section.
+- `docs_tool.py` prints UTF-8 (`sys.stdout.reconfigure`): the draft quotes docs with `→` and `—`, which a Windows
+  console's code page can't print. It is 251 lines (plan: ≤ 250, one over).
+- `CHANGELOG.md`'s Unreleased section was written from the draft: one line per spec in a developer's words, 3D, live
+  values and hot reload under `### Experimental`.

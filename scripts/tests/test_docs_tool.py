@@ -88,5 +88,60 @@ class StabilityCheck(unittest.TestCase):
         self.assertEqual(stability.check(ROOT, ROOT / "docs/api/stability.md"), [])
 
 
+changelog = load("docs_changelog")
+CL = DATA / "changelog"
+
+
+def text(path: Path) -> str:
+    return path.read_text(encoding="utf-8")
+
+
+class ChangelogDraft(unittest.TestCase):
+    def draft(self, after=None):
+        return changelog.draft(text(CL / "specs_index.txt"), text(CL / "roadmap.txt"), after)
+
+    def test_every_implemented_spec_in_number_order_with_its_roadmap_lines(self):
+        self.assertEqual(self.draft(), text(CL / "expected_all.txt"))
+
+    def test_after_a_spec_starts_with_the_next_one(self):
+        self.assertEqual(self.draft(2), text(CL / "expected_after_002.txt"))
+
+    def test_the_draft_is_the_same_twice(self):
+        self.assertEqual(self.draft(1), self.draft(1))
+
+    def test_an_unknown_spec_number_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "no spec 099 in the specs index"):
+            self.draft(99)
+
+    def test_after_a_release_starts_after_the_highest_spec_its_section_links(self):
+        self.assertEqual(changelog.highest_spec(text(CL / "changelog.txt"), "0.2.0"), 2)
+        self.assertEqual(changelog.highest_spec(text(CL / "changelog.txt"), "0.1.0"), 1)
+
+    def test_a_release_without_a_section_is_refused(self):
+        with self.assertRaisesRegex(ValueError, r"no section \[0\.3\.0\]"):
+            changelog.highest_spec(text(CL / "changelog.txt"), "0.3.0")
+
+    def test_the_command_writes_no_file(self):
+        before = {p: p.stat().st_mtime_ns for p in ROOT.glob("*.md")}
+        changelog.draft(text(ROOT / "specs/README.md"), text(ROOT / "docs/ROADMAP.md"), None)
+        self.assertEqual(before, {p: p.stat().st_mtime_ns for p in ROOT.glob("*.md")})
+
+
+class Checklist(unittest.TestCase):
+    def test_the_checklist_section_with_the_version_filled_in(self):
+        page = text(DATA / "checklist" / "releasing.txt")
+        self.assertEqual(changelog.checklist(page, "1.0.0-rc.1"), text(DATA / "checklist" / "expected.txt"))
+
+    def test_a_version_that_is_not_a_release_is_refused(self):
+        page = text(DATA / "checklist" / "releasing.txt")
+        for bad in ("1.0", "1.0.0-beta", "1.1.0-dev", "v1.0.0"):
+            with self.assertRaises(ValueError):
+                changelog.checklist(page, bad)
+
+    def test_a_page_without_a_checklist_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "no '## Checklist' section"):
+            changelog.checklist("# Releasing\n\nNothing.\n", "1.0.0")
+
+
 if __name__ == "__main__":
     unittest.main(argv=[sys.argv[0], "-v"] + sys.argv[1:])

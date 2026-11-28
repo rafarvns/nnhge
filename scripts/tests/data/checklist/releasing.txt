@@ -1,0 +1,14 @@
+# Releasing (fixture)
+
+Intro.
+
+## Checklist
+
+Release vX.Y.Z:
+
+- [ ] `set_version.cmake X.Y.Z` committed
+- [ ] the tag `vX.Y.Z` pushed **(maintainer's OK)**
+
+## After the release
+
+- not part of the checklist

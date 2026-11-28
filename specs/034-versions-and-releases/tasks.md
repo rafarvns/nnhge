@@ -82,13 +82,13 @@ for a run the maintainer hasn't started.
 
 ## Stage 4: changelog (FR-13, FR-14)
 
-- [ ] **T4.1** `docs_tool.py changelog [--after NNN | --after-release X.Y.Z]` — files: `scripts/docs_changelog.py`,
+- [x] **T4.1** `docs_tool.py changelog [--after NNN | --after-release X.Y.Z]` — files: `scripts/docs_changelog.py`,
   `scripts/docs_tool.py`, `scripts/tests/data/changelog/` (`specs_index.txt`, `roadmap.txt`, `changelog.txt`,
   `expected_*.txt`) — test: `docs_tool_tests` (expected lines exactly, twice the same, no file written, an unknown spec
   number refused) — covers FR-14, AC-5
-- [ ] **T4.2** [P] `docs_tool.py checklist X.Y.Z` (the checklist section of `releasing.md`, version filled in) — files:
+- [x] **T4.2** [P] `docs_tool.py checklist X.Y.Z` (the checklist section of `releasing.md`, version filled in) — files:
   `scripts/docs_tool.py` — test: `docs_tool_tests` on a fixture page — covers FR-24
-- [ ] **T4.3** `CHANGELOG.md` with Unreleased (seeded from the draft for specs 001–034, edited into a game developer's
+- [x] **T4.3** `CHANGELOG.md` with Unreleased (seeded from the draft for specs 001–034, edited into a game developer's
   words); `CHANGELOG.md` as the wiki page `Changelog`; the rule "each spec's merge adds its Unreleased line" —
   files: `CHANGELOG.md`, `scripts/docs_tool.py` (`SINGLE_PAGES`), `docs/process/documentation.md`,
   `.claude/skills/nnh-docs/SKILL.md` — test: `docs_tool.py check`; wiki preview (`docs_tool.py wiki build/wiki-preview`)

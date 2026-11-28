@@ -644,6 +644,10 @@ set(_nnh_reload_sources
 )
 target_sources(nnh_core_objects PRIVATE ${_nnh_reload_pure_sources} ${_nnh_reload_sources})
 target_include_directories(nnh_core_objects PUBLIC include PRIVATE src)
+# FR-3 (spec 034): what CMake read from <nnh/version.hpp>, on version_check.cpp only (a version bump recompiles it alone).
+target_sources(nnh_core_objects PRIVATE src/core/version_check.cpp)
+set_source_files_properties(src/core/version_check.cpp TARGET_DIRECTORY nnh_core_objects PROPERTIES COMPILE_DEFINITIONS
+    "NNH_CMAKE_VERSION_MAJOR=${NNHGE_VERSION_MAJOR};NNH_CMAKE_VERSION_MINOR=${NNHGE_VERSION_MINOR};NNH_CMAKE_VERSION_PATCH=${NNHGE_VERSION_PATCH};NNH_CMAKE_VERSION_STRING=\"${NNHGE_VERSION_STRING}\"")
 target_link_libraries(nnh_core_objects PRIVATE nnh::core_contract nnh_stb_vorbis nnh_ryu)
 target_include_directories(nnh_core_objects PRIVATE ${PROJECT_SOURCE_DIR}/third_party/stb_vorbis)
 nnh_engine_options(nnh_core_objects)

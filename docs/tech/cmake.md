@@ -283,8 +283,16 @@ from any of its folders ([guide](../guides/game-projects.md)). What makes that w
   `CMAKE_CXX_STANDARD` / `CMAKE_CXX_EXTENSIONS`, and `NNH_CCACHE` as its compiler launcher unless the calling folder set
   one. Inside the repository the calling folders already have all three, so nothing changes. `NNH_CCACHE` is searched
   only when undefined or `*-NOTFOUND`: `-DNNH_CCACHE=` turns the cache off.
-- **Version.** `cmake/nnh_version.cmake` sets `NNHGE_VERSION`, `NNHGE_VERSION_MAJOR`, `_MINOR`, `_PATCH` (INTERNAL cache
-  entries, from `project(nnhge VERSION ...)`) and prints `NNHGE <version>: <engine folder>` at every configure.
+- **Version** (spec 034, D57; [api/version.md](../api/version.md)). The one place is the five `NNH_VERSION_*` lines of
+  `engine/core/include/nnh/version.hpp`. The top-level `CMakeLists.txt` reads them before `project()` with
+  `nnh_version_read()` (`cmake/nnh_version_read.cmake`: each line once, numbers below 1000 without leading zeros, the
+  label `""`, `dev` or `rc.N`, the string equal to the parts; a bad header stops the configure naming its line) and
+  passes the numbers to `project(nnhge VERSION ...)`; editing the header reconfigures (`CMAKE_CONFIGURE_DEPENDS`).
+  `cmake/nnh_version.cmake` then sets `NNHGE_VERSION` (numeric), `NNHGE_VERSION_MAJOR`, `_MINOR`, `_PATCH`,
+  `NNHGE_VERSION_LABEL` and `NNHGE_VERSION_STRING` (INTERNAL cache entries) and prints `NNHGE <string>: <engine folder>`
+  at every configure. `engine/core/src/core/version_check.cpp` gets what CMake read as definitions on that file only and
+  `static_assert`s the header agrees (FR-3). ctests: `version_read` (the parser's cases, the real header against the
+  build, a scratch configure), `version_header_alone` (the header alone, `-Werror`), `version_glibc_macros` (Linux).
 - **Outputs** go under `CMAKE_BINARY_DIR` (the game's build folder): the manifest, `dist/`, `_tools/`, `_host/`; the
   engine's own build under `_deps/nnhge-build/` (FetchContent) or the `add_subdirectory` binary folder. Nothing is
   written into the engine's source folder.

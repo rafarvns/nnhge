@@ -77,6 +77,7 @@ add_library(nnh_tool_lib STATIC
     src/new/project_name.cpp
     src/new/project_writer.cpp
     src/new/template_render.cpp
+    src/new/version_header.cpp
     ${CMAKE_CURRENT_BINARY_DIR}/template_files.cpp
     src/new/unique_id.cpp
     src/preset_names.cpp

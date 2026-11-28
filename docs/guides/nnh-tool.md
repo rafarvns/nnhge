@@ -173,6 +173,7 @@ until the game exits:
 nnh: found the console at 192.168.10.52
 nnh: sending hello.3dsx (260 KB) to 192.168.10.52
 nnh: hello is running; its log follows (also in build/logs/hello-20261118-170133.txt)
+[f0        0.048s] I app    NNHGE 1.0.0 (Development)
 [f0        0.048s] I app    started "Hello NNHGE" (Development build), data in sdmc:/3ds/hello-nnhge/
 [f421      8.996s] I app    shutdown after 421 frames
 nnh: hello closed

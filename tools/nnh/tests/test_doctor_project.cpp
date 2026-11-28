@@ -15,6 +15,10 @@ const char* const kPresets =
   {"name": "3ds-dev"}, {"name": "3ds-release"}], "buildPresets": [{"name": "pc-dev"}, {"name": "pc-release"},
   {"name": "3ds-dev"}, {"name": "3ds-release"}]})";
 
+/// An engine's <nnh/version.hpp> (spec 034: where nnh reads an engine folder's version).
+const char* const kVersionHeader = "#define NNH_VERSION_MAJOR 0\n#define NNH_VERSION_MINOR 1\n#define NNH_VERSION_PATCH 0\n"
+                                   "#define NNH_VERSION_LABEL \"\"\n#define NNH_VERSION_STRING \"0.1.0\"\n";
+
 /// A game project in E:/games/demo made by nnh new (no pin).
 FakeMachine project_machine() {
     FakeMachine m = windows_machine();
@@ -71,12 +75,12 @@ NNH_TEST(another_engine_version_warns_with_the_fix) {
 
 NNH_TEST(the_engine_repository_reports_its_own_version) {
     FakeMachine m = windows_machine();
-    m.file_text["E:/games/demo/CMakeLists.txt"] =
-        "cmake_minimum_required(VERSION 3.25)\nproject(nnhge VERSION 0.1.0 LANGUAGES C CXX)\n";
+    m.file_text["E:/games/demo/engine/core/include/nnh/version.hpp"] = kVersionHeader; // spec 034: the one place
     m.file_text["E:/games/demo/CMakePresets.json"] = kPresets;
     const DoctorReport r = project(m, false);
     CHECK(check(r, "This project", "nnh.toml").name == "<missing>");
-    CHECK(check(r, "This project", "engine").found == "0.1.0 (CMakeLists.txt; this nnh: 0.1.0)");
+    CHECK(check(r, "This project", "engine").found ==
+          "0.1.0 (engine/core/include/nnh/version.hpp; this nnh: 0.1.0)");
 }
 
 NNH_TEST(a_malformed_nnh_toml_fails_and_unknown_keys_warn) {
@@ -104,7 +108,7 @@ NNH_TEST(a_missing_preset_fails) {
 NNH_TEST(the_local_engine_variable_is_checked) {
     FakeMachine m = project_machine();
     m.env["NNHGE_ENGINE_DIR"] = "E:/src/nnhge";
-    m.file_text["E:/src/nnhge/CMakeLists.txt"] = "project(nnhge VERSION 0.1.0 LANGUAGES C CXX)\n";
+    m.file_text["E:/src/nnhge/engine/core/include/nnh/version.hpp"] = kVersionHeader;
     m.files.insert("E:/src/nnhge/cmake/nnh_game.cmake");
     DoctorCheck v = check(project(m), "This project", "NNHGE_ENGINE_DIR");
     CHECK(v.state == CheckState::Ok && v.found == "E:/src/nnhge (NNHGE 0.1.0)");

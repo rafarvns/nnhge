@@ -131,27 +131,65 @@ NNH_TEST(the_engine_option_accepts_msys_and_relative_forms) {
     CHECK(engine_dir_from_option("/home/me/nnhge/", "/tmp", false) == "/home/me/nnhge");
 }
 
-NNH_TEST(the_engine_version_is_read_from_its_top_level_project) {
-    CHECK(engine_version_from_cmakelists(
-              "cmake_minimum_required(VERSION 3.25)\n\nproject(nnhge VERSION 0.1.0 LANGUAGES C CXX)\n") ==
-          "0.1.0");
-    CHECK(engine_version_from_cmakelists("project(nnhge VERSION 12.34.56)") == "12.34.56");
-    CHECK(engine_version_from_cmakelists("project(mygame VERSION 0.1.0)").empty());
-    CHECK(engine_version_from_cmakelists("# project(nnhge VERSION 0.1.0)\n").empty());
-    CHECK(engine_version_from_cmakelists("project(nnhge VERSION x.y)").empty());
-    CHECK(engine_version_from_cmakelists("").empty());
+namespace {
+
+/// A version header in the shape cmake/nnh_version_read.cmake reads.
+std::string version_header(const std::string& label = "", const std::string& text = "0.1.0") {
+    return "#pragma once\n// The version\n#define NNH_VERSION_MAJOR 0\n#define NNH_VERSION_MINOR 1\n"
+           "#define NNH_VERSION_PATCH 0\n#define NNH_VERSION_LABEL \"" +
+           label + "\"\n#define NNH_VERSION_STRING \"" + text + "\"\n#define NNH_VERSION NNH_VERSION_OF(0, 1, 0)\n";
 }
 
-NNH_TEST(an_engine_folder_needs_its_project_and_the_game_module) {
+/// `text` with every `from` replaced by `to`.
+std::string replaced(std::string text, const std::string& from, const std::string& to) {
+    for (std::size_t at = text.find(from); at != std::string::npos; at = text.find(from, at + to.size()))
+        text.replace(at, from.size(), to);
+    return text;
+}
+
+} // namespace
+
+NNH_TEST(the_engine_version_is_read_from_its_version_header) { // spec 034 FR-1: the rules of nnh_version_read
+    CHECK(engine_version_from_header(version_header()) == "0.1.0");
+    CHECK(engine_version_from_header(version_header("rc.1", "0.1.0-rc.1")) == "0.1.0-rc.1");
+    CHECK(engine_version_from_header(version_header("dev", "0.1.0-dev")) == "0.1.0-dev");
+    CHECK(engine_version_from_header(replaced(version_header(), "\n", "\r\n")) == "0.1.0");
+    CHECK(engine_version_from_header(replaced(version_header(), "PATCH 0", "PATCH 0 // patch")) == "0.1.0");
+    CHECK(engine_version_from_header(
+              replaced(replaced(version_header(), "MINOR 1", "MINOR 999"), "\"0.1.0\"", "\"0.999.0\"")) == "0.999.0");
+}
+
+NNH_TEST(a_version_header_breaking_a_rule_gives_no_version) {
+    CHECK(engine_version_from_header("").empty());
+    CHECK(engine_version_from_header(replaced(version_header(), "#define NNH_VERSION_PATCH 0\n", "")).empty());
+    CHECK(engine_version_from_header(version_header() + "#define NNH_VERSION_MINOR 1\n").empty()); // twice
+    CHECK(engine_version_from_header(replaced(version_header(), "MINOR 1", "MINOR 01")).empty());
+    CHECK(engine_version_from_header(replaced(version_header(), "MINOR 1", "MINOR 1000")).empty());
+    CHECK(engine_version_from_header(replaced(version_header(), "MINOR 1", "MINOR x")).empty());
+    CHECK(engine_version_from_header(replaced(version_header(), "MAJOR 0", "MAJOR 999")).empty()); // string differs
+    CHECK(engine_version_from_header(version_header("beta", "0.1.0-beta")).empty());
+    CHECK(engine_version_from_header(version_header("rc.0", "0.1.0-rc.0")).empty());
+    CHECK(engine_version_from_header(version_header("rc.01", "0.1.0-rc.01")).empty());
+    CHECK(engine_version_from_header(version_header("", "0.1.1")).empty());
+    CHECK(engine_version_from_header(version_header("dev", "0.1.0")).empty());
+    CHECK(engine_version_from_header(replaced(version_header(), "\"0.1.0\"", "0.1.0")).empty()); // unquoted
+    CHECK(engine_version_from_header(replaced(version_header(), "#define NNH_VERSION_MAJOR", "  #define NNH_VERSION_MAJOR"))
+              .empty()); // not at the start of a line
+}
+
+NNH_TEST(an_engine_folder_needs_its_version_header_and_the_game_module) {
     namespace fs = std::filesystem;
     const fs::path root = fs::path(NNH_TOOL_TEST_TMP) / "engine_folder";
     std::error_code ec;
     fs::remove_all(root, ec);
     fs::create_directories(root / "cmake");
-    std::ofstream(root / "CMakeLists.txt") << "project(nnhge VERSION 0.3.1 LANGUAGES C CXX)\n";
+    fs::create_directories(root / "engine/core/include/nnh");
+    // project() takes the header's numbers through variables (spec 034): the folder is found by its header.
+    std::ofstream(root / "CMakeLists.txt") << "project(nnhge VERSION ${NNHGE_HEADER_MAJOR}.${NNHGE_HEADER_MINOR})\n";
+    std::ofstream(root / "engine/core/include/nnh/version.hpp") << version_header("rc.2", "0.1.0-rc.2");
     CHECK(engine_folder_version(root.generic_string()).empty()); // no cmake/nnh_game.cmake yet
     std::ofstream(root / "cmake" / "nnh_game.cmake") << "\n";
-    CHECK(engine_folder_version(root.generic_string()) == "0.3.1");
+    CHECK(engine_folder_version(root.generic_string()) == "0.1.0-rc.2");
     CHECK(engine_folder_version((root / "missing").generic_string()).empty());
     CHECK(engine_folder_version(NNH_TOOL_SOURCE_DIR "/../..") == build_info().version); // this checkout
 }

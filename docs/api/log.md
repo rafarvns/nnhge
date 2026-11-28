@@ -15,6 +15,7 @@ NNH_LOG_WARN(player, "health below zero: %d", hp);
 Output (PC terminal, colored by level; 3DS: the `3dslink -s` terminal):
 
 ```
+[f0        0.000s] I app    NNHGE 1.0.0 (Development)
 [f0        0.000s] I app    started "My Game" (Development build)
 [f120      2.003s] I player spawned at 10,20
 ```

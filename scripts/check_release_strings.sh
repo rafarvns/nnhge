@@ -9,6 +9,8 @@ set -eu
 binary="$1"
 # Format strings of NNH_LOG_INFO calls in the engine; they must be compiled out in Release.
 forbidden='shutdown after %llu frames|started "%s" \(%s build\)'
+# The engine version line at start (spec 034 FR-4).
+forbidden="$forbidden"'|NNHGE %s \(%s\)'
 # Console remote (spec 013): only Debug/Development builds may be driven from the PC. Its log texts, and the
 # names of its hooks and platform functions (found when the binary keeps symbols: the .elf, MinGW .exe).
 forbidden="$forbidden"'|remote control on|remote input off|its time is not representative|could not be read back'

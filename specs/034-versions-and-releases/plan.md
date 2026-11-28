@@ -545,3 +545,35 @@ No exception is requested. The design adds one decision, D57 (proposed).
     *Recommendation: yes* (no new option on the promised list).
 14. **Spec status**: after Part A's merge, `specs/README.md` says "tooling merged, rc.1 next"; `implemented` only after
     `v1.0.0` (AC-12). *Recommendation: yes.*
+
+## Implementation notes (part A)
+
+### Stage 0 baselines (2026-11-27, worktree `spec-034` from `0348ba3`, maintainer's Windows machine)
+
+- `pc-debug` clean all-targets build: 401 s (ccache on, cold for this folder); `3ds-release` clean: 134 s.
+- `nnh_tests` 4143 tests, `nnh_tool_tests` 401.
+- `hello` one-file edit (3 runs): simulator 2.97 / 2.29 / 2.28 s, `.3dsx` 4.45 / 3.73 / 3.62 s.
+- `3ds-release` `hello.3dsx` SHA-256 `9e7bbe46883ca30bc8e8239425fa65cfc2e05772a38cb48b5b55dc9cba1504f1` (247 628 bytes;
+  compared only in this worktree, the binary embeds absolute paths).
+
+### Stage 1 refinements
+
+- **FR-3 mutations** (recorded): `NNH_VERSION_STRING` edited alone (`"0.1.1"`) → the configure stops at
+  `version.hpp:22: NNH_VERSION_STRING "0.1.1" is not "0.1.0"`; `NNH_VERSION_MAJOR` edited alone (`1`) → the configure
+  stops at the same line (the string no longer equals the parts). The C++ side, compiled with stale CMake values
+  (major 1, string `"0.1.0-dev"`): `static assertion failed: <nnh/version.hpp> and CMake disagree on the major version`
+  and `... on the version string`.
+- The parser is `nnh_version_parse(<header> <prefix> <error_var>)` (testable in one `cmake -P`, no child per case) with
+  `nnh_version_read()` the stopping wrapper the top-level uses. `'\r'` is dropped first, so a CRLF checkout reads the
+  same (a case in `version_read`).
+- **Moved from stage 5 (T5.2):** `project()` taking variables broke `nnh new`'s engine-folder test at once (`nnh_tool`,
+  `nnh_new_files` and `nnh doctor`'s repository check read `project(nnhge VERSION x.y.z`), so the C++ header reader
+  (`engine_version_from_header`, in a new `tools/nnh/src/new/version_header.cpp` to keep `engine_location.cpp` small)
+  and its use by `nnh new` and `doctor` came with stage 1. `engine_version_from_cmakelists` is gone.
+- `tests/consumer_tools/run_consumer.cmake` read the expected version from `project(nnhge VERSION`; it now reads the
+  header through `nnh_version_read()` (the `consumer` ctest failed first).
+- `hello.3dsx` (3ds-release) after stage 1: byte-identical to stage 0 (the log line is compiled out; `version_check.cpp`
+  has no code). `check_release_strings.sh` gains `NNHGE %s \(%s\)`: it fails on the Debug `hello.exe`, passes on the
+  Release `hello.3dsx`.
+- `3ds-release` and `3ds-dev` build with 0 warnings; `pc-debug` 0 warnings; `nnh_tests` 4149 (both orders),
+  `nnh_tool_tests` 403.

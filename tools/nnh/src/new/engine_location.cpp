@@ -64,8 +64,8 @@ EngineChoice choose_engine(const BuildInfo& info, const std::string& engine_opti
         c.local_version = version_of(c.local_dir);
         if (c.local_version.empty()) {
             c.error = "--engine " + c.local_dir +
-                      " is not an NNHGE engine folder (no project(nnhge VERSION ...) in its "
-                      "CMakeLists.txt, or no cmake/nnh_game.cmake)";
+                      " is not an NNHGE engine folder (no valid engine/core/include/nnh/version.hpp, or no "
+                      "cmake/nnh_game.cmake)";
             return c;
         }
     } else if (!info.release()) {
@@ -127,40 +127,11 @@ std::vector<std::string> env_lines(const std::string& folder, bool windows) {
             "every new shell (Windows): setx NNHGE_ENGINE_DIR \"" + folder + "\""};
 }
 
-std::string engine_version_from_cmakelists(std::string_view text) {
-    static constexpr std::string_view kStart = "project(nnhge VERSION ";
-    std::size_t line = 0;
-    while (line < text.size()) {
-        std::size_t end = text.find('\n', line);
-        if (end == std::string_view::npos) end = text.size();
-        const std::string_view l = text.substr(line, end - line);
-        if (l.substr(0, kStart.size()) == kStart) {
-            std::string v;
-            int dots = 0;
-            bool digit = false;
-            for (char ch : l.substr(kStart.size())) {
-                if (ch >= '0' && ch <= '9') {
-                    digit = true;
-                } else if (ch == '.' && digit) {
-                    ++dots;
-                    digit = false;
-                } else {
-                    break;
-                }
-                v += ch;
-            }
-            return dots == 2 && digit ? v : "";
-        }
-        line = end + 1;
-    }
-    return "";
-}
-
 std::string engine_folder_version(const std::string& dir) {
     std::error_code ec;
     if (!std::filesystem::is_regular_file(std::filesystem::path(dir) / "cmake" / "nnh_game.cmake", ec))
         return "";
-    return engine_version_from_cmakelists(read_text_file(dir + "/CMakeLists.txt", 64u * 1024u));
+    return engine_version_from_header(read_text_file(dir + "/" + kEngineVersionHeader, 64u * 1024u));
 }
 
 } // namespace nnh::tool

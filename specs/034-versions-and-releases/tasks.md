@@ -17,32 +17,32 @@ for a run the maintainer hasn't started.
 
 ## Stage 0: start
 
-- [ ] **T0.1** Disk and worktree: `df -h /e` ≥ 10 GB (plan question 12: remove the merged `spec-033` worktree's build
+- [x] **T0.1** Disk and worktree: `df -h /e` ≥ 10 GB (plan question 12: remove the merged `spec-033` worktree's build
   folders first, with the maintainer's OK); worktree `spec-034` from `main`; fresh `pc-debug`, `3ds-release` builds.
   Baselines in `build/ref-034/` (not committed): `hello.3dsx` (3ds-release) SHA-256, `nnh_tests`/`nnh_tool_tests`
   counts, clean `pc-debug` all-targets build time, `hello` one-file edit (3 runs, simulator and `.3dsx`).
 
 ## Stage 1: the version (FR-1 to FR-4)
 
-- [ ] **T1.1** `nnh_version_read(<header> <prefix>)`: five lines, numbers, labels `""`/`dev`/`rc.N`, string = parts,
+- [x] **T1.1** `nnh_version_read(<header> <prefix>)`: five lines, numbers, labels `""`/`dev`/`rc.N`, string = parts,
   minor/patch < 1000; failures name the header and line — files: `cmake/nnh_version_read.cmake`,
   `tests/version/read_check.cmake` + case headers, `tests/version.cmake` — test: ctest `version_read` — covers FR-1, FR-5
-- [ ] **T1.2** `<nnh/version.hpp>` (still `0.1.0`, label `""`, so nothing else changes yet): macros, `NNH_VERSION_OF`,
+- [x] **T1.2** `<nnh/version.hpp>` (still `0.1.0`, label `""`, so nothing else changes yet): macros, `NNH_VERSION_OF`,
   `NNH_DEPRECATED`, `Version`, `version()`, `version_string()`, `version_number()`, `version_at_least()`; the umbrella
   includes it — files: `engine/core/include/nnh/version.hpp`, `nnh.hpp` — test: `tests/core/test_version.cpp` (values
   against `NNH_TEST_CMAKE_VERSION_*` given by the tests' CMake), ctests `version_header_alone` (`alone.cpp`, an include
   folder holding only the header, `-Werror`) and, on Linux, `version_glibc_macros` — covers FR-2
-- [ ] **T1.3** CMake reads the header before `project()`; `CMAKE_CONFIGURE_DEPENDS`; `NNHGE_VERSION_LABEL`,
+- [x] **T1.3** CMake reads the header before `project()`; `CMAKE_CONFIGURE_DEPENDS`; `NNHGE_VERSION_LABEL`,
   `NNHGE_VERSION_STRING`; status line — files: `CMakeLists.txt`, `cmake/nnh_version.cmake` — test: `version_read` cases
   through the top-level path (a scratch configure in `read_check.cmake`), the consumer test's `NNHGE_VERSION` check still
   green — covers FR-1, FR-3
-- [ ] **T1.4** `version_check.cpp` with the CMake definitions on that file only — files:
+- [x] **T1.4** `version_check.cpp` with the CMake definitions on that file only — files:
   `engine/core/src/core/version_check.cpp`, `engine/core/CMakeLists.txt` — test: the build itself; the two mutations of
   plan "FR-3" (string only, major only) recorded in plan.md "Stage 1 results" — covers FR-3
-- [ ] **T1.5** [P] The log line `NNHGE <string> (<flavour>)` before `started "..."`; `check_release_strings.sh` gains its
+- [x] **T1.5** [P] The log line `NNHGE <string> (<flavour>)` before `started "..."`; `check_release_strings.sh` gains its
   format — files: `engine/core/src/app/app.cpp`, `scripts/check_release_strings.sh` — test: a unit test reading the fake
   platform's log (`tests/app/`), `check_release_strings.sh` on Release `hello` (PC and 3DS) — covers FR-4
-- [ ] **T1.6** Stage end: full `nnh_tests` (risk 5: log-line counts), `hello.3dsx` still byte-identical to T0.1's,
+- [x] **T1.6** Stage end: full `nnh_tests` (risk 5: log-line counts), `hello.3dsx` still byte-identical to T0.1's,
   `3ds-release` and `3ds-dev` 0 warnings; results in plan.md.
 
 ## Stage 2: deprecation (FR-11)
@@ -99,7 +99,7 @@ for a run the maintainer hasn't started.
 - [ ] **T5.1** `NNH_TOOL_VERSION` = `NNHGE_VERSION_STRING` — files: `tools/nnh/CMakeLists.txt`,
   `tools/nnh/tests/test_build_info.cpp` — test: `test_build_info.cpp`, ctest `nnh_new_files` (`--version` line) —
   covers FR-1
-- [ ] **T5.2** Engine folder and version from `version.hpp` (C++ reader with the parser's rules; fuzz seeds) — files:
+- [x] **T5.2** (done in stage 1: see plan "Stage 1 refinements") Engine folder and version from `version.hpp` (C++ reader with the parser's rules; fuzz seeds) — files:
   `tools/nnh/src/new/engine_location.{hpp,cpp}`, `tools/nnh/tests/test_engine_location.cpp`,
   `tools/nnh/tests/test_fuzz_tool.cpp` — test: those (red first: a folder with a header and a `project()` taking a
   variable is an engine) — covers FR-1

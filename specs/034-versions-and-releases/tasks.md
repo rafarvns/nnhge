@@ -208,11 +208,15 @@ for a run the maintainer hasn't started.
 
 ## Stage 11: review, Linux pass, console runs, merge
 
-- [ ] **T11.1** One independent review (`nnh-reviewer`: the stability page against the headers, the scripts' safety, the
+- [x] **T11.1** One independent review (`nnh-reviewer`: the stability page against the headers, the scripts' safety, the
   workflow's privileges) **and** `FUZZ="tests/fuzz_remote" scripts/vm_check.sh final`, together (VM 120 started with
   the usual checks: Bazzite off, `free -m`; the new version reader in `nnh` is covered by the mini-fuzz in
   `nnh_tool_tests`, which `final` runs under ASan)
-- [ ] **T11.2** Fixes, each re-checked with `scripts/vm_check.sh fast`
+  — done 2026-11-28: review "approve with fixes" (1 blocker: WinLibs downloaded into the checkout; 7 should-fix; 8
+  nits); `final` green except `version_deprecated_keyword` and `_build`, which expected CMake 4's warning spelling
+  (CMake 3.28 prints "CMake Deprecation Warning")
+- [x] **T11.2** Fixes, each re-checked with `scripts/vm_check.sh fast` — `e8cc2f9` (every review item) and `c91baa0`
+  (both warning spellings accepted); `fast` green on 2026-11-28, both deprecated-keyword tests pass on CMake 3.28 and 4.4
 - [ ] **T11.3** Console runs back to back (the maintainer presses Y; scripts and the local preview's 3DS zip): Development
   `hello` logs `NNHGE 1.0.0-dev (Development)` (AC-1); one example `.3dsx` and `nnh-link.3dsx` from the preview zip
   copied to the SD card start from the Homebrew Launcher; `nnh-link.cia` and `audio.cia` installed through FBI start

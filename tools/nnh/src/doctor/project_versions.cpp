@@ -10,7 +10,7 @@ bool is_version(std::string_view v, bool labelled) {
     if (v.size() > 32) return false;
     if (const std::size_t dash = v.find('-'); labelled && dash != std::string_view::npos) {
         const std::string_view label = v.substr(dash + 1);
-        const bool rc = label.size() > 3 && label.substr(0, 3) == "rc." && label[3] != '0' &&
+        const bool rc = label.size() > 3 && label.size() <= 6 && label.substr(0, 3) == "rc." && label[3] != '0' &&
                         label.find_first_not_of("0123456789", 3) == std::string_view::npos;
         if (label != "dev" && !rc) return false;
         v = v.substr(0, dash);

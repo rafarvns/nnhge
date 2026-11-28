@@ -70,6 +70,7 @@ script() { _script=$1; shift; sh "$repo/scripts/release/$_script" "$@"; }
 header="$repo/engine/core/include/nnh/version.hpp"
 cp "$header" "$work/header.before"
 expect_fail "set_version 1.0" "is not MAJOR.MINOR.PATCH" cmake -DVERSION=1.0 -DHEADER="$header" -P "$repo/scripts/release/set_version.cmake"
+expect_fail "set_version 1.0.0-rc.1000" "is not MAJOR" cmake -DVERSION=1.0.0-rc.1000 -DHEADER="$header" -P "$repo/scripts/release/set_version.cmake"
 expect_fail "set_version 1.0.0-beta" "is not MAJOR" cmake -DVERSION=1.0.0-beta -DHEADER="$header" -P "$repo/scripts/release/set_version.cmake"
 cmp -s "$header" "$work/header.before" || fail "a refused set_version changed the header"
 expect_ok "set_version 1.2.3-rc.1" cmake -DVERSION=1.2.3-rc.1 -DHEADER="$header" -P "$repo/scripts/release/set_version.cmake"
@@ -98,6 +99,9 @@ printf 'dirty\n' >> "$repo/README.md"
 expect_fail "release mode on a dirty tree" "not clean" script source_archive.sh --ref v1.2.3 --out "$out/r" --release
 expect_fail "preview mode on a dirty tree" "not clean" script source_archive.sh --ref main --out "$out/p" --preview
 git -C "$repo" checkout -q -- README.md
+printf 'stray\n' > "$repo/untracked.txt" # an untracked file (a download, a leftover) is not clean either
+expect_fail "release mode with an untracked file" "not clean" script source_archive.sh --ref v1.2.3 --out "$out/r" --release
+rm -f "$repo/untracked.txt"
 expect_fail "release mode on a commit without its tag" "not a release tag" script source_archive.sh --ref side --out "$out/r" --release
 cmake -DVERSION=1.3.0-dev -DHEADER="$header" -P "$repo/scripts/release/set_version.cmake" > /dev/null
 git -C "$repo" commit -q -am "dev"
@@ -106,6 +110,14 @@ expect_ok "release mode on the tag" script source_archive.sh --ref v1.2.3 --out 
 [ -f "$out/r/nnhge-1.2.3-src.tar.gz" ] || fail "release names: no nnhge-1.2.3-src.tar.gz"
 grep -q "^URL=https://github.com/rafarvns/nnhge/releases/download/v1.2.3/nnhge-1.2.3-src.tar.gz$" "$out/r/source.env" ||
     fail "release URL: $(grep URL "$out/r/source.env")"
+# A branch with the tag's name, elsewhere: the workflow's full form refs/tags/vX.Y.Z names the tag's commit.
+git -C "$repo" branch v1.2.3 side
+expect_ok "release mode on refs/tags/<tag> beside a same-name branch" \
+    script source_archive.sh --ref refs/tags/v1.2.3 --out "$out/rt" --release
+grep -q "^COMMIT=$(git -C "$repo" rev-parse 'refs/tags/v1.2.3^{commit}')$" "$out/rt/source.env" ||
+    fail "refs/tags/v1.2.3 archived another commit: $(grep COMMIT "$out/rt/source.env")"
+cmp -s "$out/r/nnhge-1.2.3-src.tar.gz" "$out/rt/nnhge-1.2.3-src.tar.gz" || fail "refs/tags/v1.2.3 and v1.2.3 archives differ"
+git -C "$repo" branch -D v1.2.3 > /dev/null
 
 # --- the source archive (T6.2, FR-16) --------------------------------------------------------------------------------
 expect_ok "snapshot 1" script source_archive.sh --ref v1.2.3 --out "$out/s1" --snapshot

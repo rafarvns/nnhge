@@ -16,7 +16,7 @@ Output (PC terminal, colored by level; 3DS: the `3dslink -s` terminal):
 
 ```
 [f0        0.000s] I app    NNHGE 1.0.0 (Development)
-[f0        0.000s] I app    started "My Game" (Development build)
+[f0        0.000s] I app    started "My Game", data in sdmc:/3ds/my-game/
 [f120      2.003s] I player spawned at 10,20
 ```
 

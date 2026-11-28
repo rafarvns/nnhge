@@ -8,13 +8,14 @@ Tested by scripts/tests/test_docs_tool.py on fixtures in scripts/tests/data/.
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 SPEC_ROW_RE = re.compile(r"^\|\s*(\d{3})\s*\|(.*)\|([^|]*)\|\s*$")
 TITLE_RE = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
 IMPLEMENTED_RE = re.compile(r"(?<!not )\bimplemented\b")
 TICKED_RE = re.compile(r"^- \[x\] (.*)$")
 LINK_TARGET_RE = re.compile(r"(\]\()([^)\s]+)(\))")
-RELEASE_RE = re.compile(r"^\d+\.\d+\.\d+(-rc\.[1-9]\d*)?$")
+RELEASE_RE = re.compile(r"^\d+\.\d+\.\d+(-rc\.[1-9]\d{0,2})?$")
 
 
 def implemented_specs(specs_index: str) -> dict[int, tuple[str, str]]:
@@ -97,3 +98,32 @@ def checklist(releasing: str, version: str) -> str:
     end = re.search(r"^## ", rest, re.MULTILINE)
     body = (rest[: end.start()] if end else rest).strip("\n")
     return body.replace("X.Y.Z", version) + "\n"
+
+
+def cmd_changelog(root: Path, args: list[str]) -> int:
+    """`docs_tool.py changelog [--after NNN | --after-release X.Y.Z]`: the draft, printed, never written."""
+    read = lambda rel: (root / rel).read_text(encoding="utf-8")  # noqa: E731
+    try:
+        after = None
+        if args[:1] == ["--after"] and len(args) == 2 and args[1].isdigit():
+            after = int(args[1])
+        elif args[:1] == ["--after-release"] and len(args) == 2:
+            after = highest_spec(read("CHANGELOG.md"), args[1])
+        elif args:
+            print("usage: docs_tool.py changelog [--after NNN | --after-release X.Y.Z]")
+            return 2
+        print(draft(read("specs/README.md"), read("docs/ROADMAP.md"), after or None), end="")
+    except ValueError as error:
+        print(f"docs_tool.py changelog: {error}")
+        return 1
+    return 0
+
+
+def cmd_checklist(root: Path, version: str) -> int:
+    """`docs_tool.py checklist X.Y.Z`: releasing.md's checklist with the version filled in, for the release issue."""
+    try:
+        print(checklist((root / "docs/process/releasing.md").read_text(encoding="utf-8"), version), end="")
+    except (ValueError, OSError) as error:
+        print(f"docs_tool.py checklist: {error}")
+        return 1
+    return 0

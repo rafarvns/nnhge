@@ -33,41 +33,58 @@ jobs:
     runs-on: ubuntu-22.04
     outputs:
       mode: ${{ steps.mode.outputs.mode }}
+      sha: ${{ steps.mode.outputs.sha }}
+      ref: ${{ steps.mode.outputs.ref }}
     steps:
+      # The default branch first, then the ref resolved once to one commit (a tag wins over a branch of the same name;
+      # a moving branch can't change between jobs): every later job checks out that commit.
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          ref: ${{ inputs.ref }}
           fetch-depth: 0
+          persist-credentials: false
       - name: Release or preview
         id: mode
         env:
           REF: ${{ inputs.ref }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
+          case "$REF" in *[!A-Za-z0-9._/-]* | "" | -*) echo "ref \"$REF\": only letters, digits and . _ / - are allowed"; exit 1 ;; esac
           git fetch --tags --force origin
           if git rev-parse --verify --quiet "refs/tags/$REF" > /dev/null; then
-            sh scripts/release/check_tag.sh "$REF" origin/main
+            sha=$(git rev-parse "refs/tags/$REF^{commit}")
             echo "mode=release" >> "$GITHUB_OUTPUT"
+            echo "ref=refs/tags/$REF" >> "$GITHUB_OUTPUT"
           elif [ "$DRY_RUN" = "true" ]; then
+            sha=$(git rev-parse --verify "$REF^{commit}" 2> /dev/null || git rev-parse --verify "origin/$REF^{commit}")
             echo "mode=preview" >> "$GITHUB_OUTPUT"
+            echo "ref=$sha" >> "$GITHUB_OUTPUT"
           else
             echo "$REF is not a release tag: only a dry run may preview it"; exit 1
           fi
-      - name: Workflow rules
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          # The checks below are the ref's own copies (its check_tag.sh and check_workflows.sh), not the default
+          # branch's: a release is checked by the rules it was tagged with.
+          git checkout --quiet --detach "$sha"
+          if [ "$(git cat-file -t "refs/tags/$REF" 2> /dev/null)" != "" ]; then sh scripts/release/check_tag.sh "$REF" origin/main; fi
+      - name: Workflow rules (the ref's copy)
         run: sh scripts/release/check_workflows.sh
 
   source:
     needs: check
     runs-on: ubuntu-22.04
+    env:
+      RELEASE_REF: ${{ needs.check.outputs.ref }}
+      RELEASE_MODE: ${{ needs.check.outputs.mode }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ needs.check.outputs.sha }}
           fetch-depth: 0
+          persist-credentials: false
       - name: Source archive
         run: |
           git fetch --tags --force origin
-          sh scripts/release/source_archive.sh --ref "${{ inputs.ref }}" --out out --${{ needs.check.outputs.mode }} --repo "${{ github.repository }}"
+          sh scripts/release/source_archive.sh --ref "$RELEASE_REF" --out out --"$RELEASE_MODE" --repo "$GITHUB_REPOSITORY"
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: source
@@ -101,11 +118,15 @@ jobs:
   nnh-linux:
     needs: [check, source]
     runs-on: ubuntu-22.04
+    env:
+      RELEASE_REF: ${{ needs.check.outputs.ref }}
+      RELEASE_MODE: ${{ needs.check.outputs.mode }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ needs.check.outputs.sha }}
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:
           name: source
@@ -115,7 +136,7 @@ jobs:
       - name: Prebuilt nnh (static C++ runtime, glibc 2.35)
         run: |
           git fetch --tags --force origin
-          sh scripts/release/build_nnh.sh --ref "${{ inputs.ref }}" --out out --${{ needs.check.outputs.mode }} --repo "${{ github.repository }}" --cxx g++-12 --cc gcc-12 --glibc 2.35
+          sh scripts/release/build_nnh.sh --ref "$RELEASE_REF" --out out --"$RELEASE_MODE" --repo "$GITHUB_REPOSITORY" --cxx g++-12 --cc gcc-12 --glibc 2.35
           mkdir x && tar -xzf out/nnh-*-linux-x64.tar.gz -C x && x/nnh-*/nnh --version && (x/nnh-*/nnh doctor || true)
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
@@ -126,12 +147,13 @@ jobs:
             out/tools-nnh-linux.txt
 
   nnh-linux-2404:
-    needs: nnh-linux
+    needs: [check, nnh-linux]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ needs.check.outputs.sha }}
+          persist-credentials: false
       - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:
           name: nnh-linux
@@ -145,14 +167,18 @@ jobs:
   nnh-windows:
     needs: [check, source]
     runs-on: windows-2022
+    env:
+      RELEASE_REF: ${{ needs.check.outputs.ref }}
+      RELEASE_MODE: ${{ needs.check.outputs.mode }}
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ needs.check.outputs.sha }}
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:
           name: source
@@ -162,14 +188,14 @@ jobs:
           WINLIBS_URL: https://github.com/brechtsanders/winlibs_mingw/releases/download/16.2.0posix-14.0.0-ucrt-r1/winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r1.zip
           WINLIBS_SHA256: c1f52294597c0b73786b2a78eb5d176d89226d2f21875eab75e783a8b1cefcc4 # GitHub's asset digest, 2026-11-28
         run: |
-          curl -fsSL -o winlibs.zip "$WINLIBS_URL"
-          echo "$WINLIBS_SHA256  winlibs.zip" | sha256sum -c
-          7z x -y -o"$RUNNER_TEMP" winlibs.zip > /dev/null
+          curl -fsSL -o "$RUNNER_TEMP/winlibs.zip" "$WINLIBS_URL" # outside the checkout: the scripts want a clean tree
+          echo "$WINLIBS_SHA256  $RUNNER_TEMP/winlibs.zip" | sha256sum -c
+          7z x -y -o"$RUNNER_TEMP" "$RUNNER_TEMP/winlibs.zip" > /dev/null
           echo "$RUNNER_TEMP/mingw64/bin" >> "$GITHUB_PATH"
       - name: Prebuilt nnh.exe (static)
         run: |
           git fetch --tags --force origin
-          sh scripts/release/build_nnh.sh --ref "${{ inputs.ref }}" --out out --${{ needs.check.outputs.mode }} --repo "${{ github.repository }}"
+          sh scripts/release/build_nnh.sh --ref "$RELEASE_REF" --out out --"$RELEASE_MODE" --repo "$GITHUB_REPOSITORY"
           mkdir x && cd x && 7z x ../out/nnh-*-windows-x64.zip > /dev/null && ./nnh-*/nnh.exe --version && (./nnh-*/nnh.exe doctor || true)
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
@@ -193,7 +219,8 @@ jobs:
           mkdir src && tar -xzf out/nnhge-*-src.tar.gz -C src && cd src/nnhge-*
           brew install ninja
           if cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DNNH_BUILD_EXAMPLES=OFF -DNNH_BUILD_APPS=OFF \
-               && cmake --build build --target nnh nnh_tool_tests && (cd build/tools/nnh && ./nnh_tool_tests | tail -1); then
+               && cmake --build build --target nnh nnh_tool_tests && (cd build/tools/nnh && ./nnh_tool_tests > tests.log); then
+            tail -n 1 build/tools/nnh/tests.log
             echo pass > "$GITHUB_WORKSPACE/macos.txt"
           else
             echo fail > "$GITHUB_WORKSPACE/macos.txt"
@@ -206,14 +233,18 @@ jobs:
   three-ds:
     needs: [check, source]
     runs-on: ubuntu-22.04
+    env:
+      RELEASE_REF: ${{ needs.check.outputs.ref }}
+      RELEASE_MODE: ${{ needs.check.outputs.mode }}
     container: devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5 # 20260610
     steps:
       - name: Build tools (git before the checkout, so it is a repository; a host compiler for nnh-assetc)
         run: apt-get update && apt-get install -y git ninja-build cmake g++ python3
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ needs.check.outputs.sha }}
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:
           name: source
@@ -224,7 +255,7 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git fetch --tags --force origin
-          sh scripts/release/build_3ds.sh --ref "${{ inputs.ref }}" --out out --${{ needs.check.outputs.mode }} --repo "${{ github.repository }}"
+          sh scripts/release/build_3ds.sh --ref "$RELEASE_REF" --out out --"$RELEASE_MODE" --repo "$GITHUB_REPOSITORY"
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: three-ds
@@ -235,16 +266,20 @@ jobs:
   docs:
     needs: [check, source]
     runs-on: ubuntu-22.04
+    env:
+      RELEASE_REF: ${{ needs.check.outputs.ref }}
+      RELEASE_MODE: ${{ needs.check.outputs.mode }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ needs.check.outputs.sha }}
           fetch-depth: 0
+          persist-credentials: false
       - name: Docs check and snapshot
         run: |
           python3 -I scripts/docs_tool.py check
           git fetch --tags --force origin
-          sh scripts/release/docs_snapshot.sh --ref "${{ inputs.ref }}" --out out --${{ needs.check.outputs.mode }} --repo "${{ github.repository }}"
+          sh scripts/release/docs_snapshot.sh --ref "$RELEASE_REF" --out out --"$RELEASE_MODE" --repo "$GITHUB_REPOSITORY"
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: docs
@@ -260,8 +295,9 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ needs.check.outputs.sha }}
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:
           path: parts
@@ -278,10 +314,10 @@ jobs:
           line=$(grep "  nnhge-$NAME-src.tar.gz\$" release/SHA256SUMS | cut -d' ' -f1)
           for pin in release/pin-*.txt; do [ "$(cat "$pin")" = "$URL $line" ] || { echo "$pin: $(cat "$pin") is not $URL $line"; exit 1; }; done
           macos=$(cat parts/macos/macos.txt 2>/dev/null || echo "not run")
-          issue=$(gh issue list --repo "${{ github.repository }}" --state all --search "Release v$VERSION in:title" --json title,url --jq ".[] | select(.title == \"Release v$VERSION\") | .url" | head -n 1)
+          issue=$(gh issue list --repo "$GITHUB_REPOSITORY" --state all --search "Release v$VERSION in:title" --json title,url --jq ".[] | select(.title == \"Release v$VERSION\") | .url" | head -n 1)
           git show "$COMMIT:CHANGELOG.md" > changelog.md
           python3 -I scripts/release/release_notes.py --version "$VERSION" --name "$NAME" --mode "$MODE" --changelog changelog.md \
-            --url "$URL" --sha256 "$SHA256" --repo "${{ github.repository }}" --tools release --macos "$macos" --issue "$issue" --out release/notes.md
+            --url "$URL" --sha256 "$SHA256" --repo "$GITHUB_REPOSITORY" --tools release --macos "$macos" --issue "$issue" --out release/notes.md
           rm release/pin-*.txt release/tools-*.txt release/source.env
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:

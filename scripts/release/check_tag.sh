@@ -7,6 +7,7 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 tag=${1:?usage: check_tag.sh <tag> [<main ref>]}
+tag=${tag#refs/tags/} # the full form too (the release workflow passes refs/tags/vX.Y.Z)
 main=${2:-${NNH_RELEASE_MAIN:-origin/main}}
 fail() {
     echo "check_tag: $tag: $*" >&2

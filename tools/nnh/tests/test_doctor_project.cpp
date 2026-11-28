@@ -144,6 +144,7 @@ NNH_TEST(the_cache_reader_finds_the_engine_version) {
     CHECK(cache_engine_version("NNHGE_VERSION_STRING:INTERNAL=not a version\nNNHGE_VERSION:INTERNAL=1.0.0\n") ==
           "1.0.0");
     CHECK(cache_engine_version("NNHGE_VERSION_STRING:INTERNAL=1.0.0-beta\n").empty());
+    CHECK(cache_engine_version("NNHGE_VERSION_STRING:INTERNAL=1.0.0-rc.1000\n").empty()); // rc.1 .. rc.999
     CHECK(project_pin_url("set(nnhge_url \"https://a/b.tar.gz\")\n") == "https://a/b.tar.gz");
     CHECK(project_pin_url("set(nnhge_url \"\")\n").empty());
     CHECK(project_pin_url("FetchContent_Declare(nnhge URL https://x)\n")

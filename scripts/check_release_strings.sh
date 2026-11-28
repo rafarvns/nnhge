@@ -8,7 +8,7 @@ set -eu
 
 binary="$1"
 # Format strings of NNH_LOG_INFO calls in the engine; they must be compiled out in Release.
-forbidden='shutdown after %llu frames|started "%s" \(%s build\)'
+forbidden='shutdown after %llu frames|started "%s", data in %s'
 # The engine version line at start (spec 034 FR-4).
 forbidden="$forbidden"'|NNHGE %s \(%s\)'
 # Console remote (spec 013): only Debug/Development builds may be driven from the PC. Its log texts, and the

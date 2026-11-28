@@ -202,36 +202,6 @@ def cmd_wiki(out_dir: str) -> int:
     return 0
 
 
-def cmd_changelog(args: list[str]) -> int:
-    """A draft of CHANGELOG entries (spec 034 FR-14): printed, never written."""
-    tool, after = load_module("docs_changelog"), None
-    try:
-        if args[:1] == ["--after"] and len(args) == 2 and args[1].isdigit():
-            after = int(args[1])
-        elif args[:1] == ["--after-release"] and len(args) == 2:
-            after = tool.highest_spec((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), args[1])
-        elif args:
-            print("usage: docs_tool.py changelog [--after NNN | --after-release X.Y.Z]")
-            return 2
-        read = lambda rel: (ROOT / rel).read_text(encoding="utf-8")  # noqa: E731
-        print(tool.draft(read("specs/README.md"), read("docs/ROADMAP.md"), after or None), end="")
-    except ValueError as error:
-        print(f"docs_tool.py changelog: {error}")
-        return 1
-    return 0
-
-
-def cmd_checklist(version: str) -> int:
-    """releasing.md's checklist with the version filled in, for the release issue (spec 034 FR-24, Q17)."""
-    try:
-        page = (ROOT / "docs/process/releasing.md").read_text(encoding="utf-8")
-        print(load_module("docs_changelog").checklist(page, version), end="")
-    except (ValueError, OSError) as error:
-        print(f"docs_tool.py checklist: {error}")
-        return 1
-    return 0
-
-
 def main(argv: list[str]) -> int:
     if hasattr(sys.stdout, "reconfigure"):  # the drafts quote UTF-8 docs; a Windows console defaults to a code page
         sys.stdout.reconfigure(encoding="utf-8")
@@ -240,9 +210,9 @@ def main(argv: list[str]) -> int:
     if len(argv) >= 3 and argv[1] == "wiki":
         return cmd_wiki(argv[2])
     if len(argv) >= 2 and argv[1] == "changelog":
-        return cmd_changelog(argv[2:])
+        return load_module("docs_changelog").cmd_changelog(ROOT, argv[2:])
     if len(argv) == 3 and argv[1] == "checklist":
-        return cmd_checklist(argv[2])
+        return load_module("docs_changelog").cmd_checklist(ROOT, argv[2])
     print(__doc__)
     return 2
 

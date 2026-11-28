@@ -170,6 +170,8 @@ NNH_TEST(a_version_header_breaking_a_rule_gives_no_version) {
     CHECK(engine_version_from_header(version_header("beta", "0.1.0-beta")).empty());
     CHECK(engine_version_from_header(version_header("rc.0", "0.1.0-rc.0")).empty());
     CHECK(engine_version_from_header(version_header("rc.01", "0.1.0-rc.01")).empty());
+    CHECK(engine_version_from_header(version_header("rc.1000", "0.1.0-rc.1000")).empty()); // N < 1000, as CMake
+    CHECK(engine_version_from_header(version_header("rc.999", "0.1.0-rc.999")) == "0.1.0-rc.999");
     CHECK(engine_version_from_header(version_header("", "0.1.1")).empty());
     CHECK(engine_version_from_header(version_header("dev", "0.1.0")).empty());
     CHECK(engine_version_from_header(replaced(version_header(), "\"0.1.0\"", "0.1.0")).empty()); // unquoted

@@ -3,7 +3,7 @@
 #   cmake -P check.cmake
 
 set(one "${CMAKE_CURRENT_LIST_DIR}/one.cmake")
-set(hash "0123456789abcdef0123456789abcdef0123456789abcdef0123456789ABCDEF")
+set(hash "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
 # url | sha256 | expected: "ok" or a regular expression of the error
 set(cases
     "||ok"
@@ -18,6 +18,7 @@ set(cases
     "https://example.org/a^b.tar.gz|${hash}|NNH_RELEASE_ENGINE_URL .* is not an https:// or file:// URL"
     "https://example.org/a.tar.gz|${hash}0|NNH_RELEASE_ENGINE_SHA256 .* is not 64 hex digits"
     "https://example.org/a.tar.gz|0123|NNH_RELEASE_ENGINE_SHA256 .* is not 64 hex digits"
+    "https://example.org/a.tar.gz|0123456789abcdef0123456789abcdef0123456789abcdef0123456789ABCDEF|NNH_RELEASE_ENGINE_SHA256 .* is not 64 hex digits"
     "https://example.org/a.tar.gz|zz23456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef|NNH_RELEASE_ENGINE_SHA256 .* is not 64 hex digits")
 set(failures 0)
 foreach(c IN LISTS cases)

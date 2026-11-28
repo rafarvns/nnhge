@@ -752,3 +752,29 @@ No exception is requested. The design adds one decision, D57 (proposed).
   release page can't resolve; `release_notes.py` points them at `https://github.com/<repo>/blob/<tag>/…` (test first).
 - Disk: `E:` went from 12 GB free to 9.0 GB at the end (the worktree's `pc-debug`, `pc-release`, `3ds-release` and
   `3ds-dev` build folders, about 1.6 GB, stay; snapshots, previews and test projects were deleted).
+
+### Review fixes (after the part A review, 2026-11-28)
+
+- **Workflow** (`release.yml`): WinLibs is downloaded to `$RUNNER_TEMP` (a zip in the checkout made the scripts'
+  clean-tree check refuse the build); the `check` job validates the ref (`A-Za-z0-9._/-` only), resolves it once to
+  one commit (a tag wins over a same-name branch) and every later job checks out that commit, the scripts getting
+  `refs/tags/<tag>` in release mode (`check_tag.sh` accepts the full form); inputs reach `run:` only through `env:`; the
+  macOS result comes from `nnh_tool_tests`' own exit status (a `| tail` hid it); every checkout has
+  `persist-credentials: false` (`ci.yml` too); `check` runs the ref's own `check_tag.sh` and `check_workflows.sh`.
+- **`check_workflows.sh`** gained: top-level permissions exactly `contents: read`, no `: write` but the draft's
+  `contents: write`, `WINLIBS_SHA256` 64 hex digits and `sha256sum -c`, no `${{ inputs.* }}`/`${{ github.event.* }}` in
+  `run:`, no download into the checkout, `persist-credentials: false`; `test_workflows.sh` breaks each once (18 cases).
+- **Pre-existing `NNH_REMOTE`** in the PC Release binary: `window_pc.cpp` reads it only when
+  `build::kDevToolsEnabled` (like `app_pc.cpp`); the new ctest `release_strings_hello` (Release presets) runs
+  `check_release_strings.sh` on the PC `hello` (it failed before the fix). The stereo scripts in the simulator still pass;
+  `hello.3dsx` is still `9e7bbe46…`.
+- **Digest and WinLibs checked over the network** (read-only GETs): the registry's index digest of
+  `devkitpro/devkitarm:20260610` is `sha256:116afba8…0bbf5` (config dated 2026-06-10, no versions in it: the tool
+  versions stay inferred until the first dry run); the WinLibs r1 zip's GitHub digest is `c1f52294…cefcc4`
+  (274 029 684 bytes).
+- **Nits**: `rc.N` is 1..999 everywhere (CMake parser, `set_version.cmake`, the C++ readers, `docs_tool.py checklist`;
+  `rc.1000` refused in each test); `source_archive.sh` pins `tar.umask=0002`; the version log line carries the flavour
+  and the `started` line no longer repeats it (`started "<title>", data in <folder>`; `check_release_strings.sh`
+  follows); the release pin's SHA-256 must be lowercase; `NOTICES-3ds.txt` states the rule for Ryu and the stb
+  libraries; `cmd_changelog`/`cmd_checklist` moved into `docs_changelog.py` (`docs_tool.py` 221 lines); `test_scripts.sh`
+  adds release mode with an untracked file and `refs/tags/<tag>` beside a same-name branch.

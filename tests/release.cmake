@@ -25,3 +25,10 @@ if(_nnh_release_sh AND _nnh_release_git AND _nnh_release_gzip)
 else()
     message(STATUS "NNHGE: no sh, git or gzip found: the release scripts' tests (release_scripts) are not registered")
 endif()
+# Release builds carry no debug-only strings (spec 002 AC-5, spec 013 AC-4; a release checklist line): the PC Release
+# hello, every Release ctest run (the 3DS one is checked by build_3ds.sh and the checklist).
+if(_nnh_release_sh AND CMAKE_BUILD_TYPE STREQUAL "Release" AND TARGET hello)
+    add_test(NAME release_strings_hello
+             COMMAND ${_nnh_release_sh} ${PROJECT_SOURCE_DIR}/scripts/check_release_strings.sh $<TARGET_FILE:hello>)
+    set_tests_properties(release_strings_hello PROPERTIES PASS_REGULAR_EXPRESSION "has no debug-only strings")
+endif()

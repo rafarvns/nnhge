@@ -11,7 +11,9 @@ set -eu
 release_parse_args "$@"
 
 archive="nnhge-$NAME-src.tar.gz"
-git -C "$ROOT" -c core.autocrlf=false archive --format=tar --prefix="nnhge-$NAME/" "$COMMIT" | gzip -n -9 > "$OUT/$archive"
+# tar.umask pinned to git's default (0002) so a user setting can't change the modes; the repository uses no
+# export-subst/export-ignore attributes (they would make the bytes depend on more than the commit).
+git -C "$ROOT" -c core.autocrlf=false -c tar.umask=0002 archive --format=tar --prefix="nnhge-$NAME/" "$COMMIT" | gzip -n -9 > "$OUT/$archive"
 sha=$(sha256_of "$OUT/$archive")
 printf '%s  %s\n' "$sha" "$archive" > "$OUT/$archive.sha256"
 printf 'NAME=%s\nVERSION=%s\nCOMMIT=%s\nSHA256=%s\nURL=%s\n' "$NAME" "$VERSION" "$COMMIT" "$sha" "$URL" > "$OUT/source.env"

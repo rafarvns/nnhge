@@ -29,6 +29,10 @@ The programs contain, besides NNHGE's own code:
 5. stb_vorbis (Ogg Vorbis decoding), https://github.com/nothings/stb, by Sean Barrett — used under its public-domain
    (Unlicense) option: no notice is required; credited here anyway.
 
+   The rule for the rest of NNHGE's vendored code: stb_truetype and stb_image run only in the build tools, never in a
+   game; Ryu (Boost Software License 1.0, prints the live values' floats) is linked only into Debug/Development builds
+   that use live values, so these Release programs don't contain it (and BSL-1.0 asks no notice of object code).
+
 6. Assets:
    - Every image, sound, map, model and font of the examples and of NNH Link was made for NNHGE by the scripts next to
      them in the source archive (examples/<name>/art/, examples/audio/make_sounds.py, scripts/make_font.py, ...), under

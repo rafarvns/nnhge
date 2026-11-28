@@ -134,7 +134,7 @@ class Checklist(unittest.TestCase):
 
     def test_a_version_that_is_not_a_release_is_refused(self):
         page = text(DATA / "checklist" / "releasing.txt")
-        for bad in ("1.0", "1.0.0-beta", "1.1.0-dev", "v1.0.0"):
+        for bad in ("1.0", "1.0.0-beta", "1.1.0-dev", "v1.0.0", "1.0.0-rc.1000"):
             with self.assertRaises(ValueError):
                 changelog.checklist(page, bad)
 

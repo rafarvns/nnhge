@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
       - name: Check documentation links
         run: python3 scripts/docs_tool.py check
       - name: Check layering (core never includes a system SDK)
@@ -26,6 +28,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
       - name: Install build tools
         # SDL3 build dependencies, from https://wiki.libsdl.org/SDL3/README-linux
         run: >
@@ -54,6 +58,8 @@ jobs:
     container: devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5 # 20260610
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
       - name: Install build tools
         run: apt-get update && apt-get install -y ninja-build cmake
       - name: Configure
@@ -71,6 +77,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
       - name: Install build tools
         run: sudo apt-get update && sudo apt-get install -y ninja-build clang libclang-rt-dev
       - name: Build fuzzers (clang + libFuzzer + ASan)

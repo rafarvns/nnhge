@@ -13,7 +13,7 @@ allocates nothing and adds nothing to a Release binary that doesn't use it.
 | Label | Means | Example |
 |-------|-------|---------|
 | `""` | a release | `1.0.0` |
-| `rc.N` (N ≥ 1) | a release candidate | `1.0.0-rc.1` |
+| `rc.N` (1 ≤ N ≤ 999) | a release candidate | `1.0.0-rc.1` |
 | `dev` | a build of `main` between releases: never a release | `1.1.0-dev` |
 
 ## In C++

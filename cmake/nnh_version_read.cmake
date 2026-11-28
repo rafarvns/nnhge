@@ -3,7 +3,7 @@
 #   #define NNH_VERSION_MAJOR 1
 #   #define NNH_VERSION_MINOR 0
 #   #define NNH_VERSION_PATCH 0
-#   #define NNH_VERSION_LABEL "rc.1"        "" for a release, "rc.N" (N >= 1) for a candidate, "dev" between releases
+#   #define NNH_VERSION_LABEL "rc.1"        "" for a release, "rc.N" (N 1..999) for a candidate, "dev" between releases
 #   #define NNH_VERSION_STRING "1.0.0-rc.1"  MAJOR.MINOR.PATCH, then -LABEL when there is one
 # Numbers have no leading zeros and stay below 1000 (NNH_VERSION = major * 1000000 + minor * 1000 + patch fits an int).
 # Used by the top-level CMakeLists.txt before project(), and by `cmake -P` scripts (scripts/release/). Tested by the
@@ -75,8 +75,8 @@ function(nnh_version_parse_text text header prefix error_var)
         endif()
     endforeach()
     set(label_text "${value_LABEL}")
-    if(NOT label_text MATCHES "^\"(|dev|rc\\.[1-9][0-9]*)\"$")
-        set(${error_var} "${header}:${line_LABEL}: NNH_VERSION_LABEL ${label_text} is not \"\", \"dev\" or \"rc.N\" (N >= 1)"
+    if(NOT label_text MATCHES "^\"(|dev|rc\\.[1-9][0-9]?[0-9]?)\"$") # rc.1 .. rc.999, like the numbers
+        set(${error_var} "${header}:${line_LABEL}: NNH_VERSION_LABEL ${label_text} is not \"\", \"dev\" or \"rc.N\" (N 1..999)"
             PARENT_SCOPE)
         return()
     endif()

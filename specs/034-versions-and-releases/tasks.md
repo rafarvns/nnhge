@@ -217,10 +217,16 @@ for a run the maintainer hasn't started.
   (CMake 3.28 prints "CMake Deprecation Warning")
 - [x] **T11.2** Fixes, each re-checked with `scripts/vm_check.sh fast` — `e8cc2f9` (every review item) and `c91baa0`
   (both warning spellings accepted); `fast` green on 2026-11-28, both deprecated-keyword tests pass on CMake 3.28 and 4.4
-- [ ] **T11.3** Console runs back to back (the maintainer presses Y; scripts and the local preview's 3DS zip): Development
+- [x] **T11.3** Console runs back to back (the maintainer presses Y; scripts and the local preview's 3DS zip): Development
   `hello` logs `NNHGE 1.0.0-dev (Development)` (AC-1); one example `.3dsx` and `nnh-link.3dsx` from the preview zip
   copied to the SD card start from the Homebrew Launcher; `nnh-link.cia` and `audio.cia` installed through FBI start
   from the HOME Menu; NNH Link pairs and builds one game (from its `.3dsx`) — covers FR-4, FR-19, AC-10 (preview form)
+  — done 2026-11-28 on the Old 3DS XL, from the local rc (`a381a45`, snapshot mode): Development `hello` logged
+  `NNHGE 1.0.0-dev (Development)`; the 3DS zip's `platformer.3dsx` and `nnh-link.3dsx` started from the Homebrew Launcher
+  (sent by 3dslink); the zip's `nnh-link.cia` installed through FBI and started from the HOME Menu. Waived by the
+  maintainer: `audio.cia` (same build and packaging as `nnh-link.cia`; installed in spec 033) and NNH Link pairing (no
+  link code changed in 034; covered by spec 011). Note: the first `nnh run` from a new `nnh.exe` path got no log, the
+  retry worked (Windows Firewall, no prompt seen)
 - [ ] **T11.4** Merge to `main` locally; `specs/README.md` row → "tooling merged, rc.1 next" (question 14); D57 →
   approved/built as the maintainer decided; ROADMAP line updated. Pushing `main` **(OK)**: the maintainer, or an agent
   after his OK.

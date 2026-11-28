@@ -30,6 +30,17 @@ def changelog_section(changelog: str, version: str) -> str | None:
     return body.strip("\n")
 
 
+def absolute_links(text: str, repo: str, tag: str) -> str:
+    """CHANGELOG.md's links are relative to the repository root; a release page has no base, so they point at the
+    files of this tag."""
+    def rewrite(m: re.Match) -> str:
+        target = m.group(2)
+        if target.startswith(("http://", "https://", "mailto:", "#")):
+            return m.group(0)
+        return f"{m.group(1)}https://github.com/{repo}/blob/{tag}/{target}{m.group(3)}"
+    return re.sub(r"(\]\()([^)\s]+)(\))", rewrite, text)
+
+
 def tool_lines(tools: dict[str, str]) -> list[str]:
     """`- Part: name version; ...` per tools-<part>.txt, in a fixed order."""
     lines = []
@@ -56,7 +67,8 @@ def notes(version: str, mode: str, changelog: str, url: str, sha256: str, repo: 
     if "-rc." in version:
         out += [f"A release candidate of NNHGE {version.split('-')[0]}: try it, report what breaks; it is outside the "
                 "1.x promise until the final release.", ""]
-    out += [section if section is not None else "(a snapshot of the tooling: no changelog section)", ""]
+    body = absolute_links(section, repo, tag) if section is not None else "(a snapshot of the tooling: no changelog section)"
+    out += [body, ""]
     out += ["## Use it in a game project", "",
             "`nnh new` of this release writes these lines; to upgrade a project, paste them into its `CMakeLists.txt`:",
             "", "```cmake", f'set(nnhge_url "{url}")', f'set(nnhge_sha256 "{sha256}")', "```", ""]

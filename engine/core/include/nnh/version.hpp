@@ -16,11 +16,11 @@
 
 // The version (SemVer 2.0.0). LABEL: "" for a release, "rc.N" for a candidate, "dev" for a build between
 // releases.
-#define NNH_VERSION_MAJOR 0
-#define NNH_VERSION_MINOR 1
+#define NNH_VERSION_MAJOR 1
+#define NNH_VERSION_MINOR 0
 #define NNH_VERSION_PATCH 0
-#define NNH_VERSION_LABEL ""
-#define NNH_VERSION_STRING "0.1.0"
+#define NNH_VERSION_LABEL "dev"
+#define NNH_VERSION_STRING "1.0.0-dev"
 
 /// One comparable integer for a version: `major * 1000000 + minor * 1000 + patch` (minor and patch stay below
 /// 1000).

@@ -96,9 +96,16 @@ extra_arg() {
         prev == want { print; found = 1; exit } { prev = $0 } END { if (!found) print fallback }'
 }
 
-# Removes <out>/work unless --keep-work.
+# Removes <out>/work unless --keep-work. On Windows a file just built can stay locked for a moment (the indexer, an
+# antivirus scan, a build process still exiting): a few tries, then a warning, never a failure (the folder is inside
+# <out> either way).
 release_cleanup() {
-    [ "$KEEP_WORK" = 1 ] || rm -rf "$OUT/work"
+    [ "$KEEP_WORK" = 1 ] && return 0
+    for attempt in 1 2 3 4 5; do
+        rm -rf "$OUT/work" 2> /dev/null && return 0
+        sleep 3
+    done
+    echo "$(basename "$0"): could not remove $OUT/work yet (a file is in use): remove it later" >&2
 }
 
 # SHA-256 of a file (sha256sum, or shasum on macOS).

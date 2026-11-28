@@ -198,10 +198,10 @@ for a run the maintainer hasn't started.
 
 ## Stage 10: the version for `main`, and a local preview
 
-- [ ] **T10.1** `set_version.cmake 1.0.0-dev` (plan question 3) — files: `version.hpp` — test: full Windows guards:
+- [x] **T10.1** `set_version.cmake 1.0.0-dev` (plan question 3) — files: `version.hpp` — test: full Windows guards:
   `pc-debug`, `pc-release`, `3ds-dev`, `3ds-release` 0 warnings; `ctest -LE consumer-full`; `hello.3dsx` hash vs T1.6
   (recorded; expected unchanged unless a game default reads the engine version)
-- [ ] **T10.2** A preview of the whole release locally: on a scratch branch commit with `1.0.0-rc.1` (not pushed, not
+- [x] **T10.2** A preview of the whole release locally: on a scratch branch commit with `1.0.0-rc.1` (not pushed, not
   merged), `make_all.sh --preview` on Windows (everything but the Linux `nnh`) and on the VM (the Linux `nnh` and a 3DS
   build with `/opt/devkitpro`); sizes and times recorded in plan.md; `nnh new demo` with the preview `nnh` writes the
   https pin; with `NNHGE_ENGINE_DIR` at the unpacked archive the smoke script exits 0 — covers AC-6, AC-9 (local form)

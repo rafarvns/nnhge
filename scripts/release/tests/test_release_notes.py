@@ -30,7 +30,9 @@ def make(version="1.0.0-rc.1", mode="release", issue=ISSUE, macos="pass"):
 class ReleaseNotes(unittest.TestCase):
     def test_the_section_of_the_version_and_only_it(self):
         text = make()
-        self.assertIn("### Added\n\n- Everything ([spec 001](specs/001-x/spec.md)).\n\n### Experimental\n\n- 3D.", text)
+        # The CHANGELOG's relative links point at the files of this tag (a release page has no base for them).
+        self.assertIn("### Added\n\n- Everything ([spec 001](https://github.com/rafarvns/nnhge/blob/v1.0.0-rc.1/specs/001-x/"
+                      "spec.md)).\n\n### Experimental\n\n- 3D.", text)
         self.assertNotIn("Something new", text)
         self.assertNotIn("Old.", text)
 

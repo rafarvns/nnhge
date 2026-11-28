@@ -719,3 +719,36 @@ No exception is requested. The design adds one decision, D57 (proposed).
   the synced tree: `source_archive.sh --snapshot` twice (`cmp`), and `make_all.sh --only nnh` with GCC 12 and
   `--glibc report`. Run once by hand on the VM (the step alone, not `final`): both compilers PASS, the archive
   reproducible, the static `nnh` with glibc 2.38 (newest symbol), in about 4 minutes.
+
+### Stage 10 refinements and measurements
+
+- **T10.1** `set_version.cmake 1.0.0-dev`: `pc-debug` (0 warnings) with `ctest -LE consumer-full` 393 of 393 in 570 s
+  (`-j4`); `pc-release` built clean in 664 s (0 warnings), its `ctest -LE consumer-full` 351 of 351 in 115 s; `3ds-release`
+  and `3ds-dev` 0 warnings; `nnh_new_smoke` (`consumer-full`, the local and the pinned way) passed in 369 s;
+  `nnh --version`: `nnh 1.0.0-dev (... from a source checkout)`. `hello.3dsx` (3ds-release) is still
+  `9e7bbe46…a1504f1`, byte-identical to stage 0 (no game default reads the version; Release compiles the log line
+  out); `check_release_strings.sh` passes on it. `check_command_length.sh`: 2 533 characters (7.7 %) in `3ds-release`
+  and `3ds-dev`. `hello` one-file edit (3 runs): simulator 2.38 / 2.09 / 2.34 s, `.3dsx` 3.46 / 3.31 / 4.43 s (stage 0:
+  2.97 / 2.29 / 2.28 and 4.45 / 3.73 / 3.62: unchanged within noise; the simulator's stays above the 2 s budget, the
+  approved 1.0 exception of spec 033).
+- **Pre-existing, not from this spec:** `scripts/check_release_strings.sh build/pc-release/examples/hello/hello.exe`
+  fails on `NNH_REMOTE`: `engine/platforms/pc/src/window_pc.cpp` (lines 160 and 236, spec 026b, 2026-11-25) reads the
+  variable in every flavour to pick the stereo eye under `nnh run`. The 3DS Release binaries pass.
+- **T10.2, a local preview of 1.0.0-rc.1** (`spec-034-rc1-preview`, a local branch with one commit on top of stage 10:
+  the header at `1.0.0-rc.1` and the Unreleased section turned into `[1.0.0-rc.1]`; never pushed). Windows,
+  `make_all.sh --preview`: `nnhge-1.0.0-rc.1-src.tar.gz` 5 912 791 bytes (`ff932dfe…c7b5fc`),
+  `nnh-1.0.0-rc.1-windows-x64.zip` 1 470 501 bytes (`d5fe33a9…2d10`, 162 s, its `nnh --version` says
+  `1.0.0-rc.1 (… release build)`), `nnhge-1.0.0-rc.1-3ds.zip` 6 294 170 bytes (`2413f3a4…2e6e`), docs zip 578 356 bytes
+  (`31a14529…1405`), `SHA256SUMS` and `notes.md`. `nnh new demo` with the unpacked preview `nnh` wrote the https pin
+  (`…/releases/download/v1.0.0-rc.1/nnhge-1.0.0-rc.1-src.tar.gz` and its SHA-256), `nnh.toml` `engine = "1.0.0-rc.1"`
+  and docs links at `blob/v1.0.0-rc.1`; with `NNHGE_ENGINE_DIR` at the unpacked archive, `nnh run demo --pc --script
+  tests/smoke.nnhs` built (157 s; nothing downloaded) and printed `nnh: PASS`, exit 0; the game logged
+  `NNHGE 1.0.0-rc.1 (Development)`. Build VM, a scratch repository of the synced tree with the same bump: the static
+  Linux `nnh` with GCC 12 (1 318 488 bytes, glibc 2.38 reported), the 3DS zip with `/opt/devkitpro` (6 283 010 bytes,
+  27 games, longest command 2 521 characters), `SHA256SUMS` and the pin cross-check, 471 s in all.
+- Found by the preview and fixed: (1) on Windows, removing `<out>/work` right after the 3DS build can fail with
+  "Device or resource busy" (a file still held for a moment); `release_cleanup` now tries five times and then only warns
+  (the folder is inside `<out>` anyway). (2) The notes' changelog links were relative to the repository root, which a
+  release page can't resolve; `release_notes.py` points them at `https://github.com/<repo>/blob/<tag>/…` (test first).
+- Disk: `E:` went from 12 GB free to 9.0 GB at the end (the worktree's `pc-debug`, `pc-release`, `3ds-release` and
+  `3ds-dev` build folders, about 1.6 GB, stay; snapshots, previews and test projects were deleted).

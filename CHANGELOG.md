@@ -10,7 +10,7 @@ Added, Changed, Deprecated, Removed, Fixed, Security, and Experimental for the p
 
 ## [Unreleased]
 
-The first release, 1.0, will hold everything below.
+The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` until then).
 
 ### Added
 

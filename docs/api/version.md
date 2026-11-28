@@ -2,7 +2,7 @@
 
 Header: `<nnh/version.hpp>` · Spec: [034](../../specs/034-versions-and-releases/spec.md) ·
 Plan: [034](../../specs/034-versions-and-releases/plan.md) · Decision: [D57](../architecture/decisions.md) ·
-What the version promises: the stability page (spec 034) · Changes: [CHANGELOG.md](../../CHANGELOG.md)
+What the version promises: [stability.md](stability.md) · Changes: [CHANGELOG.md](../../CHANGELOG.md)
 
 The engine has one version, [SemVer 2.0.0](https://semver.org/) `MAJOR.MINOR.PATCH` with an optional label, written in
 one place: the five `NNH_VERSION_*` lines of `<nnh/version.hpp>`. CMake reads them before `project()`
@@ -87,7 +87,7 @@ NNH_DEPRECATED("use kNewLimit; removed in 2.0") inline constexpr int kOldLimit =
 ```
 
 A game silences the warnings with the compiler's own flag (`-Wno-deprecated-declarations`); the engine has no switch.
-When something may be deprecated and removed: the stability page (spec 034).
+When something may be deprecated and removed: [stability.md](stability.md#deprecation).
 
 ## Changing the version
 

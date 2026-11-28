@@ -75,6 +75,7 @@ include(nnh_host_tools)
 nnh_host_tools_setup()
 
 nnh_optional_part(NNH_BUILD_EXAMPLES examples)
+nnh_optional_part(NNH_BUILD_EXAMPLES tests/compat/v1) # the frozen 1.x compatibility check (spec 034 FR-12), like an example
 nnh_optional_part(NNH_BUILD_TESTS tests)
 nnh_optional_part(NNH_BUILD_APPS apps) # NNH Link (spec 011); after tests: its test target uses the test framework
 nnh_optional_part(NNH_BUILD_TOOLS tools/nnh) # the nnh command-line tool (spec 010): PC presets only

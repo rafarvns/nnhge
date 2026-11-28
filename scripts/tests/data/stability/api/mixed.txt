@@ -1,0 +1,17 @@
+# Mixed
+
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+
+## Reload
+
+> Experimental in 1.x: the queries below.

@@ -5,6 +5,9 @@
 /// layers below the screen's world layer (default 8) are drawn first (a sky), then the 3D world, then the layers from
 /// it up (the HUD), then the debug pass. See docs/api/gfx3d.md.
 ///
+/// Experimental in 1.x: this header may change in a minor release; every change is listed in the changelog
+/// (docs/api/stability.md).
+///
 /// 3D is enabled by a capacity: AppConfig::gfx.max_draws_3d (default 0 = off). Recording is O(1) and allocates
 /// nothing; culling, order (opaque and cut-out in call order, then blended back to front) and submission happen at the
 /// end of the frame. Everything a game reads (to_screen, screen_ray, stats) gives the same bits on PC and 3DS.

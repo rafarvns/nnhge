@@ -18,6 +18,7 @@ Spec: [spec.md](spec.md)
 | IX Clean and legal | ✅ | |
 | X Safe by default | ✅ | |
 | XI Opt-in, never in the way | ✅ | |
+| XII Keep the promise | ✅ | |
 
 ## Design
 

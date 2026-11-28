@@ -376,6 +376,17 @@ recompiles one file. With tests, in PC presets:
 warning flags and `-Werror`: a template that no longer compiles fails every PC build with tests. It is in the
 repository's games manifest (so `nnh serve` lists it there).
 
+### The 1.x promise in the build (spec 034)
+
+- `tests/compat/v1/` ([README](../../tests/compat/v1/README.md)): the OBJECT library `nnh_compat_v1`, one compile-only
+  source per group of stable headers (`v1_3ds.cpp` in 3DS presets), added with the examples (`NNH_BUILD_EXAMPLES`), so
+  every repository preset compiles it and a game project never does. Frozen at `v1.0.0`: a later 1.x that no longer
+  builds it broke the promise ([stability.md](../api/stability.md)). About 2 s of a clean `pc-debug` build at `-j6`.
+- `tests/consumer/game/CMakeLists.txt`'s `nnh_add_game()` call, with every keyword, is the keyword half of that check.
+- `tests/release.cmake` registers `docs_tool_tests` (`python -I scripts/tests/test_docs_tool.py`: the stability page
+  check, the changelog draft and the checklist on fixtures in `scripts/tests/data/`) when a Python 3 interpreter is
+  found; `python -I scripts/docs_tool.py check` runs the stability check on the real page too.
+
 ## Rules (Modern CMake)
 
 - Targets and properties only: `target_include_directories`, `target_link_libraries`,

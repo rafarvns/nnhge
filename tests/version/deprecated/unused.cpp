@@ -1,11 +1,15 @@
-// NNH_DEPRECATED declarations that nothing uses (spec 034 FR-11, AC-2): no warning at all, so this file compiles with
-// -Werror (tests/version/check_deprecated.sh).
+// NNH_DEPRECATED declarations that nothing uses (spec 034 FR-11, AC-2): no warning at all, so this file
+// compiles with -Werror (tests/version/check_deprecated.sh).
 #include <nnh/version.hpp>
 
 namespace game {
 
-NNH_DEPRECATED("use new_function(); removed in 2.0") inline int old_function() { return 1; }
-inline int new_function() { return 2; }
+NNH_DEPRECATED("use new_function(); removed in 2.0") inline int old_function() {
+    return 1;
+}
+inline int new_function() {
+    return 2;
+}
 struct NNH_DEPRECATED("use NewType; removed in 2.0") OldType {
     int value = 2;
 };

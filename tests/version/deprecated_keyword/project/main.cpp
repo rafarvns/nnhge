@@ -1,4 +1,5 @@
-// The deprecated-keyword probe's game (tests/version/deprecated_keyword/project): a game that only starts and stops.
+// The deprecated-keyword probe's game (tests/version/deprecated_keyword/project): a game that only starts and
+// stops.
 #include <nnh/app.hpp>
 
 int main() {

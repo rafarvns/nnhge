@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Documentation tool for NNHGE (standard library only).
 
-  python3 scripts/docs_tool.py check            # fail on broken relative links in Markdown files
+  python3 scripts/docs_tool.py check            # fail on broken relative links and an incomplete stability page
   python3 scripts/docs_tool.py wiki <wiki-dir>  # regenerate the GitHub wiki pages into <wiki-dir>
 
 The repository's Markdown (docs/, specs/, README.md, CONTRIBUTING.md) is the source of truth.
@@ -10,6 +10,7 @@ The wiki is generated from it: never edit wiki pages by hand. See docs/process/d
 
 from __future__ import annotations
 
+import importlib.util
 import re
 import sys
 from pathlib import Path
@@ -36,6 +37,15 @@ SINGLE_PAGES = {
 SKIP_DIRS = {"build", ".git", "_deps"}
 LINK_RE = re.compile(r"(!?)\[([^\]]*)\]\(([^)\s]+)\)")
 IMG_RE = re.compile(r'(<img\s[^>]*?\bsrc=")([^"]+)(")')  # HTML images (sized ones, e.g. in README.md)
+
+
+def load_module(name: str):
+    """A module beside this file, loaded by path (works under `python -I`, which leaves the folder off sys.path)."""
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).resolve().parent / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
 
 
 def words_title(stem: str) -> str:
@@ -91,7 +101,12 @@ def cmd_check() -> int:
                 print(f"{path.relative_to(ROOT)}: broken link -> {target}")
                 broken += 1
     print(f"{len(markdown_files())} files checked, {broken} broken links")
-    return 1 if broken else 0
+    # Every public header classified on the stability page (spec 034 FR-10).
+    problems = load_module("docs_stability").check(ROOT, ROOT / "docs/api/stability.md")
+    for problem in problems:
+        print(f"docs/api/{problem}")
+    print(f"stability page: {len(problems)} problems")
+    return 1 if broken or problems else 0
 
 
 def rewrite_links(source: Path, text: str) -> str:

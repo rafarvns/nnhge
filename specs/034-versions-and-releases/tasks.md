@@ -61,22 +61,22 @@ for a run the maintainer hasn't started.
 
 ## Stage 3: the promise (FR-7 to FR-10, FR-12; Q14)
 
-- [ ] **T3.1** The stability check: headers on disk vs the page's rows, classes, duplicates, markers in headers and API
+- [x] **T3.1** The stability check: headers on disk vs the page's rows, classes, duplicates, markers in headers and API
   pages; `docs_tool.py` loads `docs_stability.py` by path — files: `scripts/docs_stability.py`, `scripts/docs_tool.py`,
   `scripts/tests/test_docs_tool.py`, `scripts/tests/data/stability/` (`.txt`), `tests/release.cmake` — test: ctest
   `docs_tool_tests` (each failing fixture, then a passing one) — covers FR-10, AC-3
-- [ ] **T3.2** `docs/api/stability.md`: the promise (FR-7), the not-stable list (FR-8), experimental (FR-9), minors (Q5),
+- [x] **T3.2** `docs/api/stability.md`: the promise (FR-7), the not-stable list (FR-8), experimental (FR-9), minors (Q5),
   not covered, saves beyond 1.x (Q7), the deprecation rule (FR-11, Q6), one row per header; markers in
   `mesh.hpp`, `gfx3d.hpp`, `live.hpp`, the hot-reload queries of `assets.hpp` and their API pages — files: those —
   test: `docs_tool.py check` passes on the real tree (it failed before the page existed) — covers FR-7, FR-8, FR-9
-- [ ] **T3.3** [P] Constitution article XII, its row in the plan template, the review skill and agent — files:
+- [x] **T3.3** [P] Constitution article XII, its row in the plan template, the review skill and agent — files:
   `docs/process/constitution.md`, `specs/_templates/plan.md`, `.claude/skills/nnh-review/SKILL.md`,
   `.claude/agents/nnh-reviewer.md` — test: `docs_tool.py check` — covers spec Q14
-- [ ] **T3.4** The frozen compatibility check `tests/compat/v1/` (README: frozen at `v1.0.0`; one source per stable group;
+- [x] **T3.4** The frozen compatibility check `tests/compat/v1/` (README: frozen at `v1.0.0`; one source per stable group;
   `v1_3ds.cpp` in 3DS presets), added with the examples — files: `tests/compat/v1/*`, `CMakeLists.txt` — test: builds in
   `pc-debug` and `3ds-release`; mutation (rename one public function it uses → build fails) recorded; clean build time vs
   T0.1 (plan target +≤ 3 %) — covers FR-12, AC-4
-- [ ] **T3.5** [P] The consumer project's call as the frozen keyword fixture: `STRICT_STRINGS` added, the frozen comment
+- [x] **T3.5** [P] The consumer project's call as the frozen keyword fixture: `STRICT_STRINGS` added, the frozen comment
   — files: `tests/consumer/game/CMakeLists.txt` (strings complete for `STRICT_STRINGS`) — test: ctest `consumer` — covers
   FR-12
 

@@ -1,5 +1,8 @@
 # mesh — meshes and materials for 3D
 
+> Experimental in 1.x: this API may change in a minor release; every change is listed in the [changelog](../../CHANGELOG.md).
+> See [stability.md](stability.md).
+
 Header: `<nnh/mesh.hpp>` · Spec: [026](../../specs/026-3d-foundation/spec.md) ·
 Plan: [026](../../specs/026-3d-foundation/plan.md) · Decision: [D42](../architecture/decisions.md) ·
 Drawing: [gfx3d.md](gfx3d.md) · Math: [math3d.md](math3d.md) · Export guide: [models.md](../guides/models.md)

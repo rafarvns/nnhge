@@ -134,6 +134,10 @@ with `load_mesh("models/ship")` ([mesh.md](mesh.md), export guide [models.md](..
 
 ## Hot reload
 
+> Experimental in 1.x: the hot-reload queries (`assets::reload_count()`, `reloaded()`, `reloaded_paths()`,
+> `AssetsReloaded`) may change in a minor release, listed in the [changelog](../../CHANGELOG.md); the rest of this
+> page is stable. See [stability.md](stability.md).
+>
 > Status: implemented (spec 031, 2026-11-27): Linux checks and console runs 1 and 2 passed (on an Old 3DS a save
 > reaches the running game in ≈ 2.1–2.5 s). See [plan 031](../../specs/031-hot-reload-assets/plan.md) ("Implementation notes").
 

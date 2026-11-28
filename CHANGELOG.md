@@ -3,7 +3,7 @@
 Every change a game developer may notice, per release. The format follows
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and the versions
 [Semantic Versioning 2.0.0](https://semver.org/) applied to the stable surface of
-the stability page. Each spec's merge adds its lines under "Unreleased"; a release turns
+[docs/api/stability.md](docs/api/stability.md). Each spec's merge adds its lines under "Unreleased"; a release turns
 that section into the release's own (process: spec 034).
 
 ## [Unreleased]

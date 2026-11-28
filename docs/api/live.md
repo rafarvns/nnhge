@@ -1,5 +1,8 @@
 # Live values (`<nnh/live.hpp>`)
 
+> Experimental in 1.x: this API may change in a minor release; every change is listed in the [changelog](../../CHANGELOG.md).
+> See [stability.md](stability.md).
+
 Tune numbers while the game runs, on the PC simulator and on the 3DS, and watch values without `debug::printf`
 (spec 030, D51, D52). Debug and Development builds only: in Release every call is an empty inline, tunables keep their
 declared defaults and `changed()` is false. Optional: a game that never calls `live::` links none of the module. Guide:

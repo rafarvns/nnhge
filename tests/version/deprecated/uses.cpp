@@ -5,7 +5,9 @@
 
 namespace game {
 
-NNH_DEPRECATED("use new_function(); removed in 2.0 [function]") inline int old_function() { return 1; }
+NNH_DEPRECATED("use new_function(); removed in 2.0 [function]") inline int old_function() {
+    return 1;
+}
 struct NNH_DEPRECATED("use NewType; removed in 2.0 [type]") OldType {
     int value = 2;
 };

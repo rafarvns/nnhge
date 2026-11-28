@@ -590,3 +590,22 @@ No exception is requested. The design adds one decision, D57 (proposed).
   stub functions (red), and the build test failed on the unknown `_nnh_deprecate_game_keyword` before `nnh_game.cmake`
   included the module.
 - `hello.3dsx` unchanged; `3ds-release`, `3ds-dev`, `pc-debug` 0 warnings; `consumer` passes.
+
+### Stage 3 refinements
+
+- **Stability page table** has four columns: header, class (`stable`, `stable with experimental parts`, `experimental`,
+  `not stable`), API page link, notes. The check (`scripts/docs_stability.py`) reads the page link from the row to find
+  the experimental marker: an experimental page carries `Experimental in 1.x` in its first 12 lines, a partly
+  experimental one anywhere. Folder rows use the form `<nnh/detail/*.hpp>`; the listed headers are
+  `engine/core/include/nnh/*.hpp` (top level) and `engine/platforms/*/include/**/*.hpp`, so `<nnh/platform_fake.hpp>` is
+  a row (not stable). The check's functions take the page's text (`check_text`), so the fixtures vary one page in
+  memory instead of a `.txt` file per case. Red: with `check_text` stubbed to return nothing, 10 of 12 tests failed;
+  the real-page test failed until `docs/api/stability.md` existed.
+- **Compatibility check**: 11 sources, 19–95 lines each (`tests/compat/v1/`), compiled with no extra warning flags (as
+  the examples). Writing them against the API pages found one page snippet that doesn't compile: `docs/api/animation.md`'s
+  `auto lib = SpriteLibrary::create(...).value();` copies a non-copyable library (fixed to `std::move(...)`).
+  **Mutation**: `gfx::draw_line` renamed `draw_segment` in `gfx.hpp` → `v1_draw.cpp:23: error: 'draw_line' is not a
+  member of 'nnh::gfx'` (restored). Cost: the 11 objects take 2.1 s at `-j6` and 7.8 s serially without the compiler
+  cache, against the 401 s clean `pc-debug` build of stage 0 (well under the +3 % target); the one-file edit is
+  unchanged (nothing includes them). Built in `pc-debug`, `3ds-release` (with `v1_3ds.cpp`) and `3ds-dev`, 0 warnings.
+- `hello.3dsx` unchanged.

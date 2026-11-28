@@ -1,5 +1,6 @@
-// The engine version line at start (spec 034 FR-4, AC-1): Debug and Development builds log `NNHGE <version> (<flavour>)`
-// right before the `started "..."` line; Release builds log neither (their info lines are compiled out).
+// The engine version line at start (spec 034 FR-4, AC-1): Debug and Development builds log `NNHGE <version>
+// (<flavour>)` right before the `started "..."` line; Release builds log neither (their info lines are
+// compiled out).
 
 #include "nnh/app.hpp"
 #include "nnh/build.hpp"
@@ -44,7 +45,8 @@ NNH_TEST(init_logs_the_engine_version_right_before_the_started_line) {
     CHECK(nnh::log::add_sink(keep, &lines));
     CHECK(nnh::init());
     char expected[64];
-    std::snprintf(expected, sizeof expected, "NNHGE %s (%s)", nnh::version_string(), nnh::build::flavor_name());
+    std::snprintf(expected, sizeof expected, "NNHGE %s (%s)", nnh::version_string(),
+                  nnh::build::flavor_name());
     const int version_at = find(lines, expected);
     const int started_at = find(lines, "started \"");
 #if NNH_LOG_MIN_LEVEL <= 2

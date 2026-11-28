@@ -1,5 +1,6 @@
-// The engine's version in C++ (spec 034 FR-1, FR-2, AC-1): <nnh/version.hpp> against the version the build's CMake
-// read (NNH_TEST_CMAKE_VERSION_*, given to this file by tests/version.cmake), the comparable number and its use in #if.
+// The engine's version in C++ (spec 034 FR-1, FR-2, AC-1): <nnh/version.hpp> against the version the build's
+// CMake read (NNH_TEST_CMAKE_VERSION_*, given to this file by tests/version.cmake), the comparable number and
+// its use in #if.
 
 #include "nnh/version.hpp"
 #include "test.hpp"
@@ -54,7 +55,7 @@ NNH_TEST(version_at_least_compares_the_numbers_and_ignores_the_label) {
 
 NNH_TEST(version_string_is_the_parts_then_the_label) {
     char expected[48];
-    std::snprintf(expected, sizeof expected, "%d.%d.%d%s%s", NNH_VERSION_MAJOR, NNH_VERSION_MINOR, NNH_VERSION_PATCH,
-                  NNH_VERSION_LABEL[0] != '\0' ? "-" : "", NNH_VERSION_LABEL);
+    std::snprintf(expected, sizeof expected, "%d.%d.%d%s%s", NNH_VERSION_MAJOR, NNH_VERSION_MINOR,
+                  NNH_VERSION_PATCH, NNH_VERSION_LABEL[0] != '\0' ? "-" : "", NNH_VERSION_LABEL);
     CHECK(std::strcmp(nnh::version_string(), expected) == 0);
 }

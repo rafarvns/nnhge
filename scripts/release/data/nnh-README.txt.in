@@ -1,0 +1,28 @@
+nnh @NAME@: the NNHGE command-line tool (@OS@ x64)
+===================================================
+
+NNHGE (Native Nimble Homebrew Game Engine) builds C++ games for the Nintendo 3DS and a PC simulator. This package holds
+the prebuilt `nnh` program of release @NAME@, its licence (LICENSE, zlib) and the notices of the code it contains
+(NOTICES.txt). Everything else (the engine, SDL 3) is downloaded by your game project's build; devkitPro, the 3DS
+toolchain, is installed separately (https://devkitpro.org).
+
+Start
+-----
+1. Put `nnh` (nnh.exe on Windows) somewhere on your PATH.
+2. `nnh doctor`: checks the tools a game needs and says how to fix what is missing.
+3. `nnh new mygame`: a game project that pins this release's engine archive by URL and SHA-256.
+4. `cd mygame` and `nnh run mygame --pc`: the game in the simulator. Without --pc: on the console.
+
+Docs for this release: @DOCS@
+Getting started:       @DOCS@/guides/getting-started.md
+Your first game:       @DOCS@/guides/your-first-game.md
+
+Check what you downloaded
+-------------------------
+The release's SHA256SUMS file lists the SHA-256 of every asset.
+  Linux:      sha256sum -c SHA256SUMS --ignore-missing
+  Windows:    Get-FileHash .\nnh-@NAME@-windows-x64.zip -Algorithm SHA256   (PowerShell; compare with SHA256SUMS)
+  Attestation (GitHub's signed record of the upload): gh release verify-asset @TAG@ <file> --repo @REPO@
+
+nnh.exe is not signed: Windows SmartScreen may warn the first time you run it ("More info" -> "Run anyway") once you
+have checked its SHA-256.

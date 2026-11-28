@@ -41,11 +41,17 @@ std::string engine_dir_from_option(const std::string& option, const std::string&
 /// export and a hint about ~/.profile. Quoted when the folder has a space.
 std::vector<std::string> env_lines(const std::string& folder, bool windows);
 
-/// "x.y.z" of the first `project(nnhge VERSION x.y.z` line of a top-level CMakeLists.txt, else "".
-std::string engine_version_from_cmakelists(std::string_view text);
+/// The version ("1.0.0", "1.0.0-rc.1", "1.1.0-dev") in the text of an engine's engine/core/include/nnh/version.hpp,
+/// read by the rules of cmake/nnh_version_read.cmake (spec 034 FR-1: five lines, each once at the start of a line;
+/// numbers below 1000 without leading zeros; the label "", "dev" or "rc.N"; the string equal to the parts), else "".
+/// version_header.cpp.
+std::string engine_version_from_header(std::string_view text);
 
-/// The version of the engine folder `dir` (its CMakeLists.txt's project(nnhge VERSION ...) and
-/// cmake/nnh_game.cmake present), else "".
+/// The engine/core/include/nnh/version.hpp of an engine folder, relative to it.
+inline constexpr const char* kEngineVersionHeader = "engine/core/include/nnh/version.hpp";
+
+/// The version of the engine folder `dir` (a valid engine/core/include/nnh/version.hpp and cmake/nnh_game.cmake
+/// present), else "".
 std::string engine_folder_version(const std::string& dir);
 
 } // namespace nnh::tool

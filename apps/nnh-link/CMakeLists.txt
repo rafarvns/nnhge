@@ -9,7 +9,10 @@ nnh_add_game(nnh-link
             src/platform_link_${NNH_PLATFORM}.cpp ${_nnh_link_logic}
     TITLE "NNH Link"
     DESCRIPTION "Build and run NNHGE games from the console"
-    AUTHOR "NNHGE contributors")
+    AUTHOR "NNHGE contributors"
+    # A HOME Menu icon (spec 034 Q10): from the HOME Menu it pairs, builds and receives, but only its .3dsx (from the
+    # Homebrew Launcher) can start a game. The audio example has 0xE0A01.
+    CIA UNIQUE_ID 0xE0A10)
 target_link_libraries(nnh-link PRIVATE nnh_link)
 target_include_directories(nnh-link PRIVATE src)
 

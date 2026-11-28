@@ -175,9 +175,14 @@ pass `-DFETCHCONTENT_SOURCE_DIR_NNHGE=...` once).
 
 ## Upgrading the engine
 
-Change `URL` and `URL_HASH` together (the two lines of the release notes), then configure again: the new archive is
-downloaded into each build folder. Read the engine's version in CMake to refuse an engine that is too old:
-`NNHGE_VERSION` and `NNHGE_VERSION_MAJOR`, `_MINOR`, `_PATCH`, set as soon as the engine is added.
+Every release's notes start with two lines to paste, `set(nnhge_url "...")` and `set(nnhge_sha256 "...")`: replace
+the two lines of your `CMakeLists.txt` with them (always together), then configure again: the new archive is downloaded
+into each build folder. Read the release's [changelog](../../CHANGELOG.md) section first; within 1.x nothing stable
+breaks ([stability.md](../api/stability.md)), and a deprecation warning names what to use instead. Read the engine's
+version in CMake to refuse an engine that is too old: `NNHGE_VERSION` (numbers only, for `VERSION_LESS`) and
+`NNHGE_VERSION_MAJOR`, `_MINOR`, `_PATCH`, `NNHGE_VERSION_STRING` (`1.0.0-rc.1`), set as soon as the engine is added; in
+C++, `<nnh/version.hpp>` ([version.md](../api/version.md)). Pin only an uploaded release asset
+(`nnhge-X.Y.Z-src.tar.gz`), never GitHub's automatic "Source code" archives, whose bytes may change.
 
 ## What the engine adds to your build
 

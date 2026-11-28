@@ -29,9 +29,21 @@ repo docs ──(push to main)──> .github/workflows/wiki.yml ──> scripts
 | A process rule | the `docs/process/` page, `constitution.md` if non-negotiable, and the matching skill |
 | A spec's status or a finished feature | `specs/README.md`, the spec files, `docs/ROADMAP.md`, README status line |
 | Build-time baseline | `docs/ROADMAP.md` table |
+| Anything a game developer may notice (a spec's merge, a fix, a deprecation) | its line under "Unreleased" in `CHANGELOG.md` ([below](#the-changelog)) |
+| A public header added, removed, or made experimental or stable | its row in `docs/api/stability.md` (checked by `docs_tool.py check`) |
 
 Skills (`.claude/skills/`) and agents (`.claude/agents/`) repeat key rules: when a rule changes, update
 them too.
+
+## The changelog
+
+`CHANGELOG.md` (root, [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), spec 034 FR-13) is written by
+hand, for game developers: each spec's merge adds its lines under `## [Unreleased]` (Added / Changed / Deprecated /
+Removed / Fixed / Security, and Experimental for changes to parts marked experimental in 1.x), one sentence each, with a
+link to the spec or the API page. At a release the section becomes `## [X.Y.Z] - YYYY-MM-DD`. A draft from the specs
+index and the ROADMAP helps: `python -I scripts/docs_tool.py changelog --after NNN` (or `--after-release X.Y.Z`) prints
+the implemented specs after NNN with their ROADMAP lines; it never writes the file. Every deprecation is listed under
+Deprecated ([stability.md](../api/stability.md#deprecation)). The wiki publishes it as the page `Changelog`.
 
 ## Style
 

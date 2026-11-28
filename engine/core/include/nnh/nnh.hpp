@@ -10,3 +10,4 @@
 #include "nnh/gfx.hpp"
 #include "nnh/input.hpp"
 #include "nnh/scene.hpp"
+#include "nnh/version.hpp"

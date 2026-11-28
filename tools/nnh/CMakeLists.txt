@@ -77,6 +77,7 @@ add_library(nnh_tool_lib STATIC
     src/new/project_name.cpp
     src/new/project_writer.cpp
     src/new/template_render.cpp
+    src/new/version_header.cpp
     ${CMAKE_CURRENT_BINARY_DIR}/template_files.cpp
     src/new/unique_id.cpp
     src/preset_names.cpp
@@ -142,9 +143,10 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     set_source_files_properties(${PROJECT_SOURCE_DIR}/engine/core/src/live/live_steps.cpp
                                 TARGET_DIRECTORY nnh_tool_lib PROPERTIES COMPILE_OPTIONS -ffp-contract=off)
 endif()
-# What nnh was built from (build_info.cpp only, so a new pin or version recompiles one file): the engine version, the
+# What nnh was built from (build_info.cpp only, so a new pin or version recompiles one file): the engine version (its
+# whole string, NNHGE_VERSION_STRING: "1.0.0-rc.1"), the
 # release pin, and, without a pin, the checkout it was built from (`nnh new`'s default local engine).
-set(_nnh_build_info_defs "NNH_TOOL_VERSION=\"${NNHGE_VERSION}\""
+set(_nnh_build_info_defs "NNH_TOOL_VERSION=\"${NNHGE_VERSION_STRING}\"" # spec 034: the label included
                          "NNH_RELEASE_ENGINE_URL=\"${NNH_RELEASE_ENGINE_URL}\""
                          "NNH_RELEASE_ENGINE_SHA256=\"${NNH_RELEASE_ENGINE_SHA256}\"")
 if(NNH_RELEASE_ENGINE_URL STREQUAL "")
@@ -164,9 +166,14 @@ nnh_engine_options(nnh)
 
 # MinGW: link the C++ runtime statically. nnh is a standalone program, and another libstdc++-6.dll
 # earlier on the PATH (Git for Windows ships an older one) would otherwise fail to load it.
+# NNH_TOOL_STATIC_RUNTIME (spec 034 FR-17, the release scripts turn it on): elsewhere with GCC or clang, the C++ runtime
+# linked statically too (-static-libstdc++ -static-libgcc), so a release nnh needs no libstdc++/libgcc_s on Linux.
+option(NNH_TOOL_STATIC_RUNTIME "Link nnh's C++ runtime statically on Linux too (release builds, spec 034)" OFF)
 function(_nnh_tool_static_runtime target)
     if(MINGW)
         target_link_options(${target} PRIVATE -static)
+    elseif(NNH_TOOL_STATIC_RUNTIME AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT APPLE)
+        target_link_options(${target} PRIVATE -static-libstdc++ -static-libgcc)
     endif()
 endfunction()
 _nnh_tool_static_runtime(nnh)
@@ -228,7 +235,9 @@ if(NNH_BUILD_TESTS)
     target_link_libraries(nnh_tool_tests PRIVATE nnh_tool_lib nnh_test_framework)
     target_compile_definitions(nnh_tool_tests PRIVATE NNH_TOOL_TEST_TMP="${CMAKE_CURRENT_BINARY_DIR}"
                                                      NNH_TOOL_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
-                                                     NNH_TOOL_TEST_CMAKE="${CMAKE_COMMAND}")
+                                                     NNH_TOOL_TEST_CMAKE="${CMAKE_COMMAND}"
+                                                     NNH_TOOL_TEST_PINNED=$<BOOL:${NNH_RELEASE_ENGINE_URL}>
+                                                     NNH_TOOL_TEST_PIN_URL="${NNH_RELEASE_ENGINE_URL}")
     nnh_engine_options(nnh_tool_tests)
     _nnh_tool_static_runtime(nnh_tool_tests)
     add_test(NAME nnh_tool COMMAND nnh_tool_tests)

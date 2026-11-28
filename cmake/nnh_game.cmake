@@ -29,7 +29,8 @@
 # Works from any folder of a game project, not only inside the engine repository (spec 032 FR-6, D55): the engine's
 # files come from this file's folder and the system from nnh_platform() (an unknown one fails before any target is
 # made); the targets it creates get the repository's C++ settings and compiler cache unless the game chose its own
-# (nnh_game_defaults.cmake).
+# (nnh_game_defaults.cmake). A deprecated keyword warns and is read as its replacement
+# (nnh_deprecations.cmake, spec 034).
 
 include("${CMAKE_CURRENT_LIST_DIR}/nnh_assets.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/nnh_images.cmake")
@@ -38,12 +39,17 @@ include("${CMAKE_CURRENT_LIST_DIR}/nnh_cia.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/nnh_data.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/nnh_platform.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/nnh_game_defaults.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/nnh_deprecations.cmake") # deprecated keywords (spec 034 FR-11)
 
 function(nnh_add_game target)
     nnh_platform(platform "nnh_add_game(${target})") # first: nothing is made for an unknown system
     set(cmake_dir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}")
-    cmake_parse_arguments(PARSE_ARGV 1 G "STRICT_STRINGS" "TITLE;DESCRIPTION;AUTHOR;VERSION;ICON;ASSETS;BASE"
-                          "SOURCES;IMAGES;CIA;DATA_SCHEMA;LANGUAGES")
+    set(_options STRICT_STRINGS)
+    set(_one TITLE DESCRIPTION AUTHOR VERSION ICON ASSETS BASE)
+    set(_multi SOURCES IMAGES CIA DATA_SCHEMA LANGUAGES)
+    _nnh_deprecated_keyword_lists(_options _one _multi) # each deprecated keyword next to its replacement
+    cmake_parse_arguments(PARSE_ARGV 1 G "${_options}" "${_one}" "${_multi}")
+    _nnh_apply_deprecated_keywords(${target} G) # a warning each, then read as the replacement
     if(NOT G_SOURCES)
         message(FATAL_ERROR "nnh_add_game(${target}): SOURCES is required")
     endif()

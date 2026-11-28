@@ -4,6 +4,9 @@
 /// models converted from glTF 2.0 at build time and loaded with load_mesh(), and the plain-value Material3D. Draw them
 /// with <nnh/gfx3d.hpp>. See docs/api/mesh.md.
 ///
+/// Experimental in 1.x: this header may change in a minor release; every change is listed in the changelog
+/// (docs/api/stability.md).
+///
 /// A mesh is 1..32 submeshes of triangles (16-bit indices, ≤ 65 535 vertices), each with a default material. Vertices
 /// are quantised (12, 16 or 20 bytes: 16-bit positions over the mesh's bounds, 8-bit normals, 16-bit texture
 /// coordinates, 8-bit colours) and live in the console's linear memory, accounted as `Linear`/`meshes` on every

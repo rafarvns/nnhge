@@ -1,12 +1,18 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(nnhge VERSION 0.1.0 LANGUAGES C CXX)
+# The engine's version has one place, <nnh/version.hpp> (spec 034 FR-1, D57), read before project() (whose VERSION takes
+# numbers only); editing the header reconfigures.
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/nnh_version_read.cmake")
+nnh_version_read("${CMAKE_CURRENT_SOURCE_DIR}/engine/core/include/nnh/version.hpp" NNHGE_HEADER)
+project(nnhge VERSION ${NNHGE_HEADER_MAJOR}.${NNHGE_HEADER_MINOR}.${NNHGE_HEADER_PATCH} LANGUAGES C CXX)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+             "${CMAKE_CURRENT_SOURCE_DIR}/engine/core/include/nnh/version.hpp")
 
 # The engine works as a CMake subproject of a game project (FetchContent, add_subdirectory: spec 032, D55;
 # docs/guides/game-projects.md). Everything below that a game reads is a cache entry, a global property or a function;
 # nothing is written into this source folder.
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
-include(nnh_version) # NNHGE_VERSION* (spec 032 FR-10)
+include(nnh_version) # NNHGE_VERSION* (spec 032 FR-10; the label and the string: spec 034)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -69,6 +75,7 @@ include(nnh_host_tools)
 nnh_host_tools_setup()
 
 nnh_optional_part(NNH_BUILD_EXAMPLES examples)
+nnh_optional_part(NNH_BUILD_EXAMPLES tests/compat/v1) # the frozen 1.x compatibility check (spec 034 FR-12), like an example
 nnh_optional_part(NNH_BUILD_TESTS tests)
 nnh_optional_part(NNH_BUILD_APPS apps) # NNH Link (spec 011); after tests: its test target uses the test framework
 nnh_optional_part(NNH_BUILD_TOOLS tools/nnh) # the nnh command-line tool (spec 010): PC presets only

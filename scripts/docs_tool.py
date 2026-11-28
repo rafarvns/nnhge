@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Documentation tool for NNHGE (standard library only).
 
-  python3 scripts/docs_tool.py check            # fail on broken relative links in Markdown files
+  python3 scripts/docs_tool.py check            # fail on broken relative links and an incomplete stability page
   python3 scripts/docs_tool.py wiki <wiki-dir>  # regenerate the GitHub wiki pages into <wiki-dir>
+  python3 scripts/docs_tool.py changelog [--after NNN | --after-release X.Y.Z]   # print a CHANGELOG draft
+  python3 scripts/docs_tool.py checklist X.Y.Z  # print releasing.md's checklist for the release issue
 
 The repository's Markdown (docs/, specs/, README.md, CONTRIBUTING.md) is the source of truth.
 The wiki is generated from it: never edit wiki pages by hand. See docs/process/documentation.md.
@@ -10,6 +12,7 @@ The wiki is generated from it: never edit wiki pages by hand. See docs/process/d
 
 from __future__ import annotations
 
+import importlib.util
 import re
 import sys
 from pathlib import Path
@@ -30,12 +33,22 @@ SECTIONS = [
 SINGLE_PAGES = {
     "README.md": "Home",
     "CONTRIBUTING.md": "Contributing",
+    "CHANGELOG.md": "Changelog",
     "docs/ROADMAP.md": "Roadmap",
     "docs/REFERENCES.md": "References",
 }
 SKIP_DIRS = {"build", ".git", "_deps"}
 LINK_RE = re.compile(r"(!?)\[([^\]]*)\]\(([^)\s]+)\)")
 IMG_RE = re.compile(r'(<img\s[^>]*?\bsrc=")([^"]+)(")')  # HTML images (sized ones, e.g. in README.md)
+
+
+def load_module(name: str):
+    """A module beside this file, loaded by path (works under `python -I`, which leaves the folder off sys.path)."""
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).resolve().parent / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
 
 
 def words_title(stem: str) -> str:
@@ -91,7 +104,12 @@ def cmd_check() -> int:
                 print(f"{path.relative_to(ROOT)}: broken link -> {target}")
                 broken += 1
     print(f"{len(markdown_files())} files checked, {broken} broken links")
-    return 1 if broken else 0
+    # Every public header classified on the stability page (spec 034 FR-10).
+    problems = load_module("docs_stability").check(ROOT, ROOT / "docs/api/stability.md")
+    for problem in problems:
+        print(f"docs/api/{problem}")
+    print(f"stability page: {len(problems)} problems")
+    return 1 if broken or problems else 0
 
 
 def rewrite_links(source: Path, text: str) -> str:
@@ -133,8 +151,8 @@ def heading(rel: str) -> str:
 
 
 def sidebar(pages: dict[str, str]) -> str:
-    lines = ["**[Home](Home)**", "", "- [Roadmap](Roadmap)", "- [Contributing](Contributing)",
-             "- [References](References)", ""]
+    lines = ["**[Home](Home)**", "", "- [Roadmap](Roadmap)", "- [Changelog](Changelog)",
+             "- [Contributing](Contributing)", "- [References](References)", ""]
     for folder, _, title in SECTIONS:
         rels = [rel for rel in pages if rel.startswith(folder + "/")]
         if not rels:
@@ -185,10 +203,16 @@ def cmd_wiki(out_dir: str) -> int:
 
 
 def main(argv: list[str]) -> int:
+    if hasattr(sys.stdout, "reconfigure"):  # the drafts quote UTF-8 docs; a Windows console defaults to a code page
+        sys.stdout.reconfigure(encoding="utf-8")
     if len(argv) >= 2 and argv[1] == "check":
         return cmd_check()
     if len(argv) >= 3 and argv[1] == "wiki":
         return cmd_wiki(argv[2])
+    if len(argv) >= 2 and argv[1] == "changelog":
+        return load_module("docs_changelog").cmd_changelog(ROOT, argv[2:])
+    if len(argv) == 3 and argv[1] == "checklist":
+        return load_module("docs_changelog").cmd_checklist(ROOT, argv[2])
     print(__doc__)
     return 2
 

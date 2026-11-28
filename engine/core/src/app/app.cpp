@@ -30,6 +30,7 @@
 #include "nnh/platform/input.hpp"
 #include "nnh/platform/time.hpp"
 #include "nnh/platform/video.hpp"
+#include "nnh/version.hpp"
 #include "remote/remote_internal.hpp"
 #include "reload/reload_hooks.hpp"
 #include "time/time_internal.hpp"
@@ -117,8 +118,9 @@ bool init(const AppConfig& config) {
         detail::dev_pause_reset();
     }
     detail::log_file_start();
-    NNH_LOG_INFO(app, "started \"%s\" (%s build), data in %s", config.title, build::flavor_name(),
-                 platform::fs_root());
+    // spec 034 FR-4: which engine ran, and its flavour (said once: the line below no longer repeats it)
+    NNH_LOG_INFO(app, "NNHGE %s (%s)", version_string(), build::flavor_name());
+    NNH_LOG_INFO(app, "started \"%s\", data in %s", config.title, platform::fs_root());
     return true;
 }
 

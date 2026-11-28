@@ -1,0 +1,3 @@
+# Shiny
+
+> Experimental in 1.x: may change in a minor release.

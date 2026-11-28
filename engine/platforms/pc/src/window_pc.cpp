@@ -10,11 +10,19 @@
 #include <cstring>
 
 #include "context_pc.hpp"
+#include "nnh/build.hpp"
 #include "sim_layout.hpp"
 #include "sim_settings.hpp"
 
 namespace nnh::platform {
 namespace {
+
+/// A script run by `nnh run --pc` (NNH_REMOTE) shows the left eye. Debug/Development only: a Release build reads no
+/// remote variable (spec 013; scripts/check_release_strings.sh).
+bool driven_by_nnh_run() {
+    if constexpr (nnh::build::kDevToolsEnabled) return std::getenv("NNH_REMOTE") != nullptr;
+    return false;
+}
 
 constexpr int kScreenWidth[2] = {400, 320};
 constexpr int kScreenHeight = 240;
@@ -157,7 +165,7 @@ void apply_stereo_environment() {
     int h = 0;
     if (pc::parse_slider(std::getenv("NNH_SIM_SLIDER"), h)) ctx.slider = static_cast<float>(h) / 100.0f;
     pc::parse_eye(std::getenv("NNH_SIM_EYE"), ctx.eye_view);
-    if (std::getenv("NNH_REMOTE") != nullptr) ctx.eye_view = pc::SimEye::Left;
+    if (driven_by_nnh_run()) ctx.eye_view = pc::SimEye::Left;
 }
 
 /// NNH_SIM_LAYOUT=stacked|side|large|top|bottom, NNH_SIM_SCALE=1..6|fit.
@@ -233,7 +241,7 @@ void pc::view_load(const char* data_folder) {
     std::snprintf(ctx.settings_path, sizeof ctx.settings_path, "%swindow.ini", folder);
     SDL_free(folder);
     load_settings_file();
-    if (std::getenv("NNH_REMOTE") != nullptr) ctx.eye_view = SimEye::Left; // driven by nnh run: the left eye
+    if (driven_by_nnh_run()) ctx.eye_view = SimEye::Left; // driven by nnh run: the left eye
 }
 
 pc::SimSize pc::view_initial_window_size() {

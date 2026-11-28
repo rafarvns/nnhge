@@ -1764,3 +1764,5 @@ if(TARGET sprites AND NNH_PLATFORM STREQUAL "pc" AND NOT CMAKE_BUILD_TYPE STREQU
         RESOURCE_LOCK nnh_remote_port)
 endif()
 include(${CMAKE_CURRENT_SOURCE_DIR}/consumer.cmake) # spec 032: the consumer game project (labels consumer, consumer-full)
+include(${CMAKE_CURRENT_SOURCE_DIR}/version.cmake) # spec 034: the engine's version and the deprecation rules
+include(${CMAKE_CURRENT_SOURCE_DIR}/release.cmake) # spec 034: the docs tool and the release scripts

@@ -545,3 +545,236 @@ No exception is requested. The design adds one decision, D57 (proposed).
     *Recommendation: yes* (no new option on the promised list).
 14. **Spec status**: after Part A's merge, `specs/README.md` says "tooling merged, rc.1 next"; `implemented` only after
     `v1.0.0` (AC-12). *Recommendation: yes.*
+
+## Implementation notes (part A)
+
+### Stage 0 baselines (2026-11-27, worktree `spec-034` from `0348ba3`, maintainer's Windows machine)
+
+- `pc-debug` clean all-targets build: 401 s (ccache on, cold for this folder); `3ds-release` clean: 134 s.
+- `nnh_tests` 4143 tests, `nnh_tool_tests` 401.
+- `hello` one-file edit (3 runs): simulator 2.97 / 2.29 / 2.28 s, `.3dsx` 4.45 / 3.73 / 3.62 s.
+- `3ds-release` `hello.3dsx` SHA-256 `9e7bbe46883ca30bc8e8239425fa65cfc2e05772a38cb48b5b55dc9cba1504f1` (247 628 bytes;
+  compared only in this worktree, the binary embeds absolute paths).
+
+### Stage 1 refinements
+
+- **FR-3 mutations** (recorded): `NNH_VERSION_STRING` edited alone (`"0.1.1"`) → the configure stops at
+  `version.hpp:22: NNH_VERSION_STRING "0.1.1" is not "0.1.0"`; `NNH_VERSION_MAJOR` edited alone (`1`) → the configure
+  stops at the same line (the string no longer equals the parts). The C++ side, compiled with stale CMake values
+  (major 1, string `"0.1.0-dev"`): `static assertion failed: <nnh/version.hpp> and CMake disagree on the major version`
+  and `... on the version string`.
+- The parser is `nnh_version_parse(<header> <prefix> <error_var>)` (testable in one `cmake -P`, no child per case) with
+  `nnh_version_read()` the stopping wrapper the top-level uses. `'\r'` is dropped first, so a CRLF checkout reads the
+  same (a case in `version_read`).
+- **Moved from stage 5 (T5.2):** `project()` taking variables broke `nnh new`'s engine-folder test at once (`nnh_tool`,
+  `nnh_new_files` and `nnh doctor`'s repository check read `project(nnhge VERSION x.y.z`), so the C++ header reader
+  (`engine_version_from_header`, in a new `tools/nnh/src/new/version_header.cpp` to keep `engine_location.cpp` small)
+  and its use by `nnh new` and `doctor` came with stage 1. `engine_version_from_cmakelists` is gone.
+- `tests/consumer_tools/run_consumer.cmake` read the expected version from `project(nnhge VERSION`; it now reads the
+  header through `nnh_version_read()` (the `consumer` ctest failed first).
+- `hello.3dsx` (3ds-release) after stage 1: byte-identical to stage 0 (the log line is compiled out; `version_check.cpp`
+  has no code). `check_release_strings.sh` gains `NNHGE %s \(%s\)`: it fails on the Debug `hello.exe`, passes on the
+  Release `hello.3dsx`.
+- `3ds-release` and `3ds-dev` build with 0 warnings; `pc-debug` 0 warnings; `nnh_tests` 4149 (both orders),
+  `nnh_tool_tests` 403.
+
+### Stage 2 refinements
+
+- **The keyword mechanism works on the parse result, not the argument list** (a small change from "Deprecation and the
+  frozen check"): `_nnh_deprecated_keyword_lists()` adds each old name to the keyword list of its replacement before
+  `cmake_parse_arguments(PARSE_ARGV ...)`, and `_nnh_apply_deprecated_keywords(<game> G)` warns and moves `G_OLD` to
+  `G_NEW` after it. Rewriting `ARGN` before parsing would lose empty arguments and values with `;`, which
+  `PARSE_ARGV` keeps. Old and new given together stop the configure (`keep NEW only`).
+- `check_deprecated.sh` passes with the host GCC (WinLibs 16.2) and devkitARM's `arm-none-eabi-g++` 16.1.0; with an
+  empty `NNH_DEPRECATED` it fails naming all four kinds (red seen). The keyword `cmake -P` test failed 4 of 6 cases with
+  stub functions (red), and the build test failed on the unknown `_nnh_deprecate_game_keyword` before `nnh_game.cmake`
+  included the module.
+- `hello.3dsx` unchanged; `3ds-release`, `3ds-dev`, `pc-debug` 0 warnings; `consumer` passes.
+
+### Stage 3 refinements
+
+- **Stability page table** has four columns: header, class (`stable`, `stable with experimental parts`, `experimental`,
+  `not stable`), API page link, notes. The check (`scripts/docs_stability.py`) reads the page link from the row to find
+  the experimental marker: an experimental page carries `Experimental in 1.x` in its first 12 lines, a partly
+  experimental one anywhere. Folder rows use the form `<nnh/detail/*.hpp>`; the listed headers are
+  `engine/core/include/nnh/*.hpp` (top level) and `engine/platforms/*/include/**/*.hpp`, so `<nnh/platform_fake.hpp>` is
+  a row (not stable). The check's functions take the page's text (`check_text`), so the fixtures vary one page in
+  memory instead of a `.txt` file per case. Red: with `check_text` stubbed to return nothing, 10 of 12 tests failed;
+  the real-page test failed until `docs/api/stability.md` existed.
+- **Compatibility check**: 11 sources, 19–95 lines each (`tests/compat/v1/`), compiled with no extra warning flags (as
+  the examples). Writing them against the API pages found one page snippet that doesn't compile: `docs/api/animation.md`'s
+  `auto lib = SpriteLibrary::create(...).value();` copies a non-copyable library (fixed to `std::move(...)`).
+  **Mutation**: `gfx::draw_line` renamed `draw_segment` in `gfx.hpp` → `v1_draw.cpp:23: error: 'draw_line' is not a
+  member of 'nnh::gfx'` (restored). Cost: the 11 objects take 2.1 s at `-j6` and 7.8 s serially without the compiler
+  cache, against the 401 s clean `pc-debug` build of stage 0 (well under the +3 % target); the one-file edit is
+  unchanged (nothing includes them). Built in `pc-debug`, `3ds-release` (with `v1_3ds.cpp`) and `3ds-dev`, 0 warnings.
+- `hello.3dsx` unchanged.
+
+### Stage 4 refinements
+
+- `scripts/docs_changelog.py` holds both drafts (changelog and checklist: one small module, 110 lines, instead of
+  adding the checklist to `docs_tool.py`). "Implemented" = the status cell holds the word `implemented` not preceded by
+  `not ` (bold or plain, wherever in the cell): it reads all 33 implemented specs of today's index and leaves 034 out.
+  ROADMAP links are rewritten for a file at the root (`../specs/` → `specs/`, `api/x.md` → `docs/api/x.md`).
+  `--after-release X.Y.Z` = the highest `specs/NNN-` its CHANGELOG section links. `checklist` accepts release and
+  candidate versions only (`X.Y.Z`, `X.Y.Z-rc.N`) and replaces every `X.Y.Z` of the section.
+- `docs_tool.py` prints UTF-8 (`sys.stdout.reconfigure`): the draft quotes docs with `→` and `—`, which a Windows
+  console's code page can't print. It is 251 lines (plan: ≤ 250, one over).
+- `CHANGELOG.md`'s Unreleased section was written from the draft: one line per spec in a developer's words, 3D, live
+  values and hot reload under `### Experimental`.
+
+### Stage 5 refinements
+
+- T5.2 was done in stage 1. T5.1 red: with the header set to `0.1.0-dev` for the test, `test_build_info` (now: the
+  version equals `engine_folder_version(this checkout)`) and `test_engine_location` failed while `nnh` still had the
+  numeric `NNHGE_VERSION`; green with `NNHGE_VERSION_STRING`. With the `dev` label `nnh_tool`, `nnh_pin_check`,
+  `nnh_new_files` (its `--version` pattern accepts `-dev`/`-rc.N`), `nnh_template_smoke`, `version_read` and `consumer`
+  passed, and `nnh doctor` in the repository showed `0.1.0-dev (...; this nnh: 0.1.0-dev)`; the header went back to
+  `0.1.0` (the `1.0.0-dev` bump is stage 10).
+- T5.3: `cache_engine_version` reads `NNHGE_VERSION_STRING` first (labels `dev`, `rc.N`), falling back to
+  `NNHGE_VERSION`; red on the two labelled cases first.
+- T5.4: `NNH_TOOL_STATIC_RUNTIME` (OFF) adds `-static-libstdc++ -static-libgcc` with GCC/clang outside MinGW and Apple;
+  checked on the VM in stage 6.
+
+### Stage 6 refinements
+
+- **Shared code**: `common.sh` parses `--ref/--out/--repo`, the mode and `--keep-work`, and passes a script's own
+  options through `extra_arg`; the version comes from `print_version.cmake -DREPO=<root> -DREF=<commit>` (`git show`
+  inside CMake: no temporary file), which needed `nnh_version_parse_text()` beside `nnh_version_parse()`.
+  `check_tag.sh` checks against `$NNH_RELEASE_MAIN` (default `origin/main`; the tests use a local `main`).
+  `set_version.cmake` writes with `file(CONFIGURE ... NEWLINE_STYLE UNIX)` (`file(WRITE)` writes CRLF on Windows), `@`
+  kept through `@AT@`.
+- **Tests first where it counted**: `test_scripts.sh` builds a scratch repository holding a copy of the scripts (fixed
+  author and dates, `core.autocrlf=true` on purpose, a `-text` CRLF file, local tags only). It caught one bug of its own
+  (a helper overwrote a variable). `build_nnh.sh` from a pinned archive found two tests that assumed a checkout build
+  (`test_build_info`'s `!info.release()` and `test_template_render`'s search for the empty checkout path, which
+  `find("")` always finds): both now hold for release builds too (`NNH_TOOL_TEST_PINNED`).
+- **Mutations** (23, judged by `release_scripts`, `release_notes_tests`, `docs_tool_tests`, `version_read`,
+  `version_deprecated_keyword`, `release_workflows`): 21 killed. Survivors: `gzip -9` without `-n` (equivalent: GNU gzip
+  writes no name and MTIME 0 for a pipe; the test now also checks those header bytes) and `checksums.sh`'s
+  `LC_ALL=C sort` replaced by `cat` (equivalent for these names: `ls` already lists them in that order).
+- **Windows snapshot** (`make_all.sh --snapshot`, a temporary commit object of the stage-6 tree made with
+  `git commit-tree`, no branch moved): source archive 5 894 827 bytes, reproducible (the same SHA-256 run after run);
+  `nnh-<g>-windows-x64.zip` 1 470 588 bytes (`nnh.exe` 4.9 MB: KERNEL32, WS2_32, IPHLPAPI and the UCRT's
+  `api-ms-win-crt-*` only; 403 `nnh_tool_tests` pass in the pinned build; `check_pin.sh` ok) in 160 s; the 3DS zip
+  6 294 172 bytes with 27 games, `audio.cia` and `nnh-link.cia`, 0 warnings, the longest command 2 533 characters (7.7 %
+  of the limit, default and `dist`) in 231 s; docs zip 571 151 bytes. `nnh new demo` with the unpacked snapshot `nnh`
+  pinned the `file://` archive, and `nnh run demo --pc --script tests/smoke.nnhs` downloaded and hash-checked it,
+  built (139 s) and printed `nnh: PASS` (exit 0); the game logged `NNHGE 0.1.0 (Development)`.
+- **Build VM (T6.4, T6.6)**: `build_nnh.sh` with Ubuntu 24.04's `g++-12` 12.4 and `NNH_TOOL_STATIC_RUNTIME=ON`: NEEDED
+  is `libm`, `libc`, `ld-linux` only, newest glibc symbol 2.38 (the 2.35 floor is the 22.04 runner's job); 148 s. The
+  same tree built without the option fails `check_nnh_binary.sh` naming `libstdc++.so.6`. `release_scripts` passes on
+  the VM (after `unzip`, absent there, gave way to Python's `zipfile`); `source_archive.sh --snapshot` twice gives one
+  SHA-256 there too. The VM and Windows archives can't be compared byte for byte: the VM's tree has no `.git`, so its
+  archive comes from a scratch commit (another commit, another name).
+- **Tool versions** (T6.9): Windows: CMake 4.4.2, Ninja 1.13.2, git 2.55.0, gzip 1.14, WinLibs GCC 16.2.0 r1, devkitARM
+  16.1.0, libctru 2.7.1-1, citro2d 1.7.0-1, citro3d 1.7.1-2, SDL3 3.4.20. VM: CMake 3.28.3, Ninja 1.11.1, git 2.43.0,
+  gzip 1.12, g++-12 12.4.0, devkitARM r68-1 (GCC 16.1.0), libctru 2.7.0-1, citro2d 1.7.0-1, citro3d 1.7.1-2.
+- NNH Link has `CIA UNIQUE_ID 0xE0A10`: `3ds-release` `dist` makes `nnh-link.cia`; `hello.3dsx` unchanged.
+- The notices and READMEs of stage 8 were written here (the packaging steps refuse to pack without them).
+
+### Stage 7 refinements
+
+- **The devkitPro digest**: `devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5`,
+  tag `20260610` and `latest` on 2026-11-28 (Docker Hub's tag list, read only). Its tools are taken to be the build
+  VM's (its `/opt/devkitpro` was extracted from `latest` on 2026-11-17, after this image): devkitARM r68-1 (GCC 16.1.0),
+  libctru 2.7.0-1, citro2d 1.7.0-1, citro3d 1.7.1-2. Not read inside the image itself (no Docker here): the first dry run
+  records the image's own `tools-3ds.txt`, and a mismatch goes into the notes. `ci.yml`'s `nintendo-3ds` uses it too.
+- **WinLibs** for the Windows `nnh`: GCC 16.2.0 UCRT r1 (the maintainer's), its zip's SHA-256 taken from GitHub's asset
+  digest (`c1f52294…cefcc4`, read with `gh api`); not downloaded here, so the first dry run proves it (and that the zip
+  has `mingw64/bin` with CMake and Ninja; the runner's own CMake and Ninja also exist).
+- **Action SHAs** (read with `gh api repos/actions/<name>/commits/v5`): checkout `fbc6f399…` and upload-artifact
+  `330a01c4…` (as `ci.yml`), download-artifact `634f93cb…`.
+- `release.yml` keeps every job's output under `out/` (ignored by `.gitignore`), so the scripts' clean-tree check holds
+  in the runners' checkouts; the 3DS job installs `git` before its checkout so the container's checkout is a
+  repository. `check` also runs `check_workflows.sh`. No `actionlint` here: the files were parsed with PyYAML (jobs and
+  `on:` as expected) and `check_workflows.sh` passes; the dry run (part B, R1) is the real test.
+- `check_workflows.sh` is tested on copies of the real files with each rule broken once by `sed` (8 cases), so the
+  fixtures follow the files; red: each case ran against the script before its rule existed.
+
+### Stage 8 refinements
+
+- **Licences** (`docs/tech/third-party.md`, "What the release packages contain"): the `nnh` packages carry Ryu's BSL
+  notice, winpthreads' MIT-style notice and the GCC Runtime Library Exception (static libstdc++/libgcc, no notice
+  needed); the 3DS package carries libctru/citro2d/citro3d's zlib text, newlib's BSD-style licences by reference to
+  `COPYING.NEWLIB` (which holds the notices they ask to keep), devkitARM's runtime exception and the stb_vorbis credit.
+  Written in stage 6 because the packaging steps refuse to pack without them.
+- **Assets** (the 56 media files of `examples/`, `apps/`, the template and `tests/consumer`): every one is written by a
+  script in the repository or is a byte-identical copy of one that is (the reload example's HUD font = the localization
+  example's), except the OFL-licensed *NNHGE Example Sans JP*, whose licence is packed with the game. NNH Link ships no
+  assets. The check was a name search of each file in its example's scripts and READMEs (no automatic check: a
+  checklist line).
+- `docs/process/releasing.md` came with this stage (its checklist holds the audit line the stage asks for); stage 9 adds
+  the rest of the docs.
+
+### Stage 9 refinements
+
+- Docs: `docs/api/version.md` and `stability.md` (stages 1 and 3) linked from the README's tool list;
+  `docs/process/README.md` lists `releasing.md`; `cmake.md` (version, `NNH_TOOL_STATIC_RUNTIME`, the scripts and modes,
+  the workflow, the digest and its tools, the new ctests), `devkitpro-3ds.md` and `nnh-link.md` (the NNH Link `.cia`),
+  `game-projects.md` (upgrading by a release's two pin lines, the version variables, never GitHub's automatic archives),
+  `project-structure.md` (no longer "design"), `security.md`, `CLAUDE.md` (summary, layout, build lines),
+  `CONTRIBUTING.md` (the changelog line and the promise), the ROADMAP line (part A built).
+- `vm_check.sh final` gains one step: `NNH_DEPRECATED` with devkitARM and clang 18, then a scratch git repository of
+  the synced tree: `source_archive.sh --snapshot` twice (`cmp`), and `make_all.sh --only nnh` with GCC 12 and
+  `--glibc report`. Run once by hand on the VM (the step alone, not `final`): both compilers PASS, the archive
+  reproducible, the static `nnh` with glibc 2.38 (newest symbol), in about 4 minutes.
+
+### Stage 10 refinements and measurements
+
+- **T10.1** `set_version.cmake 1.0.0-dev`: `pc-debug` (0 warnings) with `ctest -LE consumer-full` 393 of 393 in 570 s
+  (`-j4`); `pc-release` built clean in 664 s (0 warnings), its `ctest -LE consumer-full` 351 of 351 in 115 s; `3ds-release`
+  and `3ds-dev` 0 warnings; `nnh_new_smoke` (`consumer-full`, the local and the pinned way) passed in 369 s;
+  `nnh --version`: `nnh 1.0.0-dev (... from a source checkout)`. `hello.3dsx` (3ds-release) is still
+  `9e7bbe46…a1504f1`, byte-identical to stage 0 (no game default reads the version; Release compiles the log line
+  out); `check_release_strings.sh` passes on it. `check_command_length.sh`: 2 533 characters (7.7 %) in `3ds-release`
+  and `3ds-dev`. `hello` one-file edit (3 runs): simulator 2.38 / 2.09 / 2.34 s, `.3dsx` 3.46 / 3.31 / 4.43 s (stage 0:
+  2.97 / 2.29 / 2.28 and 4.45 / 3.73 / 3.62: unchanged within noise; the simulator's stays above the 2 s budget, the
+  approved 1.0 exception of spec 033).
+- **Pre-existing, not from this spec:** `scripts/check_release_strings.sh build/pc-release/examples/hello/hello.exe`
+  fails on `NNH_REMOTE`: `engine/platforms/pc/src/window_pc.cpp` (lines 160 and 236, spec 026b, 2026-11-25) reads the
+  variable in every flavour to pick the stereo eye under `nnh run`. The 3DS Release binaries pass.
+- **T10.2, a local preview of 1.0.0-rc.1** (`spec-034-rc1-preview`, a local branch with one commit on top of stage 10:
+  the header at `1.0.0-rc.1` and the Unreleased section turned into `[1.0.0-rc.1]`; never pushed). Windows,
+  `make_all.sh --preview`: `nnhge-1.0.0-rc.1-src.tar.gz` 5 912 791 bytes (`ff932dfe…c7b5fc`),
+  `nnh-1.0.0-rc.1-windows-x64.zip` 1 470 501 bytes (`d5fe33a9…2d10`, 162 s, its `nnh --version` says
+  `1.0.0-rc.1 (… release build)`), `nnhge-1.0.0-rc.1-3ds.zip` 6 294 170 bytes (`2413f3a4…2e6e`), docs zip 578 356 bytes
+  (`31a14529…1405`), `SHA256SUMS` and `notes.md`. `nnh new demo` with the unpacked preview `nnh` wrote the https pin
+  (`…/releases/download/v1.0.0-rc.1/nnhge-1.0.0-rc.1-src.tar.gz` and its SHA-256), `nnh.toml` `engine = "1.0.0-rc.1"`
+  and docs links at `blob/v1.0.0-rc.1`; with `NNHGE_ENGINE_DIR` at the unpacked archive, `nnh run demo --pc --script
+  tests/smoke.nnhs` built (157 s; nothing downloaded) and printed `nnh: PASS`, exit 0; the game logged
+  `NNHGE 1.0.0-rc.1 (Development)`. Build VM, a scratch repository of the synced tree with the same bump: the static
+  Linux `nnh` with GCC 12 (1 318 488 bytes, glibc 2.38 reported), the 3DS zip with `/opt/devkitpro` (6 283 010 bytes,
+  27 games, longest command 2 521 characters), `SHA256SUMS` and the pin cross-check, 471 s in all.
+- Found by the preview and fixed: (1) on Windows, removing `<out>/work` right after the 3DS build can fail with
+  "Device or resource busy" (a file still held for a moment); `release_cleanup` now tries five times and then only warns
+  (the folder is inside `<out>` anyway). (2) The notes' changelog links were relative to the repository root, which a
+  release page can't resolve; `release_notes.py` points them at `https://github.com/<repo>/blob/<tag>/…` (test first).
+- Disk: `E:` went from 12 GB free to 9.0 GB at the end (the worktree's `pc-debug`, `pc-release`, `3ds-release` and
+  `3ds-dev` build folders, about 1.6 GB, stay; snapshots, previews and test projects were deleted).
+
+### Review fixes (after the part A review, 2026-11-28)
+
+- **Workflow** (`release.yml`): WinLibs is downloaded to `$RUNNER_TEMP` (a zip in the checkout made the scripts'
+  clean-tree check refuse the build); the `check` job validates the ref (`A-Za-z0-9._/-` only), resolves it once to
+  one commit (a tag wins over a same-name branch) and every later job checks out that commit, the scripts getting
+  `refs/tags/<tag>` in release mode (`check_tag.sh` accepts the full form); inputs reach `run:` only through `env:`; the
+  macOS result comes from `nnh_tool_tests`' own exit status (a `| tail` hid it); every checkout has
+  `persist-credentials: false` (`ci.yml` too); `check` runs the ref's own `check_tag.sh` and `check_workflows.sh`.
+- **`check_workflows.sh`** gained: top-level permissions exactly `contents: read`, no `: write` but the draft's
+  `contents: write`, `WINLIBS_SHA256` 64 hex digits and `sha256sum -c`, no `${{ inputs.* }}`/`${{ github.event.* }}` in
+  `run:`, no download into the checkout, `persist-credentials: false`; `test_workflows.sh` breaks each once (18 cases).
+- **Pre-existing `NNH_REMOTE`** in the PC Release binary: `window_pc.cpp` reads it only when
+  `build::kDevToolsEnabled` (like `app_pc.cpp`); the new ctest `release_strings_hello` (Release presets) runs
+  `check_release_strings.sh` on the PC `hello` (it failed before the fix). The stereo scripts in the simulator still pass;
+  `hello.3dsx` is still `9e7bbe46…`.
+- **Digest and WinLibs checked over the network** (read-only GETs): the registry's index digest of
+  `devkitpro/devkitarm:20260610` is `sha256:116afba8…0bbf5` (config dated 2026-06-10, no versions in it: the tool
+  versions stay inferred until the first dry run); the WinLibs r1 zip's GitHub digest is `c1f52294…cefcc4`
+  (274 029 684 bytes).
+- **Nits**: `rc.N` is 1..999 everywhere (CMake parser, `set_version.cmake`, the C++ readers, `docs_tool.py checklist`;
+  `rc.1000` refused in each test); `source_archive.sh` pins `tar.umask=0002`; the version log line carries the flavour
+  and the `started` line no longer repeats it (`started "<title>", data in <folder>`; `check_release_strings.sh`
+  follows); the release pin's SHA-256 must be lowercase; `NOTICES-3ds.txt` states the rule for Ryu and the stb
+  libraries; `cmd_changelog`/`cmd_checklist` moved into `docs_changelog.py` (`docs_tool.py` 221 lines); `test_scripts.sh`
+  adds release mode with an untracked file and `refs/tags/<tag>` beside a same-name branch.

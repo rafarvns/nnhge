@@ -5,7 +5,16 @@
 namespace nnh::tool {
 namespace {
 
-bool is_version(std::string_view v) {
+/// "x.y.z", or with `labelled` also "x.y.z-dev" / "x.y.z-rc.N" (the labels of spec 034).
+bool is_version(std::string_view v, bool labelled) {
+    if (v.size() > 32) return false;
+    if (const std::size_t dash = v.find('-'); labelled && dash != std::string_view::npos) {
+        const std::string_view label = v.substr(dash + 1);
+        const bool rc = label.size() > 3 && label.size() <= 6 && label.substr(0, 3) == "rc." && label[3] != '0' &&
+                        label.find_first_not_of("0123456789", 3) == std::string_view::npos;
+        if (label != "dev" && !rc) return false;
+        v = v.substr(0, dash);
+    }
     int dots = 0;
     bool digit = false;
     for (char c : v) {
@@ -34,17 +43,19 @@ template <typename Visit> void each_line(std::string_view text, Visit visit) {
 } // namespace
 
 std::string cache_engine_version(std::string_view cache) {
-    std::string found;
+    std::string numbers, whole; // NNHGE_VERSION ("1.0.0") and NNHGE_VERSION_STRING ("1.0.0-rc.1", spec 034)
     each_line(cache, [&](std::string_view line) {
-        static constexpr std::string_view kKey = "NNHGE_VERSION:";
-        if (line.substr(0, kKey.size()) != kKey) return false;
+        static constexpr std::string_view kNumbers = "NNHGE_VERSION:", kWhole = "NNHGE_VERSION_STRING:";
+        const bool is_whole = line.substr(0, kWhole.size()) == kWhole;
+        if (!is_whole && line.substr(0, kNumbers.size()) != kNumbers) return false;
         const std::size_t eq = line.find('=');
         if (eq == std::string_view::npos) return false;
         const std::string_view value = line.substr(eq + 1);
-        if (is_version(value)) found = std::string(value);
-        return true;
+        if (is_whole && whole.empty() && is_version(value, true)) whole = std::string(value);
+        if (!is_whole && numbers.empty() && is_version(value, false)) numbers = std::string(value);
+        return !whole.empty();
     });
-    return found;
+    return whole.empty() ? numbers : whole;
 }
 
 std::string project_pin_url(std::string_view cmakelists) {

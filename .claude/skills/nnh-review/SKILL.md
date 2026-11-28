@@ -41,6 +41,12 @@ Order findings by severity: **blocker** (breaks a constitution article or a buil
 - [ ] No system SDK header or `#ifdef` system in core; system code only in its platform library
 - [ ] CI changes keep least-privilege `permissions` and SHA-pinned actions
 
+**The promise (constitution XII, `docs/api/stability.md`)**
+- [ ] No stable public API, `nnh_add_game()` keyword, `nnh` option/exit code, `.nnhs` command or save format removed or
+      changed incompatibly within a major; a replaced item is `NNH_DEPRECATED` (or warns) and has a changelog line
+- [ ] A new public header has a row on the stability page; experimental parts carry `Experimental in 1.x`
+- [ ] The change has its line under "Unreleased" in `CHANGELOG.md`
+
 **Structure**
 - [ ] One concept per file; `.cpp` ≤ 400 (aim 200), headers aim ≤ 150, functions aim ≤ 40
 - [ ] Paths and names follow `docs/architecture/project-structure.md`; CMake lists explicit

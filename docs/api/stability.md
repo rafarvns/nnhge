@@ -1,0 +1,157 @@
+# Stability: what 1.x promises
+
+Spec: [034](../../specs/034-versions-and-releases/spec.md) · Decision: [D57](../architecture/decisions.md) ·
+Constitution: [article XII](../process/constitution.md#xii-keep-the-promise) · Version: [version.md](version.md) ·
+Changes: [CHANGELOG.md](../../CHANGELOG.md)
+
+NNHGE follows [Semantic Versioning 2.0.0](https://semver.org/) applied to the **stable surface** below. From `v1.0.0`
+until `v2.0.0`, a game that builds and runs with 1.x builds and runs the same with any later 1.y after recompiling.
+Games are always recompiled: there is no binary (ABI) promise.
+
+## The version rules
+
+| Release | May contain |
+|---------|-------------|
+| PATCH (`1.0.1`) | bug fixes, performance, docs; no new or changed public API |
+| MINOR (`1.1.0`) | additions to the stable surface, deprecations, any change to experimental parts, new `nnh` commands or options, new `nnh_add_game()` keywords, new `.nnhs` commands |
+| MAJOR (`2.0.0`) | anything that breaks the promise below |
+
+Pre-releases (`1.0.0-rc.1`, `-rc.2`, …) are outside the promise between each other. Between releases `main` carries the
+next version with the label `dev` (`1.1.0-dev`), which never names a release. Only the latest minor gets patch releases
+(no long-term support branches); security fixes are released the same way.
+
+## Stable in 1.x
+
+1. The game-facing public headers `<nnh/*.hpp>` (not `nnh/detail/`): their documented names, signatures and behaviour,
+   except the parts marked experimental; the 3DS extension headers `<nnh/3ds/*.hpp>`.
+2. `nnh_add_game()` and its keywords, the `nnh::engine` target, the `NNHGE_VERSION*` variables, the engine options a game
+   may set (`NNH_BUILD_*`, `NNH_CCACHE`), and the six preset names (`pc-debug`, `pc-dev`, `pc-release`, `3ds-debug`,
+   `3ds-dev`, `3ds-release`).
+3. The **source input formats** the build accepts: images, sounds, the Tiled `.tmj` subset, Aseprite JSON exports, the
+   glTF subset, fonts, and the data-asset and string-file TOML subsets. A source file a 1.x build accepts is accepted by
+   every later 1.y with the same meaning.
+4. The **save formats** written on players' devices: spec 002's container, spec 027's save format and spec 017's
+   bindings overrides. See [Saves outlive 1.x](#saves-outlive-1x).
+5. The `nnh` commands, their options and exit codes, the `nnh.toml` keys, and the `.nnhs` script language: a script
+   valid in 1.x is valid and means the same in every later 1.y. The commands' output text is not stable, except lines a
+   page documents as stable.
+
+### What a minor release may still do to stable parts
+
+- add headers, functions, and overloads that don't make an existing call ambiguous;
+- add members at the end of `*Desc` and options structs, with default values;
+- add enumerators (write `switch` statements over engine enums with a `default`);
+- add events, `nnh_add_game()` keywords, engine options, `nnh` commands and options, `.nnhs` commands and optional
+  `nnh.toml` keys;
+- deprecate (below).
+
+### Game code the promise does not cover
+
+Like [Abseil's guidelines](https://abseil.io/about/compatibility): code in `nnh::detail`; forward declarations of engine
+types; taking the address of engine functions; `sizeof`, alignment or layout of engine types; specialising engine
+templates; relying on undocumented behaviour; log and message text; self-check goldens, exact pixels and timings across
+versions.
+
+## Not stable
+
+May change in any release, for the reason given:
+
+- everything under `nnh/detail/`: engine internals the public headers need;
+- the platform contract (`nnh/platform/*`) and the platform libraries: how a new system plugs in, not a game API;
+- converted formats (`.nnhmap`, `.nnhmesh`, `.nnhsprite`, NNHD, font and string outputs): every build regenerates them;
+- the game↔tool wire protocol: a game and the `nnh` of the same release always match (`nnh` explains a mismatch);
+- environment variables used for testing and screenshots (`NNH_EXIT_AFTER_FRAMES`, `NNH_SCREENSHOT`, …);
+- log and message text, except lines a page documents as stable;
+- exact self-check goldens, pixels and timings across versions;
+- sizes of engine types, and binary compatibility.
+
+## Experimental in 1.x
+
+Parts no real game used before 1.0. An experimental part says so in its header comment and at the top of its API page
+(`Experimental in 1.x`); it may change in a minor release, and every such change is listed under `### Experimental` in
+the changelog's notes for that release. It becomes stable in a minor release, by a changelog entry and an edit of this
+page, never silently. Today: 3D (`<nnh/mesh.hpp>`, `<nnh/gfx3d.hpp>`), live values (`<nnh/live.hpp>`) and the hot-reload
+queries of `<nnh/assets.hpp>`.
+
+## Deprecation
+
+A stable item is removed only in a major release, and only after at least one minor release in which it was deprecated.
+
+- C++: `NNH_DEPRECATED("use X; removed in 2.0")` on the function, type, enumerator or variable
+  ([version.md](version.md#deprecating-an-api)). Every use warns with the message; silence it with the compiler's own
+  flag (`-Wno-deprecated-declarations`), there is no engine switch.
+- `nnh_add_game()` keywords: a deprecated keyword prints a CMake deprecation warning naming its replacement and still
+  works (`cmake/nnh_deprecations.cmake`). Engine options likewise.
+- `nnh` options and `.nnhs` commands: a deprecated one prints a one-line warning and still works. (Nothing is deprecated
+  in 1.0; the warning code arrives with the first one.)
+- Every deprecation is listed under `### Deprecated` in the [changelog](../../CHANGELOG.md).
+
+A compile-only check frozen at `v1.0.0` ([tests/compat/v1](../../tests/compat/v1/README.md)) uses the main entry points
+of every stable header and every `nnh_add_game()` keyword (the consumer project's call); every 1.x must build it
+unchanged (deprecation warnings allowed), on the PC and in a 3DS preset.
+
+## Saves outlive 1.x
+
+A save file written by any release is read by every later release, 2.x included: spec 002's container, spec 027's
+encoding and spec 017's bindings overrides. Spec 027 migrates the game's own fields; this promise covers the engine's
+part. A player's progress is the one thing an update must never lose.
+
+## Every public header
+
+Checked by `python -I scripts/docs_tool.py check` (`scripts/docs_stability.py`): every public header appears in exactly
+one row; a header missing here, a row naming a header that doesn't exist, or an experimental header or page without the
+marker fails the check.
+
+| Header | Class | Page | Notes |
+|--------|-------|------|-------|
+| `<nnh/actions.hpp>` | stable | [actions.md](actions.md) |  |
+| `<nnh/animation.hpp>` | stable | [animation.md](animation.md) |  |
+| `<nnh/app.hpp>` | stable | [app.md](app.md) |  |
+| `<nnh/assert.hpp>` | stable | [assert.md](assert.md) |  |
+| `<nnh/assets.hpp>` | stable with experimental parts | [assets.md](assets.md) | the hot-reload queries `reload_count()`, `reloaded()`, `reloaded_paths()` and `AssetsReloaded` are experimental (spec 031); the rest is stable |
+| `<nnh/audio.hpp>` | stable | [audio.md](audio.md) |  |
+| `<nnh/build.hpp>` | stable | [build.md](build.md) |  |
+| `<nnh/camera.hpp>` | stable | [camera.md](camera.md) |  |
+| `<nnh/collision.hpp>` | stable | [collision.md](collision.md) |  |
+| `<nnh/data.hpp>` | stable | [data.md](data.md) |  |
+| `<nnh/debug.hpp>` | stable | [debug.md](debug.md) |  |
+| `<nnh/ease.hpp>` | stable | [tween.md](tween.md) |  |
+| `<nnh/entities.hpp>` | stable | [entities.md](entities.md) |  |
+| `<nnh/events.hpp>` | stable | [events.md](events.md) |  |
+| `<nnh/font.hpp>` | stable | [fonts.md](fonts.md) |  |
+| `<nnh/fs.hpp>` | stable | [fs.md](fs.md) |  |
+| `<nnh/gfx.hpp>` | stable | [gfx.md](gfx.md) |  |
+| `<nnh/gfx3d.hpp>` | experimental | [gfx3d.md](gfx3d.md) | 3D (spec 026): no game has used it before 1.0 |
+| `<nnh/hierarchy.hpp>` | stable | [hierarchy.md](hierarchy.md) |  |
+| `<nnh/input.hpp>` | stable | [input.md](input.md) |  |
+| `<nnh/live.hpp>` | experimental | [live.md](live.md) | Development tooling (spec 030), young; nothing in a shipped game depends on it |
+| `<nnh/localization.hpp>` | stable | [localization.md](localization.md) |  |
+| `<nnh/log.hpp>` | stable | [log.md](log.md) |  |
+| `<nnh/math.hpp>` | stable | [math.md](math.md) |  |
+| `<nnh/math3d.hpp>` | stable | [math3d.md](math3d.md) | plain value types with the same bits everywhere |
+| `<nnh/memory.hpp>` | stable | [memory.md](memory.md) |  |
+| `<nnh/mesh.hpp>` | experimental | [mesh.md](mesh.md) | 3D (spec 026): no game has used it before 1.0 |
+| `<nnh/nnh.hpp>` | stable |  | the umbrella header: includes the headers it lists |
+| `<nnh/particles.hpp>` | stable | [particles.md](particles.md) |  |
+| `<nnh/pathfinding.hpp>` | stable | [pathfinding.md](pathfinding.md) |  |
+| `<nnh/pool.hpp>` | stable | [pool.md](pool.md) |  |
+| `<nnh/prefabs.hpp>` | stable | [prefabs.md](prefabs.md) |  |
+| `<nnh/profile.hpp>` | stable | [profile.md](profile.md) |  |
+| `<nnh/result.hpp>` | stable | [result.md](result.md) |  |
+| `<nnh/saves.hpp>` | stable | [saves.md](saves.md) |  |
+| `<nnh/scene.hpp>` | stable | [scene.md](scene.md) |  |
+| `<nnh/system.hpp>` | stable | [system.md](system.md) |  |
+| `<nnh/texture.hpp>` | stable | [texture.md](texture.md) |  |
+| `<nnh/tilemap.hpp>` | stable | [tilemap.md](tilemap.md) |  |
+| `<nnh/time.hpp>` | stable | [time.md](time.md) |  |
+| `<nnh/transform.hpp>` | stable | [transform.md](transform.md) |  |
+| `<nnh/transition.hpp>` | stable | [transition.md](transition.md) |  |
+| `<nnh/tween.hpp>` | stable | [tween.md](tween.md) |  |
+| `<nnh/ui.hpp>` | stable | [ui.md](ui.md) |  |
+| `<nnh/version.hpp>` | stable | [version.md](version.md) | the version itself and `NNH_DEPRECATED` |
+| `<nnh/3ds/console.hpp>` | stable | [3ds-extensions.md](3ds-extensions.md) | 3DS extension header |
+| `<nnh/3ds/launch.hpp>` | stable | [3ds-extensions.md](3ds-extensions.md) | 3DS extension header |
+| `<nnh/3ds/network.hpp>` | stable | [3ds-extensions.md](3ds-extensions.md) | 3DS extension header |
+| `<nnh/platform_fake.hpp>` | not stable | | the fake platform's controls, for the engine's own tests |
+| `<nnh/detail/*.hpp>` | not stable | | engine internals the public headers need |
+| `<nnh/platform/*.hpp>` | not stable | | the platform contract ([platforms.md](../architecture/platforms.md)) |

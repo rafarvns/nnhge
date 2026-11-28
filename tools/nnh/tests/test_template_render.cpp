@@ -193,8 +193,8 @@ NNH_TEST(the_template_text_files_are_lf_without_placeholders_or_local_paths) {
             leftover = leftover || (end > at + 1 && end < f.bytes.size() && f.bytes[end] == '@');
         }
         CHECK(!leftover);
-        CHECK(f.bytes.find(build_info().checkout_dir) ==
-              std::string::npos); // FR-10: no local engine path anywhere
+        // FR-10: no local engine path anywhere (a release nnh knows none: spec 034's pinned build)
+        CHECK(build_info().checkout_dir.empty() || f.bytes.find(build_info().checkout_dir) == std::string::npos);
     }
 }
 

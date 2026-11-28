@@ -173,7 +173,8 @@ until the game exits:
 nnh: found the console at 192.168.10.52
 nnh: sending hello.3dsx (260 KB) to 192.168.10.52
 nnh: hello is running; its log follows (also in build/logs/hello-20261118-170133.txt)
-[f0        0.048s] I app    started "Hello NNHGE" (Development build), data in sdmc:/3ds/hello-nnhge/
+[f0        0.048s] I app    NNHGE 1.0.0 (Development)
+[f0        0.048s] I app    started "Hello NNHGE", data in sdmc:/3ds/hello-nnhge/
 [f421      8.996s] I app    shutdown after 421 frames
 nnh: hello closed
 ```
@@ -189,6 +190,14 @@ nnh: hello closed
 - The first time, **Windows Firewall** may ask about `nnh.exe`: allow it on private networks. The game's
   log comes back on TCP port 17491 and the console's discovery answer on UDP 17491 (`nnh serve` also uses
   TCP and UDP 17492).
+  Windows asks again for every new `nnh.exe` path (a release download, another checkout, a game's own
+  copy), and sometimes the first run just gets no log without asking: run it again. To stop the questions,
+  allow the ports once instead of each program, only from your local network (PowerShell as administrator;
+  `Remove-NetFirewallRule -DisplayName "NNHGE nnh*"` undoes it):
+  ```powershell
+  New-NetFirewallRule -DisplayName "NNHGE nnh TCP (LAN)" -Direction Inbound -Protocol TCP -LocalPort 17491,17492 -RemoteAddress LocalSubnet -Profile Private -Action Allow
+  New-NetFirewallRule -DisplayName "NNHGE nnh UDP (LAN)" -Direction Inbound -Protocol UDP -LocalPort 17491,17492 -RemoteAddress LocalSubnet -Profile Private -Action Allow
+  ```
 - `--pc` runs the simulator instead. A Debug/Development simulator connects back to `nnh` on the loopback
   interface (`NNH_REMOTE`, set by `nnh`), so its log is shown and saved by `nnh` too, exactly like the
   console's.

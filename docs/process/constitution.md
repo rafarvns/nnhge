@@ -58,3 +58,10 @@ it, ignores it, or mixes it with its own code. No feature requires another one t
 works without tilemaps, tilemaps without tags, entities without prefabs), the engine never forces a way to structure a
 game, and plain C++ with the core APIs (draw, input, sound, files) is always a supported way to write one. There is no
 editor: every feature works through the C++ API; files are hand-written or come from common external tools.
+
+## XII. Keep the promise
+From 1.0 on, a release never breaks the stable surface listed in [stability.md](../api/stability.md) within a major
+version: a game that builds and runs with 1.x builds and runs the same with every later 1.y. A stable item is
+deprecated (`NNH_DEPRECATED`, a changelog entry) for at least one minor release before a major removes it.
+Experimental parts are marked where developers read. Save files written by any release stay readable by every later
+one. Every public header is classified on the stability page (checked by `docs_tool.py check`).

@@ -31,6 +31,8 @@ affected, say so in one line and finish — it won't ask again for the same chan
 | process rule | `docs/process/*.md`, `constitution.md` if non-negotiable, matching skill/agent |
 | spec status / finished feature | `specs/README.md`, spec files, `docs/ROADMAP.md`, README status |
 | build timings | `docs/ROADMAP.md` baseline table |
+| anything a game developer may notice | its line under "Unreleased" in `CHANGELOG.md` (draft: `python -I scripts/docs_tool.py changelog --after NNN`) |
+| public header added, removed, made experimental/stable | its row in `docs/api/stability.md` (`docs_tool.py check` fails otherwise) |
 
 Rules: repository Markdown is the source of truth, **never edit the wiki by hand**. English, one `# `
 heading per page, relative links between repo files, one page owns each topic (link, don't duplicate),

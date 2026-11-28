@@ -1,0 +1,8 @@
+# Roadmap
+
+- [x] Event bus + scenes ([spec 001](../specs/001-event-bus/spec.md)): `<nnh/events.hpp>`, see [events.md](api/events.md)
+- [ ] Something planned ([spec 002](../specs/002-core/spec.md))
+- [x] Logs and errors ([spec 002](../specs/002-core/spec.md))
+- [x] Input ([spec 003](../specs/003-full-input/spec.md)) and [the guide](https://example.org/guide)
+- [x] Textures — [spec 004](../specs/004-2d-graphics/spec.md)
+- [x] Text, not linked to a spec

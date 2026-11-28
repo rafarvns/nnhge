@@ -4,6 +4,9 @@
 /// overlay's pages and through `nnh run` (typed commands, `.nnhs` scripts, dumps). Debug and Development builds only:
 /// in Release every call is an empty inline, every tunable keeps its declared default and `changed()` is false.
 /// Optional (constitution XI): a game that never calls `live::` links none of the module. Guide: docs/api/live.md.
+///
+/// Experimental in 1.x: this header may change in a minor release; every change is listed in the changelog
+/// (docs/api/stability.md).
 
 #include <cstddef>
 #include <cstdint>

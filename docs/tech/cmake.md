@@ -33,6 +33,8 @@ Build folders: `build/<preset>/`. Personal presets go in `CMakeUserPresets.json`
 | `engine/platforms/<system>/CMakeLists.txt` | `nnh::platform_<system>` (static), links the system SDK `PRIVATE` |
 | `cmake/nnh_engine_options.cmake` | `nnh_engine_options(target)`: C++20, warnings, no exceptions/RTTI |
 | `cmake/nnh_game.cmake` | `nnh_add_game()` |
+| `cmake/nnh_version_read.cmake` | `nnh_version_parse()` / `nnh_version_read()`: the engine's version from `<nnh/version.hpp>` (spec 034, [below](#game-projects-the-engine-as-a-subproject)) |
+| `cmake/nnh_deprecations.cmake` | deprecated `nnh_add_game()` keywords (spec 034 FR-11): the table (empty in 1.0), `_nnh_deprecate_game_keyword(OLD NEW since)`; `nnh_add_game()` adds each old name next to its replacement, then prints `nnh_add_game(<game>): OLD is deprecated since 1.y: use NEW (removed in 2.0)` (a CMake deprecation warning) and reads it as NEW. ctests `version_deprecated_keyword` (`cmake -P`) and `version_deprecated_keyword_build` (a project using one, `consumer-full`); `version_deprecated` compiles `NNH_DEPRECATED` cases with the host compiler (`tests/version/check_deprecated.sh <c++>`, also run with devkitARM) |
 | `cmake/nnh_platform.cmake`, `nnh_version.cmake`, `nnh_game_defaults.cmake`, `nnh_optional_parts.cmake` | the subproject contract (spec 032, [below](#game-projects-the-engine-as-a-subproject)): `nnh_platform()`, `NNHGE_VERSION*`, game target defaults, `nnh_optional_part()` |
 | `cmake/nnh_assets.cmake` | `nnh_add_assets()` (the `ASSETS` folder of `nnh_add_game`), with `nnh_asset_index.cmake` (the index and its name checks) |
 | `cmake/nnh_images.cmake` | `nnh_add_images()` (the `IMAGES` of `nnh_add_game`), with the build-time scripts `nnh_check_image.cmake` and `nnh_embed.cmake` |
@@ -283,8 +285,16 @@ from any of its folders ([guide](../guides/game-projects.md)). What makes that w
   `CMAKE_CXX_STANDARD` / `CMAKE_CXX_EXTENSIONS`, and `NNH_CCACHE` as its compiler launcher unless the calling folder set
   one. Inside the repository the calling folders already have all three, so nothing changes. `NNH_CCACHE` is searched
   only when undefined or `*-NOTFOUND`: `-DNNH_CCACHE=` turns the cache off.
-- **Version.** `cmake/nnh_version.cmake` sets `NNHGE_VERSION`, `NNHGE_VERSION_MAJOR`, `_MINOR`, `_PATCH` (INTERNAL cache
-  entries, from `project(nnhge VERSION ...)`) and prints `NNHGE <version>: <engine folder>` at every configure.
+- **Version** (spec 034, D57; [api/version.md](../api/version.md)). The one place is the five `NNH_VERSION_*` lines of
+  `engine/core/include/nnh/version.hpp`. The top-level `CMakeLists.txt` reads them before `project()` with
+  `nnh_version_read()` (`cmake/nnh_version_read.cmake`: each line once, numbers below 1000 without leading zeros, the
+  label `""`, `dev` or `rc.N`, the string equal to the parts; a bad header stops the configure naming its line) and
+  passes the numbers to `project(nnhge VERSION ...)`; editing the header reconfigures (`CMAKE_CONFIGURE_DEPENDS`).
+  `cmake/nnh_version.cmake` then sets `NNHGE_VERSION` (numeric), `NNHGE_VERSION_MAJOR`, `_MINOR`, `_PATCH`,
+  `NNHGE_VERSION_LABEL` and `NNHGE_VERSION_STRING` (INTERNAL cache entries) and prints `NNHGE <string>: <engine folder>`
+  at every configure. `engine/core/src/core/version_check.cpp` gets what CMake read as definitions on that file only and
+  `static_assert`s the header agrees (FR-3). ctests: `version_read` (the parser's cases, the real header against the
+  build, a scratch configure), `version_header_alone` (the header alone, `-Werror`), `version_glibc_macros` (Linux).
 - **Outputs** go under `CMAKE_BINARY_DIR` (the game's build folder): the manifest, `dist/`, `_tools/`, `_host/`; the
   engine's own build under `_deps/nnhge-build/` (FetchContent) or the `add_subdirectory` binary folder. Nothing is
   written into the engine's source folder.
@@ -352,8 +362,10 @@ download. `ctest -LE consumer` skips them while developing; `scripts/vm_check.sh
 byte; the normalisation is done in hex because `file(WRITE)` is a text write on Windows). Two cache entries,
 `NNH_RELEASE_ENGINE_URL` and `NNH_RELEASE_ENGINE_SHA256`, are the release pin a release `nnh` writes into new projects
 (spec 034 sets them; both or neither, `https://` or `file://`, 64 hex digits, checked by
-`tools/nnh/nnh_release_pin.cmake` at configure); they and `NNHGE_VERSION` reach `build_info.cpp` only, so a new pin
-recompiles one file. With tests, in PC presets:
+`tools/nnh/nnh_release_pin.cmake` at configure); they and `NNHGE_VERSION_STRING` (the version with its label, what
+`nnh --version` prints) reach `build_info.cpp` only, so a new pin recompiles one file. `NNH_TOOL_STATIC_RUNTIME` (OFF;
+the release scripts turn it on) links `nnh`'s C++ runtime statically with GCC/clang outside MinGW
+(`-static-libstdc++ -static-libgcc`; MinGW always links `-static`), so a release `nnh` needs no `libstdc++`/`libgcc_s`. With tests, in PC presets:
 
 | ctest | Label | What |
 |-------|-------|------|
@@ -365,6 +377,55 @@ recompiles one file. With tests, in PC presets:
 `nnh_template_check` is the template's sources and assets as a game of the engine's own build, compiled with the engine's
 warning flags and `-Werror`: a template that no longer compiles fails every PC build with tests. It is in the
 repository's games manifest (so `nnh serve` lists it there).
+
+### The 1.x promise in the build (spec 034)
+
+- `tests/compat/v1/` ([README](../../tests/compat/v1/README.md)): the OBJECT library `nnh_compat_v1`, one compile-only
+  source per group of stable headers (`v1_3ds.cpp` in 3DS presets), added with the examples (`NNH_BUILD_EXAMPLES`), so
+  every repository preset compiles it and a game project never does. Frozen at `v1.0.0`: a later 1.x that no longer
+  builds it broke the promise ([stability.md](../api/stability.md)). About 2 s of a clean `pc-debug` build at `-j6`.
+- `tests/consumer/game/CMakeLists.txt`'s `nnh_add_game()` call, with every keyword, is the keyword half of that check.
+- `tests/release.cmake` registers `docs_tool_tests` (`python -I scripts/tests/test_docs_tool.py`: the stability page
+  check, the changelog draft and the checklist on fixtures in `scripts/tests/data/`) when a Python 3 interpreter is
+  found; `python -I scripts/docs_tool.py check` runs the stability check on the real page too.
+
+### The release scripts (spec 034)
+
+`scripts/release/` makes every asset of a release; the same scripts run on a GitHub runner, on Windows (Git Bash; 3DS
+through devkitPro's MSYS2) and on the build VM. Each takes `--ref <tag|commit|branch>`, `--out <dir>` and one mode,
+writes only below `<out>` (temporary files in `<out>/work`, removed unless `--keep-work`) and never tags, pushes,
+uploads or publishes (`release_scripts` greps them for `git tag`, `git push` and `gh`):
+
+| Mode | Names | Checks | Pin URL |
+|------|-------|--------|---------|
+| `--release` | `X.Y.Z[-rc.N]` | a clean tree; the ref is an annotated tag on `origin/main` whose header says its version (`check_tag.sh`) | `https://github.com/<repo>/releases/download/vV/nnhge-V-src.tar.gz` |
+| `--preview` | the header's version | a clean tree; the header's label `""` or `rc.N`; no tag `vV` elsewhere | the same https URL |
+| `--snapshot` | `g<12 hex digits of the commit>` | none | `file://<out>/nnhge-g<commit>-src.tar.gz` |
+
+| Script | Makes |
+|--------|-------|
+| `source_archive.sh` | `nnhge-V-src.tar.gz` (`git archive` of the commit under `nnhge-V/`, `gzip -n -9`: reproducible), its `.sha256`, `source.env` (name, version, commit, SHA-256, URL) |
+| `build_nnh.sh` | from the unpacked archive, a Release `nnh` with the pin (`NNH_RELEASE_ENGINE_URL`/`_SHA256`) and `NNH_TOOL_STATIC_RUNTIME=ON`; runs `nnh_tool_tests`, `check_pin.sh` (`nnh new` writes exactly the pin), `check_nnh_binary.sh` (only system DLLs; on Linux no `libstdc++`/`libgcc_s` and glibc ≤ `--glibc`, 2.35 by default, `report` to only print it); packs `nnh-V-windows-x64.zip` or `nnh-V-linux-x64.tar.gz` (`nnh`, `LICENSE`, `NOTICES.txt`, `README.txt`) |
+| `build_3ds.sh` | from the unpacked archive, `3ds-release` and `dist` with 0 warnings, `check_release_strings.sh` and `check_no_3d_symbols.sh` on `hello`, `check_command_length.sh` (default and `dist`); packs `nnhge-V-3ds.zip` (`3ds/nnhge/<game>.3dsx` for every game of `nnh_games.txt`, `cia/audio.cia`, `cia/nnh-link.cia`, `README.txt`, `NOTICES.txt`) |
+| `docs_snapshot.sh` | `nnhge-V-docs.zip`: `docs/`, `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `LICENSE` at the commit |
+| `checksums.sh <dir>` | `SHA256SUMS` of the assets found (sorted, `sha256sum -c` format), then `sha256sum -c` |
+| `release_notes.py` | `notes.md`: the CHANGELOG section (refused if missing outside snapshot mode), the two pin lines, how to check `SHA256SUMS` and the attestation, the tool versions, the macOS result, the checklist issue (required in release mode), the docs at the tag |
+| `tool_versions.sh <part> <out> <tool>...` | `tools-<part>.txt` (CMake, Ninja, git, gzip, the compiler, devkitARM, libctru, citro2d, citro3d, SDL3) |
+| `make_all.sh` | all of the above in order on this machine (`--only source,nnh,3ds,docs,sums,notes`; the 3DS part is skipped without devkitPro), then each `nnh`'s pin checked against the archive's `SHA256SUMS` line |
+| `check_tag.sh <tag> [main]`, `set_version.cmake`, `print_version.cmake` | the tag rules (FR-6); the version bump; the version for shell scripts (`cmake -P`, the engine's parser) |
+
+The source archive is made first, from git objects only, so it never contains the pin; the `nnh` builds that pin it
+run from the unpacked archive, so a shipped `nnh` is built from exactly the bytes it pins. A local snapshot:
+
+```sh
+NNH_RELEASE_JOBS=6 sh scripts/release/make_all.sh --ref HEAD --out build/release-snap --snapshot
+```
+
+`NNH_RELEASE_JOBS` caps the build's parallel jobs. ctests (PC presets with `sh`, `git`, `gzip` and Python 3):
+`release_scripts` (`scripts/release/tests/test_scripts.sh`: a scratch repository with fixed dates — the modes'
+refusals, lightweight and wrong-version tags, two archives with one SHA-256, the archive's files equal to `git ls-tree`,
+a `-text` CRLF file kept, `SHA256SUMS`, the docs zip, nothing written outside `<out>`, no publishing command) and
+`release_notes_tests`; in Release presets, `release_strings_hello` (`check_release_strings.sh` on the PC `hello`).
 
 ## Rules (Modern CMake)
 
@@ -416,6 +477,36 @@ verification happens locally (Windows: PC + 3DS presets) and on the homelab buil
 `.github/workflows/ci.yml`: `docs` (broken links, layering check), `pc-linux` (installs SDL deps,
 builds, `ctest`, runs `hello` headless with `SDL_VIDEO_DRIVER=offscreen`) and `nintendo-3ds` (container
 `devkitpro/devkitarm`, uploads `.3dsx`). Job ids must start with a letter.
+
+**The devkitPro image is pinned by digest** (spec 034 FR-26), the same in `ci.yml` and `release.yml`:
+`devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5`, the tag `20260610`
+(also `latest` on 2026-11-28; the registry's index digest for `20260610` was read back over the registry API, and its
+amd64 config is dated 2026-06-10). Its tool versions are **inferred, not read**, until the first dry run's
+`tools-3ds.txt`: the build VM's `/opt/devkitpro`, extracted from `latest` on 2026-11-17, has devkitARM r68-1
+(`arm-none-eabi-gcc` 16.1.0), libctru 2.7.0-1, citro2d 1.7.0-1, citro3d 1.7.1-2 (the maintainer's Windows install has
+libctru 2.7.1-1); the image's config names no versions. Changing the digest is a deliberate
+commit that records the new versions here (`scripts/release/tool_versions.sh 3ds <dir> devkitarm libctru citro2d
+citro3d` inside the image). `scripts/release/check_workflows.sh` (ctest `release_workflows`) checks both files: only
+`workflow_dispatch`, `dry_run` true by default, actions by SHA, images by digest, the same devkitPro digest, top-level
+permissions exactly `contents: read` and no `: write` but the draft's `contents: write`, `WINLIBS_SHA256` 64 hex
+digits, no `${{ inputs.* }}`/`${{ github.event.* }}` inside `run:` (they go through `env:`), no download into the
+checkout, `persist-credentials: false` on every checkout. The release workflow runs the ref's own copy of it (its
+`check` job checks the resolved commit out first), so a tag is judged by the rules it was tagged with.
+
+### The release workflow (spec 034)
+
+`.github/workflows/release.yml` runs only by hand (`workflow_dispatch`, inputs `ref` and `dry_run`, **default true**)
+and only reads the repository, except its last job. Jobs: `check` (the ref may hold only `A-Za-z0-9._/-`; it is resolved
+once to one commit, a tag winning over a same-name branch, which every later job checks out; a tag must pass
+`check_tag.sh` and the scripts get `refs/tags/<tag>`; a branch or commit is a preview, dry run only), `source` (`source_archive.sh`), `tests-linux` (`pc-debug` ctest from the unpacked archive,
+Ubuntu 24.04), `nnh-linux` (`build_nnh.sh` with Ubuntu 22.04's `g++-12`, glibc ≤ 2.35), `nnh-linux-2404` (that `nnh`
+on 24.04), `nnh-windows` (WinLibs GCC 16.2.0 UCRT r1, downloaded to `$RUNNER_TEMP` and checked by SHA-256
+`c1f52294597c0b73786b2a78eb5d176d89226d2f21875eab75e783a8b1cefcc4`), `nnh-macos` (builds `nnh` and runs its tests,
+`continue-on-error`, nothing shipped), `three-ds` (`build_3ds.sh` in the pinned image), `docs` (`docs_tool.py check`,
+`docs_snapshot.sh`), `assemble` (`SHA256SUMS`, each `nnh`'s pin against the archive's line, `release_notes.py` with the
+issue titled `Release vX.Y.Z`; `issues: read`), and `draft` (only for a tag with `dry_run` false: `contents: write`,
+refuses a published release, replaces a draft, `gh release create --draft --verify-tag`; never publishes). Every action
+is pinned by a commit SHA. The first dry run can only happen after the workflow is on `main` (part B of spec 034).
 
 Linux builds and libFuzzer run on the homelab build VM (`ssh nnhge-build`, VM 120, off by default; see
 CLAUDE.md "Build" for the start/sync/stop commands). Its devkitPro was extracted from the official

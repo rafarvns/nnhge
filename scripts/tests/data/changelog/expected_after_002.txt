@@ -1,0 +1,6 @@
+### Added
+
+- Full input ([spec 003](specs/003-full-input/spec.md))
+  - Input ([spec 003](specs/003-full-input/spec.md)) and [the guide](https://example.org/guide)
+- 2D graphics ([spec 004](specs/004-2d-graphics/spec.md))
+  - Textures — [spec 004](specs/004-2d-graphics/spec.md)

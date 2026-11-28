@@ -15,9 +15,9 @@ include("${CMAKE_CURRENT_LIST_DIR}/compare_flags.cmake")
 set(FIXTURE "${CMAKE_CURRENT_LIST_DIR}/../consumer")
 get_filename_component(FIXTURE "${FIXTURE}" ABSOLUTE)
 set(BUILD "${WORK}/build")
-file(STRINGS "${ENGINE}/CMakeLists.txt" _project REGEX "^project\\(nnhge VERSION ")
-string(REGEX MATCH "VERSION ([0-9.]+)" _ "${_project}")
-set(VERSION "${CMAKE_MATCH_1}")
+include("${ENGINE}/cmake/nnh_version_read.cmake") # the engine's version from <nnh/version.hpp> (spec 034)
+nnh_version_read("${ENGINE}/engine/core/include/nnh/version.hpp" _engine)
+set(VERSION "${_engine_MAJOR}.${_engine_MINOR}.${_engine_PATCH}")
 
 # The headless run (like nnh_script_pc_smoke) and the compiler cache across folders (debug info holds the folder).
 set(ENV{SDL_VIDEO_DRIVER} offscreen)

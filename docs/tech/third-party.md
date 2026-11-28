@@ -31,3 +31,24 @@ no new dependencies without it).
    `font_fixtures_golden` ctest (a changed rasteriser changes the fixtures' checksums: review the difference, then
    record them with `-DRECORD=1`, see `tests/data/fonts/golden.cmake`) and the localization example's self-check.
 3. Run the library's libFuzzer target for 10 minutes under ASan/UBSan on the build VM ([cmake.md](cmake.md)).
+
+## What the release packages contain (spec 034)
+
+The audit behind each package's `NOTICES.txt` (`scripts/release/data/`), redone at every release (a line of the
+[release checklist](../process/releasing.md)). `build_nnh.sh` and `build_3ds.sh` refuse to pack without the notices.
+
+| Package | Linked code | Licence obligations |
+|---------|-------------|---------------------|
+| `nnh-X.Y.Z-windows-x64.zip` | NNHGE (zlib), Ryu (BSL-1.0), libstdc++/libgcc (GPLv3 + GCC Runtime Library Exception 3.1), MinGW-w64 CRT (public domain / ZPL 2.1) and winpthreads (MIT-style), all static; only Windows system DLLs | winpthreads' copyright and permission notice (reproduced); Ryu's notice (not required in object code, reproduced anyway); the runtime exception needs no notice |
+| `nnh-X.Y.Z-linux-x64.tar.gz` | NNHGE, Ryu, libstdc++/libgcc static (`NNH_TOOL_STATIC_RUNTIME`); glibc from the system | as above, without MinGW |
+| `nnhge-X.Y.Z-3ds.zip` | NNHGE, libctru, citro2d, citro3d (zlib), newlib (BSD-style, COPYING.NEWLIB), devkitARM's libstdc++/libgcc (runtime exception), stb_vorbis (public domain option) | newlib's notices: referenced with the file that holds them; zlib needs none in binaries (credited) |
+
+**Assets inside the 3DS programs** (2026-11-28 audit: every media file of `examples/`, `apps/`, the `nnh new` template
+and `tests/consumer`): each is made by a script next to it — `examples/<name>/art/make_*.py`, `examples/audio/make_*.py`,
+`examples/transitions/art/make_music.py`, `examples/models/art/make_models.py`, `examples/localization/art/make_hud_font.py`
+(the reload example's `fonts/hud.fnt` and `hud_0.png` are byte-identical copies of the localization example's), the
+template's `tools/nnh/make_template_player.py` and `tests/data/sounds/make_sounds.py`, the consumer project's copies of
+`tests/data/` fixtures (`make_fixtures.py`) — under the zlib licence, except the localization example's font *NNHGE
+Example Sans JP* (a subset of Noto Sans JP, SIL Open Font License 1.1, its licence packed with the game:
+[fonts/README.md](../../examples/localization/fonts/README.md)). NNH Link has no assets (the built-in font). No Nintendo
+material.

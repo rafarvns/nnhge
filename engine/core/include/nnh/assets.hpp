@@ -16,6 +16,8 @@
 /// the handles the game holds; data assets, tilemaps and plain files are announced so the game reloads its own copies:
 /// assets::reloaded(), assets::reload_count(), the AssetsReloaded event. In Release these are constants (0, false,
 /// empty) and nothing reloads. See docs/api/assets.md#hot-reload.
+/// Experimental in 1.x: the hot-reload queries (reload_count(), reloaded(), reloaded_paths(), AssetsReloaded) may
+/// change in a minor release, listed in the changelog (docs/api/stability.md). The rest of this header is stable.
 
 #include <cstddef>
 #include <cstdint>

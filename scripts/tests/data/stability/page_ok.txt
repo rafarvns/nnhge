@@ -1,0 +1,11 @@
+# Stability (fixture)
+
+| Header | Class | Page |
+|--------|-------|------|
+| `<nnh/plain.hpp>` | stable | [plain](plain.txt) |
+| `<nnh/mixed.hpp>` | stable with experimental parts | [mixed](api/mixed.txt) |
+| `<nnh/shiny.hpp>` | experimental | [shiny](api/shiny.txt) |
+| `<nnh/quiet.hpp>` | stable | [quiet](api/quiet.txt) |
+| `<nnh/3ds/console.hpp>` | stable | |
+| `<nnh/detail/*.hpp>` | not stable | |
+| `<nnh/platform/*.hpp>` | not stable | |

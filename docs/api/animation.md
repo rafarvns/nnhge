@@ -18,8 +18,8 @@ without the state machine, code without Aseprite, and hand-written frame counter
 #include <nnh/animation.hpp>
 #include <nnh/gfx.hpp>
 
-auto lib = nnh::SpriteLibrary::create({.frames = 4, .clips = 4, .clip_frames = 5, .markers = 2, .states = 4,
-                                       .pivot = nnh::SpritePivot::BottomCenter}).value();
+auto lib = std::move(nnh::SpriteLibrary::create({.frames = 4, .clips = 4, .clip_frames = 5, .markers = 2,
+                                                 .states = 4, .pivot = nnh::SpritePivot::BottomCenter}).value());
 (void)lib.add_grid({.frame_width = 16, .frame_height = 16, .count = 4, .image_width = 64, .image_height = 16});
 const nnh::SpriteClipId run = lib.add_clip({.name = "run", .first = 1, .count = 2, .frame_time = nnh::Frames{8}}).value();
 (void)lib.add_marker(run, 0, "step");

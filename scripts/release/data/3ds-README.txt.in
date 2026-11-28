@@ -1,0 +1,26 @@
+NNHGE @NAME@ for the Nintendo 3DS: the examples and NNH Link
+===========================================================
+
+Release builds of every NNHGE example and of the NNH Link app, ready for a 3DS with the Homebrew Launcher (and, for
+the .cia files, a title installer such as FBI). NNHGE is under the zlib licence (LICENSE in the source archive); the
+code these programs contain is listed in NOTICES.txt.
+
+The .3dsx programs (Homebrew Launcher)
+--------------------------------------
+Copy the folder `3ds/nnhge/` of this zip to the root of the SD card, so the programs end up in `sdmc:/3ds/nnhge/`.
+Open the Homebrew Launcher: each example is listed by its title. START (or the example's own key) quits.
+
+The .cia files (HOME Menu)
+--------------------------
+`cia/audio.cia` (the audio example) and `cia/nnh-link.cia` install a HOME Menu icon. Copy them to the SD card (for
+example to `sdmc:/cias/`), open FBI, "SD" -> the folder -> the file -> "Install CIA". Remove them from System Settings ->
+Data Management, or with FBI.
+
+NNH Link from the HOME Menu pairs with `nnh serve` on your PC, builds games and receives them, but it can't start a game
+(only the Homebrew Launcher can start a .3dsx): it shows where the game was saved. To start games from NNH Link, open
+its .3dsx from the Homebrew Launcher instead.
+
+Docs for this release: @DOCS@ (NNH Link: @DOCS@/guides/nnh-link.md)
+
+Check what you downloaded: the release's SHA256SUMS file (sha256sum -c SHA256SUMS --ignore-missing on Linux;
+Get-FileHash in PowerShell).

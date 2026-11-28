@@ -1,0 +1,4 @@
+Release v1.0.0-rc.1:
+
+- [ ] `set_version.cmake 1.0.0-rc.1` committed
+- [ ] the tag `v1.0.0-rc.1` pushed **(maintainer's OK)**

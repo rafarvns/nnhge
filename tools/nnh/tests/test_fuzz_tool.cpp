@@ -8,6 +8,7 @@
 
 #include "doctor/project_versions.hpp"
 #include "doctor/tool_versions.hpp"
+#include "new/engine_location.hpp"
 #include "preset_names.hpp"
 #include "project_file.hpp"
 #include "remote/game_stream.hpp"
@@ -212,4 +213,21 @@ NNH_TEST(project_readers_of_doctor_survive_mutated_files) { // spec 033: a proje
         CHECK(v.size() <= 32 && url.size() <= text.size());
         CHECK(url.find('"') == std::string::npos && url.find('\n') == std::string::npos);
     }
+}
+
+NNH_TEST(the_version_header_reader_survives_mutated_headers) { // spec 034: nnh new and doctor read engine folders
+    const std::string seed = "#pragma once\n#define NNH_VERSION_MAJOR 1\n#define NNH_VERSION_MINOR 0\n"
+                             "#define NNH_VERSION_PATCH 0\n#define NNH_VERSION_LABEL \"rc.1\"\n"
+                             "#define NNH_VERSION_STRING \"1.0.0-rc.1\" // text\n";
+    CHECK(nnh::tool::engine_version_from_header(seed) == "1.0.0-rc.1");
+    Rng rng{131};
+    int valid = 0;
+    for (int i = 0; i < 6000; ++i) {
+        std::string text = seed;
+        mutate(text, rng);
+        const std::string v = nnh::tool::engine_version_from_header(text);
+        CHECK(v.size() <= 24 && v.find_first_not_of("0123456789.-rcdev") == std::string::npos);
+        valid += v.empty() ? 0 : 1;
+    }
+    CHECK(valid > 0 && valid < 6000);
 }

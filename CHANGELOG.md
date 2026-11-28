@@ -1,0 +1,99 @@
+# Changelog
+
+Every change a game developer may notice, per release. The format follows
+[Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and the versions
+[Semantic Versioning 2.0.0](https://semver.org/) applied to the stable surface of
+[docs/api/stability.md](docs/api/stability.md). Each spec's merge adds its lines under "Unreleased"; a release turns
+that section into its own (`## [X.Y.Z] - date`), drafted with `python -I scripts/docs_tool.py changelog --after NNN`
+and written in a game developer's words ([documentation.md](docs/process/documentation.md#the-changelog)). Sections:
+Added, Changed, Deprecated, Removed, Fixed, Security, and Experimental for the parts marked experimental in 1.x.
+
+## [Unreleased]
+
+The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` until then).
+
+### Added
+
+- Games are scenes on a stack (`push`, `pop`, `replace`, `nnh::run()`) that talk through an event bus delivered once per
+  frame ([scene.md](docs/api/scene.md), [events.md](docs/api/events.md); spec [001](specs/001-event-bus-and-scenes/spec.md)).
+- The foundation: frame time and a fixed step, leveled logs per channel, asserts and a crash screen, `nnh::Result`,
+  tagged memory with budgets, file access confined to the game's folder with atomic saves, capability queries, a
+  profiler and a debug overlay ([fs.md](docs/api/fs.md), [log.md](docs/api/log.md); spec
+  [002](specs/002-core-foundation/spec.md)).
+- Buttons, Circle Pad, C-Stick, ZL/ZR and touch, with the PC's keyboard, mouse and gamepad standing in for them
+  ([input.md](docs/api/input.md); spec [003](specs/003-full-input/spec.md)).
+- 2D drawing: textures, sprites with rotation, scale and flips, shapes, 16 layers and a 2D camera on both screens
+  ([gfx.md](docs/api/gfx.md); spec [004](specs/004-2d-graphics/spec.md)).
+- Text with the built-in NNHGE font, the same pixels on every system ([text.md](docs/api/text.md); spec
+  [005](specs/005-text-and-builtin-font/spec.md)).
+- The PC simulator's window: layouts of the two screens, scale, fullscreen, remembered settings
+  ([simulator.md](docs/api/simulator.md); spec [006](specs/006-simulator-window/spec.md)).
+- An assets folder packed with the game (romfs on the 3DS, a folder on the PC), read by path
+  ([assets.md](docs/api/assets.md); spec [007](specs/007-assets-and-romfs/spec.md)).
+- Sound effects and streamed music (WAV, Ogg Vorbis) with loop points, fades, crossfades and mixer groups
+  ([audio.md](docs/api/audio.md); spec [008](specs/008-audio/spec.md)).
+- A game's HOME Menu icon, title and banner, and an installable `.cia` ([packaging.md](docs/guides/packaging.md); spec
+  [009](specs/009-packaging/spec.md)).
+- The `nnh` command: build, send the game to the console, show and save its coloured log, install a `.cia`
+  ([nnh-tool.md](docs/guides/nnh-tool.md); spec [010](specs/010-nnh-cli-run/spec.md)).
+- NNH Link: build and run games from the console, the PC compiling them (`nnh serve`)
+  ([nnh-link.md](docs/guides/nnh-link.md); spec [011](specs/011-nnh-link/spec.md)).
+- Tiled maps converted at build time, tile layers with parallax, objects and properties, and moving boxes through solid
+  and one-way tiles ([tilemap.md](docs/api/tilemap.md), [collision.md](docs/api/collision.md); spec
+  [012](specs/012-tilemaps-and-collision/spec.md)).
+- Test scripts (`.nnhs`) that press buttons, touch, take screenshots and check the log of a running game, on the
+  console or in the simulator ([testing-on-the-console.md](docs/guides/testing-on-the-console.md); spec
+  [013](specs/013-console-remote/spec.md)).
+- Data assets: typed game data in hand-written files, checked by the build ([data.md](docs/api/data.md); spec
+  [014](specs/014-data-assets/spec.md)).
+- Tweens with 19 easings, sequences and timers on the frame clock ([tween.md](docs/api/tween.md); spec
+  [015](specs/015-tweens-and-timers/spec.md)).
+- Sprite animation with clips, markers and a small state machine, from code or Aseprite exports
+  ([animation.md](docs/api/animation.md); spec [016](specs/016-sprite-animation/spec.md)).
+- Input actions with several bindings each, contexts that follow scenes, remapping and saved bindings
+  ([actions.md](docs/api/actions.md); spec [017](specs/017-input-actions/spec.md)).
+- A camera rig that follows a target with a dead zone, smoothing, limits, shake and zoom
+  ([camera.md](docs/api/camera.md); spec [018](specs/018-camera-helpers/spec.md)).
+- Collision layers and queries: raycasts, line of sight, box casts and overlaps on grids and the game's own boxes
+  ([collision.md](docs/api/collision.md); spec [019](specs/019-collision-layers-and-queries/spec.md)).
+- Object pools with generational handles, and a world of entities with components and tags
+  ([pool.md](docs/api/pool.md), [entities.md](docs/api/entities.md); spec [020](specs/020-entities/spec.md)).
+- Prefabs: named entity templates with variants, spawned from code or Tiled objects
+  ([prefabs.md](docs/api/prefabs.md); spec [021](specs/021-prefabs/spec.md)).
+- 2D transforms and parent and child entities ([transform.md](docs/api/transform.md),
+  [hierarchy.md](docs/api/hierarchy.md); spec [022](specs/022-scene-tree-and-transforms/spec.md)).
+- Scene transitions: fades, wipes, irises and your own effects around a scene change
+  ([transition.md](docs/api/transition.md); spec [023](specs/023-scene-transitions/spec.md)).
+- Particle emitters with bursts, shapes, gravity and colour and size over life, the same on PC and 3DS
+  ([particles.md](docs/api/particles.md); spec [024](specs/024-particles/spec.md)).
+- Pathfinding on grids: A* searches, smoothed paths, distance fields and a path follower
+  ([pathfinding.md](docs/api/pathfinding.md); spec [025](specs/025-grid-pathfinding/spec.md)).
+- Save data with versions: save structs with field ids, migration steps and a backup on damage
+  ([saves.md](docs/api/saves.md); spec [027](specs/027-save-versions/spec.md)).
+- UI widgets: menus, options, lists, dialogs and HUDs driven by buttons and touch ([ui.md](docs/api/ui.md),
+  [menus.md](docs/guides/menus.md); spec [028](specs/028-ui-widgets/spec.md)).
+- The game's own fonts and translated strings with plural forms and a language switch
+  ([fonts.md](docs/api/fonts.md), [localization.md](docs/api/localization.md); spec
+  [029](specs/029-game-fonts-and-localization/spec.md)).
+- Game projects outside the engine repository, the engine pinned by URL and SHA-256
+  ([game-projects.md](docs/guides/game-projects.md); spec [032](specs/032-game-projects/spec.md)).
+- `nnh new` writes a game project, `nnh doctor` checks the tools, `nnh --version`
+  ([your-first-game.md](docs/guides/your-first-game.md); spec [033](specs/033-nnh-new-and-doctor/spec.md)).
+- The engine's version in C++ (`<nnh/version.hpp>`: `NNH_VERSION`, `NNH_VERSION_OF`, `nnh::version()`,
+  `nnh::version_at_least()`) and CMake (`NNHGE_VERSION_LABEL`, `NNHGE_VERSION_STRING`), and a log line at start naming
+  it in Debug and Development builds ([version.md](docs/api/version.md); spec
+  [034](specs/034-versions-and-releases/spec.md)).
+- `NNH_DEPRECATED("message")` marks an engine function, type, enumerator or variable as deprecated: every use warns with
+  what to use instead; deprecated `nnh_add_game()` keywords print a CMake deprecation warning and still work
+  ([version.md](docs/api/version.md#deprecating-an-api)).
+- The 1.x promise: what stays stable, what is experimental, what may change ([stability.md](docs/api/stability.md)).
+
+### Experimental
+
+- 3D: meshes from code or glTF, materials, lights and a 3D camera on the top screen, mono and stereo
+  ([mesh.md](docs/api/mesh.md), [gfx3d.md](docs/api/gfx3d.md); spec [026](specs/026-3d-foundation/spec.md)). The 3D
+  maths (`<nnh/math3d.hpp>`) is stable.
+- Live values: tunables and watches on the debug overlay and through `nnh run` ([live.md](docs/api/live.md); spec
+  [030](specs/030-live-values/spec.md)).
+- Hot reload of assets under `nnh run`, and the queries that tell a game what was reloaded
+  ([assets.md](docs/api/assets.md#hot-reload); spec [031](specs/031-hot-reload-assets/spec.md)).

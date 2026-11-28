@@ -42,9 +42,8 @@ DoctorCheck engine_check(const Probes& p, const DoctorContext& c, const ProjectF
     }
     if (version.empty() && c.game_project && !file.engine.empty()) version = file.engine, source = "nnh.toml";
     if (version.empty() && !c.game_project) {
-        version =
-            engine_version_from_cmakelists(p.read_file(c.project_root + "/CMakeLists.txt", 64u * 1024u));
-        source = "CMakeLists.txt";
+        version = engine_version_from_header(p.read_file(c.project_root + "/" + kEngineVersionHeader, 64u * 1024u));
+        source = kEngineVersionHeader;
     }
     if (version.empty()) {
         return {CheckState::Warn, "engine", "version unknown",
@@ -77,7 +76,7 @@ DoctorCheck engine_dir_check(const Probes& p, const DoctorContext& c) {
     }
     const std::string version =
         p.is_file(dir + "/cmake/nnh_game.cmake")
-            ? engine_version_from_cmakelists(p.read_file(dir + "/CMakeLists.txt", 64u * 1024u))
+            ? engine_version_from_header(p.read_file(dir + "/" + kEngineVersionHeader, 64u * 1024u))
             : "";
     if (version.empty()) {
         return {CheckState::Fail, "NNHGE_ENGINE_DIR",

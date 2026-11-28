@@ -16,7 +16,7 @@ analyze. If none is given, review `git diff` (staged + unstaged) and say so.
 
 ## Read first
 
-`docs/process/constitution.md`, then the rules relevant to what changed: `docs/architecture/`,
+`docs/process/constitution.md` (article XII: the stability promise, `docs/api/stability.md`), then the rules relevant to what changed: `docs/architecture/`,
 `docs/process/solid.md`, `docs/process/tdd.md`, `docs/tech/cpp.md`, `docs/tech/cmake.md`.
 
 ## How you work

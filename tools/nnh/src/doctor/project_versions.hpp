@@ -9,7 +9,8 @@
 
 namespace nnh::tool {
 
-/// "x.y.z" of the line `NNHGE_VERSION:<type>=x.y.z` of a CMakeCache.txt, else "".
+/// The engine version of a CMakeCache.txt: its `NNHGE_VERSION_STRING:<type>=` ("1.0.0-rc.1", spec 034), else its
+/// `NNHGE_VERSION:<type>=x.y.z` (a project configured by an older engine), else "".
 std::string cache_engine_version(std::string_view cache);
 
 /// The URL of the line `set(nnhge_url "<url>")` (the form nnh new writes), else "" (none, empty, or another

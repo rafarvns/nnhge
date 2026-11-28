@@ -266,6 +266,18 @@ project through a probe seam (`tools/nnh/src/doctor/`), one `fix:` line per prob
 without the options. `nnh --version` prints the version line (`build_info.*`); a protocol mismatch names both versions
 and the fix (`protocol_mismatch.*`). Guides: [your first game](docs/guides/your-first-game.md),
 [the nnh tool](docs/guides/nnh-tool.md#a-new-project-nnh-new).
+Versions, the 1.x promise and releases (spec 034 part A, the tooling; D57; rc.1 and 1.0 are part B): `<nnh/version.hpp>`
+holds the one version (five `NNH_VERSION_*` lines; `NNH_VERSION`, `NNH_VERSION_OF`, `nnh::version()`,
+`version_at_least()`, `NNH_DEPRECATED`), read by CMake before `project()` (`cmake/nnh_version_read.cmake`;
+`NNHGE_VERSION_LABEL`/`_STRING`), checked by `version_check.cpp`, logged at start in Debug/Development, shown by
+`nnh --version`; bumped only by `scripts/release/set_version.cmake` ([api/version.md](docs/api/version.md)).
+[api/stability.md](docs/api/stability.md) classifies every public header (stable / experimental: 3D, live values, the
+hot-reload queries / not stable), checked by `docs_tool.py check`; constitution article XII; `tests/compat/v1/` (frozen
+compile-only uses of the stable headers, built with the examples); deprecated `nnh_add_game()` keywords
+(`cmake/nnh_deprecations.cmake`). `CHANGELOG.md` (each merge adds its Unreleased line; draft:
+`docs_tool.py changelog --after NNN`). `scripts/release/` makes every asset (`--release|--preview|--snapshot`, only
+below `--out`, never publishes); `.github/workflows/release.yml` (manual, dry run by default, a draft at most);
+process and checklist: [releasing.md](docs/process/releasing.md).
 Game projects outside the repository (spec 032, D55; guide [game projects](docs/guides/game-projects.md)): a game's own
 `CMakeLists.txt` adds the engine by `FetchContent` (a hash-pinned archive; `NNHGE_ENGINE_DIR` → `FETCHCONTENT_SOURCE_DIR_NNHGE`
 through the project's presets for a local engine) or `add_subdirectory` (submodule, copy), then `nnh_add_game()` works from any
@@ -298,6 +310,9 @@ examples/<name>/                                 one small program per feature (
 specs/NNN-slug/                                  spec.md, plan.md, tasks.md
 docs/                                            architecture/, process/, tech/, api/, guides/
 cmake/  scripts/                                 nnh_add_game(), engine options, SDL3 fetch, dkp.sh, docs tool
+scripts/release/                                 release scripts (spec 034): source archive, prebuilt nnh, 3DS zip, sums, notes
+tests/compat/v1/                                 the frozen 1.x compatibility check (spec 034), built with the examples
+CHANGELOG.md                                     changes per release, for game developers (Keep a Changelog)
 third_party/<library>/                           vendored, unmodified, pinned code (stb_vorbis)
 ```
 
@@ -360,7 +375,10 @@ build/pc-debug/tools/nnh/nnh run reload [--pc]                 # then save a fil
 build/pc-debug/tools/nnh/nnh doctor [--pc] [--online]          # tools check: one fix line per problem, exit 0 ready / 1 not
 build/pc-debug/tools/nnh/nnh new my-game                       # a game project in ./my-game (outside the repository); then nnh run my-game --pc
 ctest --preset pc-debug -L consumer-full -R nnh_new_smoke      # nnh new end to end: local and pinned engine (~4 min)
-python -I scripts/docs_tool.py check                           # docs: broken links (python3 on Linux)
+python -I scripts/docs_tool.py check                           # docs: broken links + the stability page (python3 on Linux)
+python -I scripts/docs_tool.py changelog --after 033           # a CHANGELOG draft (printed, never written)
+NNH_RELEASE_JOBS=6 sh scripts/release/make_all.sh --ref HEAD --out build/release-snap --snapshot   # every release asset locally
+cmake -DVERSION=1.0.0-rc.1 -P scripts/release/set_version.cmake   # the version bump (release commits only)
 scripts/check_release_strings.sh build/3ds-release/examples/hello/hello.elf   # Release has no debug strings
 ```
 

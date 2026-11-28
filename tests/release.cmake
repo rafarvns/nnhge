@@ -18,6 +18,10 @@ if(_nnh_release_sh AND _nnh_release_git AND _nnh_release_gzip)
     add_test(NAME release_scripts COMMAND ${_nnh_release_sh} ${PROJECT_SOURCE_DIR}/scripts/release/tests/test_scripts.sh
                                           ${CMAKE_CURRENT_BINARY_DIR}/release_scripts)
     set_tests_properties(release_scripts PROPERTIES PASS_REGULAR_EXPRESSION "release_scripts: PASS" TIMEOUT 300)
+    # FR-23, FR-26: the workflows' static rules (check_workflows.sh) on the real files and on copies breaking each rule.
+    add_test(NAME release_workflows COMMAND ${_nnh_release_sh} ${PROJECT_SOURCE_DIR}/scripts/release/tests/test_workflows.sh
+                                            ${CMAKE_CURRENT_BINARY_DIR}/release_workflows)
+    set_tests_properties(release_workflows PROPERTIES PASS_REGULAR_EXPRESSION "release_workflows: PASS" TIMEOUT 120)
 else()
     message(STATUS "NNHGE: no sh, git or gzip found: the release scripts' tests (release_scripts) are not registered")
 endif()

@@ -478,6 +478,27 @@ verification happens locally (Windows: PC + 3DS presets) and on the homelab buil
 builds, `ctest`, runs `hello` headless with `SDL_VIDEO_DRIVER=offscreen`) and `nintendo-3ds` (container
 `devkitpro/devkitarm`, uploads `.3dsx`). Job ids must start with a letter.
 
+**The devkitPro image is pinned by digest** (spec 034 FR-26), the same in `ci.yml` and `release.yml`:
+`devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5`, the tag `20260610`
+(also `latest` on 2026-11-28, read from Docker Hub's tag list). Its tools are the build VM's, whose `/opt/devkitpro` was
+extracted from `latest` on 2026-11-17: devkitARM r68-1 (`arm-none-eabi-gcc` 16.1.0), libctru 2.7.0-1, citro2d
+1.7.0-1, citro3d 1.7.1-2 (the maintainer's Windows install has libctru 2.7.1-1). Changing the digest is a deliberate
+commit that records the new versions here (`scripts/release/tool_versions.sh 3ds <dir> devkitarm libctru citro2d
+citro3d` inside the image). `scripts/release/check_workflows.sh` (ctest `release_workflows`) checks both files.
+
+### The release workflow (spec 034)
+
+`.github/workflows/release.yml` runs only by hand (`workflow_dispatch`, inputs `ref` and `dry_run`, **default true**)
+and only reads the repository, except its last job. Jobs: `check` (a tag must pass `check_tag.sh`; a branch or commit
+is a preview, dry run only), `source` (`source_archive.sh`), `tests-linux` (`pc-debug` ctest from the unpacked archive,
+Ubuntu 24.04), `nnh-linux` (`build_nnh.sh` with Ubuntu 22.04's `g++-12`, glibc ≤ 2.35), `nnh-linux-2404` (that `nnh`
+on 24.04), `nnh-windows` (WinLibs GCC 16.2.0 UCRT r1, downloaded and checked by SHA-256
+`c1f52294597c0b73786b2a78eb5d176d89226d2f21875eab75e783a8b1cefcc4`), `nnh-macos` (builds `nnh` and runs its tests,
+`continue-on-error`, nothing shipped), `three-ds` (`build_3ds.sh` in the pinned image), `docs` (`docs_tool.py check`,
+`docs_snapshot.sh`), `assemble` (`SHA256SUMS`, each `nnh`'s pin against the archive's line, `release_notes.py` with the
+issue titled `Release vX.Y.Z`; `issues: read`), and `draft` (only for a tag with `dry_run` false: `contents: write`,
+refuses a published release, replaces a draft, `gh release create --draft --verify-tag`; never publishes). Every action
+is pinned by a commit SHA. The first dry run can only happen after the workflow is on `main` (part B of spec 034).
 
 Linux builds and libFuzzer run on the homelab build VM (`ssh nnhge-build`, VM 120, off by default; see
 CLAUDE.md "Build" for the start/sync/stop commands). Its devkitPro was extracted from the official

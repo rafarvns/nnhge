@@ -672,3 +672,22 @@ No exception is requested. The design adds one decision, D57 (proposed).
   gzip 1.12, g++-12 12.4.0, devkitARM r68-1 (GCC 16.1.0), libctru 2.7.0-1, citro2d 1.7.0-1, citro3d 1.7.1-2.
 - NNH Link has `CIA UNIQUE_ID 0xE0A10`: `3ds-release` `dist` makes `nnh-link.cia`; `hello.3dsx` unchanged.
 - The notices and READMEs of stage 8 were written here (the packaging steps refuse to pack without them).
+
+### Stage 7 refinements
+
+- **The devkitPro digest**: `devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5`,
+  tag `20260610` and `latest` on 2026-11-28 (Docker Hub's tag list, read only). Its tools are taken to be the build
+  VM's (its `/opt/devkitpro` was extracted from `latest` on 2026-11-17, after this image): devkitARM r68-1 (GCC 16.1.0),
+  libctru 2.7.0-1, citro2d 1.7.0-1, citro3d 1.7.1-2. Not read inside the image itself (no Docker here): the first dry run
+  records the image's own `tools-3ds.txt`, and a mismatch goes into the notes. `ci.yml`'s `nintendo-3ds` uses it too.
+- **WinLibs** for the Windows `nnh`: GCC 16.2.0 UCRT r1 (the maintainer's), its zip's SHA-256 taken from GitHub's asset
+  digest (`c1f52294…cefcc4`, read with `gh api`); not downloaded here, so the first dry run proves it (and that the zip
+  has `mingw64/bin` with CMake and Ninja; the runner's own CMake and Ninja also exist).
+- **Action SHAs** (read with `gh api repos/actions/<name>/commits/v5`): checkout `fbc6f399…` and upload-artifact
+  `330a01c4…` (as `ci.yml`), download-artifact `634f93cb…`.
+- `release.yml` keeps every job's output under `out/` (ignored by `.gitignore`), so the scripts' clean-tree check holds
+  in the runners' checkouts; the 3DS job installs `git` before its checkout so the container's checkout is a
+  repository. `check` also runs `check_workflows.sh`. No `actionlint` here: the files were parsed with PyYAML (jobs and
+  `on:` as expected) and `check_workflows.sh` passes; the dry run (part B, R1) is the real test.
+- `check_workflows.sh` is tested on copies of the real files with each rule broken once by `sed` (8 cases), so the
+  fixtures follow the files; red: each case ran against the script before its rule existed.

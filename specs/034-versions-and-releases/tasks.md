@@ -153,16 +153,16 @@ for a run the maintainer hasn't started.
 
 ## Stage 7: the workflow (FR-23, FR-26)
 
-- [ ] **T7.1** `check_workflows.sh` (only `workflow_dispatch`, `dry_run` default true, SHA-pinned `uses:`, `@sha256:`
+- [x] **T7.1** `check_workflows.sh` (only `workflow_dispatch`, `dry_run` default true, SHA-pinned `uses:`, `@sha256:`
   containers, the same digest in both files, one `contents: write` on `draft`) — files: `scripts/release/check_workflows.sh`
   — test: ctest `release_workflows` on fixture workflow files (each rule broken once) and on the real ones — covers
   FR-23, FR-26, AC-7 (static part)
-- [ ] **T7.2** The devkitPro digest: choose the image whose devkitARM/libctru/citro versions match the maintainer's or the
+- [x] **T7.2** The devkitPro digest: choose the image whose devkitARM/libctru/citro versions match the maintainer's or the
   VM's (read-only: `docker buildx imagetools inspect` or the registry API), record them; `ci.yml` uses it — files:
   `.github/workflows/ci.yml`, `docs/tech/cmake.md` — test: `release_workflows` — covers FR-26
-- [ ] **T7.3** `release.yml` (the jobs of plan "Release workflow"; action SHAs looked up read-only with `gh api`) — files:
+- [x] **T7.3** `release.yml` (the jobs of plan "Release workflow"; action SHAs looked up read-only with `gh api`) — files:
   `.github/workflows/release.yml` — test: `release_workflows`; `actionlint` if available (read-only) — covers FR-23
-- [ ] **T7.4** [P] The release issue template — files: `.github/ISSUE_TEMPLATE/release.md` — test: `docs_tool.py check`
+- [x] **T7.4** [P] The release issue template — files: `.github/ISSUE_TEMPLATE/release.md` — test: `docs_tool.py check`
   — covers FR-24
 
 ## Stage 8: notices and audit (FR-17, FR-19, FR-24; constitution IX)

@@ -411,7 +411,7 @@ spec; the order below is a proposal.
   (D56; guide [your first game](guides/your-first-game.md)). Done 2026-11-27: review, Linux pass and console run (a
   generated `demo` outside the repository: smoke script PASS on the Old 3DS XL, its `.cia` from the HOME Menu) passed.
 - [ ] Versions, API stability and releases — [spec 034](../specs/034-versions-and-releases/spec.md) (D57). Part A,
-  the tooling, built 2026-11-28 (review, Linux pass and console runs pending): one version in
+  the tooling, merged 2026-11-28 (review, Linux pass and console runs passed; rc.1 next): one version in
   [`<nnh/version.hpp>`](api/version.md), the [1.x promise](api/stability.md) checked by `docs_tool.py check`,
   `NNH_DEPRECATED`, the frozen check `tests/compat/v1/`, [CHANGELOG.md](../CHANGELOG.md), `scripts/release/` and the
   manual `release.yml`, the checklist in [releasing.md](process/releasing.md). Part B: the workflow's dry run,

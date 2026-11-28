@@ -1,6 +1,6 @@
 # Tasks 034: Versions, API stability and releases
 
-Status: approved 2026-11-27 (with plan.md; part A only)
+Status: approved 2026-11-27 (with plan.md; part A only); part A merged 2026-11-28 — part B (rc.1) next
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
 Each task: one or a few TDD loops (test first, red seen, then green). `[P]` = can be done in parallel with the previous
@@ -227,7 +227,7 @@ for a run the maintainer hasn't started.
   maintainer: `audio.cia` (same build and packaging as `nnh-link.cia`; installed in spec 033) and NNH Link pairing (no
   link code changed in 034; covered by spec 011). Note: the first `nnh run` from a new `nnh.exe` path got no log, the
   retry worked (Windows Firewall, no prompt seen)
-- [ ] **T11.4** Merge to `main` locally; `specs/README.md` row → "tooling merged, rc.1 next" (question 14); D57 →
+- [x] **T11.4** Merge to `main` locally; `specs/README.md` row → "tooling merged, rc.1 next" (question 14); D57 →
   approved/built as the maintainer decided; ROADMAP line updated. Pushing `main` **(OK)**: the maintainer, or an agent
   after his OK.
 

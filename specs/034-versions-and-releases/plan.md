@@ -635,3 +635,40 @@ No exception is requested. The design adds one decision, D57 (proposed).
   `NNHGE_VERSION`; red on the two labelled cases first.
 - T5.4: `NNH_TOOL_STATIC_RUNTIME` (OFF) adds `-static-libstdc++ -static-libgcc` with GCC/clang outside MinGW and Apple;
   checked on the VM in stage 6.
+
+### Stage 6 refinements
+
+- **Shared code**: `common.sh` parses `--ref/--out/--repo`, the mode and `--keep-work`, and passes a script's own
+  options through `extra_arg`; the version comes from `print_version.cmake -DREPO=<root> -DREF=<commit>` (`git show`
+  inside CMake: no temporary file), which needed `nnh_version_parse_text()` beside `nnh_version_parse()`.
+  `check_tag.sh` checks against `$NNH_RELEASE_MAIN` (default `origin/main`; the tests use a local `main`).
+  `set_version.cmake` writes with `file(CONFIGURE ... NEWLINE_STYLE UNIX)` (`file(WRITE)` writes CRLF on Windows), `@`
+  kept through `@AT@`.
+- **Tests first where it counted**: `test_scripts.sh` builds a scratch repository holding a copy of the scripts (fixed
+  author and dates, `core.autocrlf=true` on purpose, a `-text` CRLF file, local tags only). It caught one bug of its own
+  (a helper overwrote a variable). `build_nnh.sh` from a pinned archive found two tests that assumed a checkout build
+  (`test_build_info`'s `!info.release()` and `test_template_render`'s search for the empty checkout path, which
+  `find("")` always finds): both now hold for release builds too (`NNH_TOOL_TEST_PINNED`).
+- **Mutations** (23, judged by `release_scripts`, `release_notes_tests`, `docs_tool_tests`, `version_read`,
+  `version_deprecated_keyword`, `release_workflows`): 21 killed. Survivors: `gzip -9` without `-n` (equivalent: GNU gzip
+  writes no name and MTIME 0 for a pipe; the test now also checks those header bytes) and `checksums.sh`'s
+  `LC_ALL=C sort` replaced by `cat` (equivalent for these names: `ls` already lists them in that order).
+- **Windows snapshot** (`make_all.sh --snapshot`, a temporary commit object of the stage-6 tree made with
+  `git commit-tree`, no branch moved): source archive 5 894 827 bytes, reproducible (the same SHA-256 run after run);
+  `nnh-<g>-windows-x64.zip` 1 470 588 bytes (`nnh.exe` 4.9 MB: KERNEL32, WS2_32, IPHLPAPI and the UCRT's
+  `api-ms-win-crt-*` only; 403 `nnh_tool_tests` pass in the pinned build; `check_pin.sh` ok) in 160 s; the 3DS zip
+  6 294 172 bytes with 27 games, `audio.cia` and `nnh-link.cia`, 0 warnings, the longest command 2 533 characters (7.7 %
+  of the limit, default and `dist`) in 231 s; docs zip 571 151 bytes. `nnh new demo` with the unpacked snapshot `nnh`
+  pinned the `file://` archive, and `nnh run demo --pc --script tests/smoke.nnhs` downloaded and hash-checked it,
+  built (139 s) and printed `nnh: PASS` (exit 0); the game logged `NNHGE 0.1.0 (Development)`.
+- **Build VM (T6.4, T6.6)**: `build_nnh.sh` with Ubuntu 24.04's `g++-12` 12.4 and `NNH_TOOL_STATIC_RUNTIME=ON`: NEEDED
+  is `libm`, `libc`, `ld-linux` only, newest glibc symbol 2.38 (the 2.35 floor is the 22.04 runner's job); 148 s. The
+  same tree built without the option fails `check_nnh_binary.sh` naming `libstdc++.so.6`. `release_scripts` passes on
+  the VM (after `unzip`, absent there, gave way to Python's `zipfile`); `source_archive.sh --snapshot` twice gives one
+  SHA-256 there too. The VM and Windows archives can't be compared byte for byte: the VM's tree has no `.git`, so its
+  archive comes from a scratch commit (another commit, another name).
+- **Tool versions** (T6.9): Windows: CMake 4.4.2, Ninja 1.13.2, git 2.55.0, gzip 1.14, WinLibs GCC 16.2.0 r1, devkitARM
+  16.1.0, libctru 2.7.1-1, citro2d 1.7.0-1, citro3d 1.7.1-2, SDL3 3.4.20. VM: CMake 3.28.3, Ninja 1.11.1, git 2.43.0,
+  gzip 1.12, g++-12 12.4.0, devkitARM r68-1 (GCC 16.1.0), libctru 2.7.0-1, citro2d 1.7.0-1, citro3d 1.7.1-2.
+- NNH Link has `CIA UNIQUE_ID 0xE0A10`: `3ds-release` `dist` makes `nnh-link.cia`; `hello.3dsx` unchanged.
+- The notices and READMEs of stage 8 were written here (the packaging steps refuse to pack without them).

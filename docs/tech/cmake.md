@@ -389,6 +389,44 @@ repository's games manifest (so `nnh serve` lists it there).
   check, the changelog draft and the checklist on fixtures in `scripts/tests/data/`) when a Python 3 interpreter is
   found; `python -I scripts/docs_tool.py check` runs the stability check on the real page too.
 
+### The release scripts (spec 034)
+
+`scripts/release/` makes every asset of a release; the same scripts run on a GitHub runner, on Windows (Git Bash; 3DS
+through devkitPro's MSYS2) and on the build VM. Each takes `--ref <tag|commit|branch>`, `--out <dir>` and one mode,
+writes only below `<out>` (temporary files in `<out>/work`, removed unless `--keep-work`) and never tags, pushes,
+uploads or publishes (`release_scripts` greps them for `git tag`, `git push` and `gh`):
+
+| Mode | Names | Checks | Pin URL |
+|------|-------|--------|---------|
+| `--release` | `X.Y.Z[-rc.N]` | a clean tree; the ref is an annotated tag on `origin/main` whose header says its version (`check_tag.sh`) | `https://github.com/<repo>/releases/download/vV/nnhge-V-src.tar.gz` |
+| `--preview` | the header's version | a clean tree; the header's label `""` or `rc.N`; no tag `vV` elsewhere | the same https URL |
+| `--snapshot` | `g<12 hex digits of the commit>` | none | `file://<out>/nnhge-g<commit>-src.tar.gz` |
+
+| Script | Makes |
+|--------|-------|
+| `source_archive.sh` | `nnhge-V-src.tar.gz` (`git archive` of the commit under `nnhge-V/`, `gzip -n -9`: reproducible), its `.sha256`, `source.env` (name, version, commit, SHA-256, URL) |
+| `build_nnh.sh` | from the unpacked archive, a Release `nnh` with the pin (`NNH_RELEASE_ENGINE_URL`/`_SHA256`) and `NNH_TOOL_STATIC_RUNTIME=ON`; runs `nnh_tool_tests`, `check_pin.sh` (`nnh new` writes exactly the pin), `check_nnh_binary.sh` (only system DLLs; on Linux no `libstdc++`/`libgcc_s` and glibc ≤ `--glibc`, 2.35 by default, `report` to only print it); packs `nnh-V-windows-x64.zip` or `nnh-V-linux-x64.tar.gz` (`nnh`, `LICENSE`, `NOTICES.txt`, `README.txt`) |
+| `build_3ds.sh` | from the unpacked archive, `3ds-release` and `dist` with 0 warnings, `check_release_strings.sh` and `check_no_3d_symbols.sh` on `hello`, `check_command_length.sh` (default and `dist`); packs `nnhge-V-3ds.zip` (`3ds/nnhge/<game>.3dsx` for every game of `nnh_games.txt`, `cia/audio.cia`, `cia/nnh-link.cia`, `README.txt`, `NOTICES.txt`) |
+| `docs_snapshot.sh` | `nnhge-V-docs.zip`: `docs/`, `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `LICENSE` at the commit |
+| `checksums.sh <dir>` | `SHA256SUMS` of the assets found (sorted, `sha256sum -c` format), then `sha256sum -c` |
+| `release_notes.py` | `notes.md`: the CHANGELOG section (refused if missing outside snapshot mode), the two pin lines, how to check `SHA256SUMS` and the attestation, the tool versions, the macOS result, the checklist issue (required in release mode), the docs at the tag |
+| `tool_versions.sh <part> <out> <tool>...` | `tools-<part>.txt` (CMake, Ninja, git, gzip, the compiler, devkitARM, libctru, citro2d, citro3d, SDL3) |
+| `make_all.sh` | all of the above in order on this machine (`--only source,nnh,3ds,docs,sums,notes`; the 3DS part is skipped without devkitPro), then each `nnh`'s pin checked against the archive's `SHA256SUMS` line |
+| `check_tag.sh <tag> [main]`, `set_version.cmake`, `print_version.cmake` | the tag rules (FR-6); the version bump; the version for shell scripts (`cmake -P`, the engine's parser) |
+
+The source archive is made first, from git objects only, so it never contains the pin; the `nnh` builds that pin it
+run from the unpacked archive, so a shipped `nnh` is built from exactly the bytes it pins. A local snapshot:
+
+```sh
+NNH_RELEASE_JOBS=6 sh scripts/release/make_all.sh --ref HEAD --out build/release-snap --snapshot
+```
+
+`NNH_RELEASE_JOBS` caps the build's parallel jobs. ctests (PC presets with `sh`, `git`, `gzip` and Python 3):
+`release_scripts` (`scripts/release/tests/test_scripts.sh`: a scratch repository with fixed dates — the modes'
+refusals, lightweight and wrong-version tags, two archives with one SHA-256, the archive's files equal to `git ls-tree`,
+a `-text` CRLF file kept, `SHA256SUMS`, the docs zip, nothing written outside `<out>`, no publishing command) and
+`release_notes_tests`.
+
 ## Rules (Modern CMake)
 
 - Targets and properties only: `target_include_directories`, `target_link_libraries`,
@@ -439,6 +477,7 @@ verification happens locally (Windows: PC + 3DS presets) and on the homelab buil
 `.github/workflows/ci.yml`: `docs` (broken links, layering check), `pc-linux` (installs SDL deps,
 builds, `ctest`, runs `hello` headless with `SDL_VIDEO_DRIVER=offscreen`) and `nintendo-3ds` (container
 `devkitpro/devkitarm`, uploads `.3dsx`). Job ids must start with a letter.
+
 
 Linux builds and libFuzzer run on the homelab build VM (`ssh nnhge-build`, VM 120, off by default; see
 CLAUDE.md "Build" for the start/sync/stop commands). Its devkitPro was extracted from the official

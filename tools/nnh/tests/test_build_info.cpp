@@ -60,7 +60,12 @@ NNH_TEST(this_nnh_reports_its_engine_version_protocols_and_host) {
     CHECK(info.link_protocol == nnh::link::kProtocolVersion);
     CHECK(info.os == "windows" || info.os == "linux" || info.os == "macos");
     CHECK(info.arch == "x64" || info.arch == "x86" || info.arch == "arm64" || info.arch == "arm");
-    CHECK(!info.release());            // the tests are built without NNH_RELEASE_ENGINE_URL
+#if NNH_TOOL_TEST_PINNED // a release build (spec 034 build_nnh.sh): the pin, no checkout
+    CHECK(info.release() && info.engine_url == NNH_TOOL_TEST_PIN_URL && info.engine_sha256.size() == 64);
+    CHECK(info.checkout_dir.empty());
+#else
+    CHECK(!info.release());            // built without NNH_RELEASE_ENGINE_URL
     CHECK(!info.checkout_dir.empty()); // a checkout build knows its checkout
+#endif
     CHECK(version_line(info).rfind("nnh " + info.version + " (", 0) == 0);
 }

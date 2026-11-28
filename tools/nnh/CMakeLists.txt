@@ -235,7 +235,9 @@ if(NNH_BUILD_TESTS)
     target_link_libraries(nnh_tool_tests PRIVATE nnh_tool_lib nnh_test_framework)
     target_compile_definitions(nnh_tool_tests PRIVATE NNH_TOOL_TEST_TMP="${CMAKE_CURRENT_BINARY_DIR}"
                                                      NNH_TOOL_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
-                                                     NNH_TOOL_TEST_CMAKE="${CMAKE_COMMAND}")
+                                                     NNH_TOOL_TEST_CMAKE="${CMAKE_COMMAND}"
+                                                     NNH_TOOL_TEST_PINNED=$<BOOL:${NNH_RELEASE_ENGINE_URL}>
+                                                     NNH_TOOL_TEST_PIN_URL="${NNH_RELEASE_ENGINE_URL}")
     nnh_engine_options(nnh_tool_tests)
     _nnh_tool_static_runtime(nnh_tool_tests)
     add_test(NAME nnh_tool COMMAND nnh_tool_tests)

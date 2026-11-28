@@ -11,15 +11,27 @@
 #
 #   nnh_version_parse(<header> <prefix> <error_var>)  sets <prefix>_MAJOR/_MINOR/_PATCH/_LABEL/_STRING, or <error_var>
 #   nnh_version_read(<header> <prefix>)               the same; a bad header stops with FATAL_ERROR naming the line
+#   nnh_version_parse_text(<text> <where> <prefix> <error_var>)  the header's text (`git show <ref>:<header>`); errors
+#                                                     name `where`
 include_guard(GLOBAL)
 
 function(nnh_version_parse header prefix error_var)
-    set(${error_var} "" PARENT_SCOPE)
     if(NOT EXISTS "${header}")
         set(${error_var} "${header}: no such file" PARENT_SCOPE)
         return()
     endif()
     file(READ "${header}" text)
+    nnh_version_parse_text("${text}" "${header}" P err)
+    set(${error_var} "${err}" PARENT_SCOPE)
+    foreach(part MAJOR MINOR PATCH LABEL STRING)
+        if(DEFINED P_${part})
+            set(${prefix}_${part} "${P_${part}}" PARENT_SCOPE)
+        endif()
+    endforeach()
+endfunction()
+
+function(nnh_version_parse_text text header prefix error_var)
+    set(${error_var} "" PARENT_SCOPE)
     # A CMake list of the lines: '\r' dropped (a CRLF checkout), list characters neutralised (no valid line holds them).
     string(REPLACE "\r" "" text "${text}")
     string(REGEX REPLACE "[];[\\]" "_" text "${text}")

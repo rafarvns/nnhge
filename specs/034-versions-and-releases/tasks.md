@@ -113,42 +113,42 @@ for a run the maintainer hasn't started.
 
 ## Stage 6: release scripts (FR-15 to FR-22)
 
-- [ ] **T6.1** `common.sh` (arguments, the three modes, clean tree, `<out>/work`, tool versions), `print_version.cmake`,
+- [x] **T6.1** `common.sh` (arguments, the three modes, clean tree, `<out>/work`, tool versions), `print_version.cmake`,
   `set_version.cmake`, `check_tag.sh` — files: `scripts/release/` — test: `scripts/release/tests/test_scripts.sh` on a
   scratch repository (fixed author and dates; local tags only, no remote): dirty tree refused in release/preview, a
   lightweight tag and a tag on a commit with another version refused, the right annotated tag accepted;
   `set_version.cmake` refuses `1.0` and `1.0.0-beta` and rewrites only the five lines; ctest `release_scripts` in
   `tests/release.cmake` — covers FR-5, FR-6, FR-22
-- [ ] **T6.2** `source_archive.sh` — test: `test_scripts.sh` (two runs, one SHA-256; file list = `git ls-tree -r` under
+- [x] **T6.2** `source_archive.sh` — test: `test_scripts.sh` (two runs, one SHA-256; file list = `git ls-tree -r` under
   `nnhge-V/`; no `.git`; a CRLF-committed `-text` file kept byte for byte; nothing outside `<out>`); on the real repository
   `--snapshot` twice on Windows (same hash, recorded) — covers FR-16, AC-6
-- [ ] **T6.3** [P] `checksums.sh`, `docs_snapshot.sh` — test: `test_scripts.sh` (sorted lines, `sha256sum -c` passes, a
+- [x] **T6.3** [P] `checksums.sh`, `docs_snapshot.sh` — test: `test_scripts.sh` (sorted lines, `sha256sum -c` passes, a
   changed file fails it; the docs zip's file list) — covers FR-20, FR-21
-- [ ] **T6.4** `check_pin.sh`, `check_nnh_binary.sh` (allow-list of Windows system DLLs measured on a `pc-release` `nnh.exe`;
+- [x] **T6.4** `check_pin.sh`, `check_nnh_binary.sh` (allow-list of Windows system DLLs measured on a `pc-release` `nnh.exe`;
   glibc floor argument) — test: `check_nnh_binary.sh` on today's Windows `nnh.exe` (passes) and on a non-static Linux build
   on the VM (fails naming `libstdc++`), recorded — covers FR-17, FR-18
-- [ ] **T6.5** `build_nnh.sh` (hash check, unpack, configure with the pin and the static runtime, build, `nnh_tool_tests`,
+- [x] **T6.5** `build_nnh.sh` (hash check, unpack, configure with the pin and the static runtime, build, `nnh_tool_tests`,
   `check_pin.sh`, `check_nnh_binary.sh`, package) — test: `make_all.sh --snapshot --only nnh` on Windows: the package
   holds the four files, the pin is the `file://` archive, the unpacked archive doesn't contain the hash — covers FR-17,
   FR-18
-- [ ] **T6.6** GCC 12 for the Linux release `nnh` (plan risk 1, question 7): on the VM, with the GCC 12 spec 033 used for
+- [x] **T6.6** GCC 12 for the Linux release `nnh` (plan risk 1, question 7): on the VM, with the GCC 12 spec 033 used for
   its minimums, `build_nnh.sh` from a snapshot archive with `NNH_TOOL_STATIC_RUNTIME=ON`; `check_nnh_binary.sh` reports
   the glibc floor (2.39 there: the 2.35 check itself runs on the runner); record the result in plan.md — covers FR-17
-- [ ] **T6.7** NNH Link `CIA UNIQUE_ID 0xE0A10` — files: `apps/nnh-link/CMakeLists.txt` — test: `3ds-release` `dist`
+- [x] **T6.7** NNH Link `CIA UNIQUE_ID 0xE0A10` — files: `apps/nnh-link/CMakeLists.txt` — test: `3ds-release` `dist`
   makes `nnh-link.cia` — covers FR-19
-- [ ] **T6.8** `build_3ds.sh` (archive, `3ds-release`, `dist`, release-strings, no-3D-symbols, command length, package) —
+- [x] **T6.8** `build_3ds.sh` (archive, `3ds-release`, `dist`, release-strings, no-3D-symbols, command length, package) —
   test: `make_all.sh --snapshot --only 3ds` on Windows: every game of `nnh_games.txt` in `3ds/nnhge/`, both `.cia`,
   README, NOTICES; `check_command_length.sh` PASS — covers FR-19, FR-24
-- [ ] **T6.9** [P] `tool_versions.sh` (Windows, VM, the container's pacman database) — test: its output on Windows and the
+- [x] **T6.9** [P] `tool_versions.sh` (Windows, VM, the container's pacman database) — test: its output on Windows and the
   VM recorded in plan.md — covers FR-22
-- [ ] **T6.10** `release_notes.py` (section extraction, pin lines, verification, tools, macOS line, issue link) — files:
+- [x] **T6.10** `release_notes.py` (section extraction, pin lines, verification, tools, macOS line, issue link) — files:
   `scripts/release/release_notes.py`, `scripts/release/tests/test_release_notes.py` — test: on fixtures (a missing section
   refused outside snapshot mode, `-rc.N` sections, the pin lines exactly) — covers FR-13, FR-21, FR-23
-- [ ] **T6.11** `make_all.sh` (order, `--only`, the cross-check of the pin against `SHA256SUMS`) — test: a full
+- [x] **T6.11** `make_all.sh` (order, `--only`, the cross-check of the pin against `SHA256SUMS`) — test: a full
   `make_all.sh --snapshot` on Windows; `nnh new demo` with the snapshot `nnh` (pinned to the `file://` archive) configures
   by **downloading and hash-checking** the archive, builds, and `nnh run demo --pc --script tests/smoke.nnhs` exits 0 —
   covers FR-18, FR-22, AC-9 (local form)
-- [ ] **T6.12** [P] The no-publish guard: no `git tag`, `git push`, `gh ` in `scripts/release/` — test: in
+- [x] **T6.12** [P] The no-publish guard: no `git tag`, `git push`, `gh ` in `scripts/release/` — test: in
   `test_scripts.sh` — covers FR-22, FR-25
 
 ## Stage 7: the workflow (FR-23, FR-26)

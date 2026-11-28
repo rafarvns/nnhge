@@ -33,6 +33,8 @@ Build folders: `build/<preset>/`. Personal presets go in `CMakeUserPresets.json`
 | `engine/platforms/<system>/CMakeLists.txt` | `nnh::platform_<system>` (static), links the system SDK `PRIVATE` |
 | `cmake/nnh_engine_options.cmake` | `nnh_engine_options(target)`: C++20, warnings, no exceptions/RTTI |
 | `cmake/nnh_game.cmake` | `nnh_add_game()` |
+| `cmake/nnh_version_read.cmake` | `nnh_version_parse()` / `nnh_version_read()`: the engine's version from `<nnh/version.hpp>` (spec 034, [below](#game-projects-the-engine-as-a-subproject)) |
+| `cmake/nnh_deprecations.cmake` | deprecated `nnh_add_game()` keywords (spec 034 FR-11): the table (empty in 1.0), `_nnh_deprecate_game_keyword(OLD NEW since)`; `nnh_add_game()` adds each old name next to its replacement, then prints `nnh_add_game(<game>): OLD is deprecated since 1.y: use NEW (removed in 2.0)` (a CMake deprecation warning) and reads it as NEW. ctests `version_deprecated_keyword` (`cmake -P`) and `version_deprecated_keyword_build` (a project using one, `consumer-full`); `version_deprecated` compiles `NNH_DEPRECATED` cases with the host compiler (`tests/version/check_deprecated.sh <c++>`, also run with devkitARM) |
 | `cmake/nnh_platform.cmake`, `nnh_version.cmake`, `nnh_game_defaults.cmake`, `nnh_optional_parts.cmake` | the subproject contract (spec 032, [below](#game-projects-the-engine-as-a-subproject)): `nnh_platform()`, `NNHGE_VERSION*`, game target defaults, `nnh_optional_part()` |
 | `cmake/nnh_assets.cmake` | `nnh_add_assets()` (the `ASSETS` folder of `nnh_add_game`), with `nnh_asset_index.cmake` (the index and its name checks) |
 | `cmake/nnh_images.cmake` | `nnh_add_images()` (the `IMAGES` of `nnh_add_game`), with the build-time scripts `nnh_check_image.cmake` and `nnh_embed.cmake` |

@@ -47,15 +47,15 @@ for a run the maintainer hasn't started.
 
 ## Stage 2: deprecation (FR-11)
 
-- [ ] **T2.1** `NNH_DEPRECATED` cases and their driver: `uses.cpp` fails under `-Werror=deprecated-declarations` with
+- [x] **T2.1** `NNH_DEPRECATED` cases and their driver: `uses.cpp` fails under `-Werror=deprecated-declarations` with
   each message, `unused.cpp` compiles under `-Werror` — files: `tests/version/check_deprecated.sh`,
   `tests/version/deprecated/{uses,unused}.cpp`, `tests/version.cmake` — test: ctest `version_deprecated` (host compiler);
   by hand with `/c/devkitPro/devkitARM/bin/arm-none-eabi-g++` at the stage end — covers FR-11, AC-2
-- [ ] **T2.2** Deprecated `nnh_add_game()` keywords: the table (empty), `_nnh_deprecate_game_keyword()`,
+- [x] **T2.2** Deprecated `nnh_add_game()` keywords: the table (empty), `_nnh_deprecate_game_keyword()`,
   `_nnh_apply_deprecated_keywords()`, called by `nnh_add_game()` before parsing — files: `cmake/nnh_deprecations.cmake`,
   `cmake/nnh_game.cmake`, `tests/version/deprecated_keyword/check.cmake` — test: ctest `version_deprecated_keyword`
   (`cmake -P`: the message, the replacement, unknown keywords untouched) — covers FR-11
-- [ ] **T2.3** [P] The same through a real configure and build: `tests/version/deprecated_keyword/` project — test: ctest
+- [x] **T2.3** [P] The same through a real configure and build: `tests/version/deprecated_keyword/` project — test: ctest
   `version_deprecated_keyword_build` (label `consumer-full`: a `DEPRECATION` warning in the configure log, the game
   builds) — covers FR-11, AC-2
 

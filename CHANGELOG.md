@@ -14,3 +14,6 @@ that section into the release's own (process: spec 034).
   `nnh::version_at_least()`) and CMake (`NNHGE_VERSION_LABEL`, `NNHGE_VERSION_STRING`), and a log line at start naming
   it in Debug and Development builds ([version.md](docs/api/version.md), spec
   [034](specs/034-versions-and-releases/spec.md)).
+- `NNH_DEPRECATED("message")` marks an engine function, type, enumerator or variable as deprecated: every use warns with
+  what to use instead; deprecated `nnh_add_game()` keywords print a CMake deprecation warning and still work
+  ([version.md](docs/api/version.md#deprecating-an-api)).

@@ -30,3 +30,32 @@ if(NOT MSVC)
                          -o ${_version_alone}/glibc_macros)
     endif()
 endif()
+
+# FR-11, AC-2: NNH_DEPRECATED warns at each use with its message, and only at uses (the host compiler here; devkitARM's
+# at stage ends and in scripts/vm_check.sh final).
+find_program(_nnh_sh NAMES sh bash)
+if(_nnh_sh AND NOT MSVC)
+    add_test(NAME version_deprecated
+             COMMAND ${_nnh_sh} ${CMAKE_CURRENT_SOURCE_DIR}/version/check_deprecated.sh ${CMAKE_CXX_COMPILER}
+                     ${PROJECT_SOURCE_DIR}/engine/core/include ${CMAKE_CURRENT_BINARY_DIR}/version_deprecated)
+    set_tests_properties(version_deprecated PROPERTIES PASS_REGULAR_EXPRESSION "version_deprecated: PASS")
+endif()
+# Deprecated nnh_add_game() keywords: the table's functions (cmake -P), then a project that uses one and builds (one
+# engine build: label consumer-full, like spec 032's full ways).
+add_test(NAME version_deprecated_keyword
+         COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_SOURCE_DIR}/version/deprecated_keyword/check.cmake)
+set_tests_properties(version_deprecated_keyword PROPERTIES PASS_REGULAR_EXPRESSION "version_deprecated_keyword: PASS")
+set(_version_build_args -DENGINE=${PROJECT_SOURCE_DIR} -DWORK=${PROJECT_BINARY_DIR}/consumer/deprecated_keyword
+    "-DGENERATOR=${CMAKE_GENERATOR}" "-DMAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}" "-DC_COMPILER=${CMAKE_C_COMPILER}"
+    "-DCXX_COMPILER=${CMAKE_CXX_COMPILER}" "-DBUILD_TYPE=${CMAKE_BUILD_TYPE}")
+include(FetchContent)
+foreach(_sdl nnh_sdl3_prebuilt nnh_sdl3) # the parent's SDL3 download: no network in the test
+    FetchContent_GetProperties(${_sdl})
+    if(${_sdl}_SOURCE_DIR)
+        list(APPEND _version_build_args "-DSDL3_SOURCE=${${_sdl}_SOURCE_DIR}")
+    endif()
+endforeach()
+add_test(NAME version_deprecated_keyword_build
+         COMMAND ${CMAKE_COMMAND} ${_version_build_args} -P ${CMAKE_CURRENT_SOURCE_DIR}/version/deprecated_keyword/build.cmake)
+set_tests_properties(version_deprecated_keyword_build PROPERTIES LABELS consumer-full TIMEOUT 1200 RESOURCE_LOCK consumer
+                     PASS_REGULAR_EXPRESSION "version_deprecated_keyword_build: PASS")

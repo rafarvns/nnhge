@@ -577,3 +577,16 @@ No exception is requested. The design adds one decision, D57 (proposed).
   Release `hello.3dsx`.
 - `3ds-release` and `3ds-dev` build with 0 warnings; `pc-debug` 0 warnings; `nnh_tests` 4149 (both orders),
   `nnh_tool_tests` 403.
+
+### Stage 2 refinements
+
+- **The keyword mechanism works on the parse result, not the argument list** (a small change from "Deprecation and the
+  frozen check"): `_nnh_deprecated_keyword_lists()` adds each old name to the keyword list of its replacement before
+  `cmake_parse_arguments(PARSE_ARGV ...)`, and `_nnh_apply_deprecated_keywords(<game> G)` warns and moves `G_OLD` to
+  `G_NEW` after it. Rewriting `ARGN` before parsing would lose empty arguments and values with `;`, which
+  `PARSE_ARGV` keeps. Old and new given together stop the configure (`keep NEW only`).
+- `check_deprecated.sh` passes with the host GCC (WinLibs 16.2) and devkitARM's `arm-none-eabi-g++` 16.1.0; with an
+  empty `NNH_DEPRECATED` it fails naming all four kinds (red seen). The keyword `cmake -P` test failed 4 of 6 cases with
+  stub functions (red), and the build test failed on the unknown `_nnh_deprecate_game_keyword` before `nnh_game.cmake`
+  included the module.
+- `hello.3dsx` unchanged; `3ds-release`, `3ds-dev`, `pc-debug` 0 warnings; `consumer` passes.

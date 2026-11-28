@@ -181,17 +181,17 @@ for a run the maintainer hasn't started.
 
 ## Stage 9: docs
 
-- [ ] **T9.1** `docs/process/releasing.md` (roles, order, checklist with every FR-24 line, the fuzz times of Q11, the rc
+- [x] **T9.1** `docs/process/releasing.md` (roles, order, checklist with every FR-24 line, the fuzz times of Q11, the rc
   rules of FR-27, FR-25's fixes, immutable releases on before rc.1), `docs/process/README.md` row — test:
   `docs_tool.py checklist 1.0.0-rc.1` prints it; `docs_tool.py check` — covers FR-24, FR-25, FR-27
-- [ ] **T9.2** [P] `docs/api/version.md` (the header, `#if` use, labels outside the number, `NNH_DEPRECATED` positions)
+- [x] **T9.2** [P] `docs/api/version.md` (the header, `#if` use, labels outside the number, `NNH_DEPRECATED` positions)
   and both new pages in the README's API list — covers FR-2, FR-11
-- [ ] **T9.3** [P] `docs/tech/cmake.md` (the version source and bump, `NNH_TOOL_STATIC_RUNTIME`, the release scripts and
+- [x] **T9.3** [P] `docs/tech/cmake.md` (the version source and bump, `NNH_TOOL_STATIC_RUNTIME`, the release scripts and
   modes, the workflow, the digest and its tool versions, the new ctests), `docs/tech/devkitpro-3ds.md` (NNH Link `.cia`),
   `docs/guides/game-projects.md` (upgrading from a release's two notes lines), `docs/guides/nnh-link.md`,
   `docs/architecture/project-structure.md`, `security.md`, `CLAUDE.md` (summary, layout, build lines), `CONTRIBUTING.md`
   (changelog line) — covers FR-20, FR-29 (Part A share)
-- [ ] **T9.4** `scripts/vm_check.sh final` gains: the deprecation cases with devkitARM, `release_scripts`,
+- [x] **T9.4** `scripts/vm_check.sh final` gains: the deprecation cases with devkitARM, `release_scripts`,
   `source_archive.sh --snapshot` twice on the VM's tree (a scratch `git init` of the synced tree, since the VM's copy has
   no `.git`), `check_nnh_binary.sh` on the VM's static `nnh` (glibc floor reported, not enforced: the VM is 24.04) —
   files: `scripts/vm_check.sh`, `docs/tech/cmake.md` — covers FR-22, AC-6

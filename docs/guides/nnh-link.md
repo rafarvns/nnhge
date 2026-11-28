@@ -67,6 +67,13 @@ NNH Link shows every failure with a message, and nothing waits forever.
 | The game crashed | The crash screen, then the Homebrew Launcher (not NNH Link); the log is in `build/logs/` ([debugging](debugging-on-3ds.md)). |
 | Release game: no log | Expected: Release builds have no log. |
 
+## From the HOME Menu
+
+Each release's 3DS package (`nnhge-X.Y.Z-3ds.zip`) holds `cia/nnh-link.cia` as well as `3ds/nnhge/nnh-link.3dsx`.
+Installed with FBI, NNH Link gets a HOME Menu icon: it pairs, builds and receives games as usual, but it can't start
+them (only the Homebrew Launcher can start a `.3dsx`), so it shows where the game was saved. To start games from NNH
+Link, open its `.3dsx` from the Homebrew Launcher.
+
 ## Where things go
 
 | Where | What |

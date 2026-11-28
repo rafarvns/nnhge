@@ -706,3 +706,16 @@ No exception is requested. The design adds one decision, D57 (proposed).
   checklist line).
 - `docs/process/releasing.md` came with this stage (its checklist holds the audit line the stage asks for); stage 9 adds
   the rest of the docs.
+
+### Stage 9 refinements
+
+- Docs: `docs/api/version.md` and `stability.md` (stages 1 and 3) linked from the README's tool list;
+  `docs/process/README.md` lists `releasing.md`; `cmake.md` (version, `NNH_TOOL_STATIC_RUNTIME`, the scripts and modes,
+  the workflow, the digest and its tools, the new ctests), `devkitpro-3ds.md` and `nnh-link.md` (the NNH Link `.cia`),
+  `game-projects.md` (upgrading by a release's two pin lines, the version variables, never GitHub's automatic archives),
+  `project-structure.md` (no longer "design"), `security.md`, `CLAUDE.md` (summary, layout, build lines),
+  `CONTRIBUTING.md` (the changelog line and the promise), the ROADMAP line (part A built).
+- `vm_check.sh final` gains one step: `NNH_DEPRECATED` with devkitARM and clang 18, then a scratch git repository of
+  the synced tree: `source_archive.sh --snapshot` twice (`cmp`), and `make_all.sh --only nnh` with GCC 12 and
+  `--glibc report`. Run once by hand on the VM (the step alone, not `final`): both compilers PASS, the archive
+  reproducible, the static `nnh` with glibc 2.38 (newest symbol), in about 4 minutes.

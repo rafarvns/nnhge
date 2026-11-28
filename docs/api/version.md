@@ -98,4 +98,4 @@ Only at release commits, with the script that rewrites the five lines through th
 cmake -DVERSION=1.0.0-rc.1 -P scripts/release/set_version.cmake
 ```
 
-The release process: [spec 034](../../specs/034-versions-and-releases/plan.md#the-release-checklist-fr-24-fr-25-fr-27).
+The release process: [releasing.md](../process/releasing.md).

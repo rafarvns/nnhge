@@ -5,7 +5,7 @@ cmake_minimum_required(VERSION 3.25)
 set(failures 0)
 # case | expected output (regular expression) | expected exit: 0 or 1
 set(cases
-    "title|CMake Warning [(]deprecated[)].*nnh_add_game[(]g1[)]: GAME_TITLE is deprecated since 1[.]3: use TITLE [(]removed in 2[.]0[)].*probe: TITLE=[[]My Game[]] .*GAME_TITLE=[[][]]|0"
+    "title|CMake (Warning [(]deprecated[)]|Deprecation Warning).*nnh_add_game[(]g1[)]: GAME_TITLE is deprecated since 1[.]3: use TITLE [(]removed in 2[.]0[)].*probe: TITLE=[[]My Game[]] .*GAME_TITLE=[[][]]|0"
     "option|nnh_add_game[(]g2[)]: STRICT is deprecated since 1[.]4: use STRICT_STRINGS.*STRICT_STRINGS=[[]TRUE[]]|0"
     "multi|nnh_add_game[(]g3[)]: LANGS is deprecated since 2[.]1: use LANGUAGES [(]removed in 3[.]0[)].*LANGUAGES=[[]en;pt-BR[]]|0"
     "new|probe: TITLE=[[]New[]] STRICT_STRINGS=[[]FALSE[]] LANGUAGES=[[]en[]]|0"

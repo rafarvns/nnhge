@@ -160,7 +160,7 @@ void end_3d() {
     C3D_AlphaTest(false, GPU_ALWAYS, 0);
     C3D_CullFace(GPU_CULL_NONE);
     for (int i = 0; i < 6; ++i) C3D_TexEnvInit(C3D_GetTexEnv(i));
-    ctr::restore_2d_state(); // citro2d's shader, attributes, buffers, combiners and blending; depth off
+    ctr::restore_2d_state(); // citro2d's shader, attributes, buffers and combiners, the blending, depth off
     ctr::context().current_target = nullptr;
     ctr::draw_on(Screen::Top);
 }

@@ -1562,7 +1562,7 @@ target_sources(nnh_conformance_pc PRIVATE platform_conformance/test_video3d.cpp)
 if(TARGET models AND NNH_PLATFORM STREQUAL "pc" AND NOT CMAKE_BUILD_TYPE STREQUAL "Release")
     add_test(NAME models_self_check_pc COMMAND models)
     set_tests_properties(models_self_check_pc PROPERTIES
-        ENVIRONMENT "SDL_VIDEO_DRIVER=offscreen;SDL_RENDER_DRIVER=software;NNH_SIM_RENDERER=sdl;SDL_AUDIO_DRIVER=dummy;MODELS_DEMO=check;NNH_EXIT_AFTER_FRAMES=80"
+        ENVIRONMENT "SDL_VIDEO_DRIVER=offscreen;SDL_RENDER_DRIVER=software;NNH_SIM_RENDERER=sdl;SDL_AUDIO_DRIVER=dummy;MODELS_DEMO=check;NNH_EXIT_AFTER_FRAMES=100"
         PASS_REGULAR_EXPRESSION "3d pixels: PASS" FAIL_REGULAR_EXPRESSION "3d: FAIL|3d pixels: FAIL|\] E " TIMEOUT 120)
     get_filename_component(_preset ${CMAKE_BINARY_DIR} NAME)
     add_test(NAME models_check_script_pc
@@ -1576,7 +1576,7 @@ if(TARGET models AND NNH_PLATFORM STREQUAL "pc" AND NOT CMAKE_BUILD_TYPE STREQUA
     # eyes' screenshots, the stereo golden and probes).
     add_test(NAME models_stereo_check_pc COMMAND models)
     set_tests_properties(models_stereo_check_pc PROPERTIES
-        ENVIRONMENT "SDL_VIDEO_DRIVER=offscreen;SDL_RENDER_DRIVER=software;NNH_SIM_RENDERER=sdl;SDL_AUDIO_DRIVER=dummy;MODELS_DEMO=check;NNH_SIM_SLIDER=1;NNH_EXIT_AFTER_FRAMES=150"
+        ENVIRONMENT "SDL_VIDEO_DRIVER=offscreen;SDL_RENDER_DRIVER=software;NNH_SIM_RENDERER=sdl;SDL_AUDIO_DRIVER=dummy;MODELS_DEMO=check;NNH_SIM_SLIDER=1;NNH_EXIT_AFTER_FRAMES=170"
         PASS_REGULAR_EXPRESSION "3d pixels stereo: PASS" FAIL_REGULAR_EXPRESSION "3d: FAIL|3d-stereo: FAIL|3d pixels: FAIL|\] E "
         TIMEOUT 120)
     add_test(NAME models_stereo_script_pc

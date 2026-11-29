@@ -41,7 +41,11 @@ ctr::Shader3D& ctr::shader3d() { return *g_shader; }
 bool ctr::video3d_ready() { return g_shader != nullptr; }
 
 void ctr::restore_2d_state() {
-    C2D_Prepare();
+    C2D_Prepare(); // shader, attributes, buffers and combiners; citro2d never sets the blending
+    // citro2d relies on C3D_Init's default blending, which a 3D pass ending on an opaque material leaves off
+    // (ONE/ZERO): restore it, or every 2D texel's alpha is ignored until a 3D pass ends on a blended material.
+    C3D_AlphaBlend(GPU_BLEND_ADD, GPU_BLEND_ADD, GPU_SRC_ALPHA, GPU_ONE_MINUS_SRC_ALPHA, GPU_SRC_ALPHA,
+                   GPU_ONE_MINUS_SRC_ALPHA);
     C3D_DepthTest(false, GPU_ALWAYS, GPU_WRITE_COLOR); // 2D never writes the depth the 3D pass tests
 }
 

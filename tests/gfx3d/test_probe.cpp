@@ -25,9 +25,26 @@ NNH_TEST(gfx3d_probes_are_read_back_after_the_frame) {
         fake::remote_capture_pixel(Screen::Top, 300, 200, want);
         CHECK(got[1].r == want[0] && got[1].g == want[1] && got[1].b == want[2]);
     }
-    CHECK(!nnh::gfx3d::request_probes(Screen::Bottom, nnh::Eye::Left, at, 2));
+    CHECK(!nnh::gfx3d::request_probes(Screen::Bottom, nnh::Eye::Right, at, 2)); // the bottom screen has one picture
     CHECK(!nnh::gfx3d::request_probes(Screen::Top, nnh::Eye::Left, at, 0));
     CHECK(!nnh::gfx3d::request_probes(Screen::Top, nnh::Eye::Left, at, 33));
+    nnh::shutdown();
+}
+
+// The 2D drawn after the top screen's 3D pass (the 3DS's blending restored by end_3d) is checked on the bottom screen.
+NNH_TEST(gfx3d_probes_of_the_bottom_screen_read_its_picture) {
+    restart();
+    next_frame();
+    const nnh::Probe at[1] = {{300, 200}};
+    CHECK(nnh::gfx3d::request_probes(Screen::Bottom, nnh::Eye::Left, at, 1) == nnh::build::kDevToolsEnabled);
+    for (int i = 0; i < 3; ++i) next_frame();
+    if (nnh::build::kDevToolsEnabled) {
+        nnh::Color got[1];
+        CHECK(nnh::gfx3d::probe_results(got, 1) == 1);
+        std::uint8_t want[4];
+        fake::remote_capture_pixel(Screen::Bottom, 300, 200, want);
+        CHECK(got[0].r == want[0] && got[0].g == want[1] && got[0].b == want[2] && want[2] == 0x80);
+    }
     nnh::shutdown();
 }
 

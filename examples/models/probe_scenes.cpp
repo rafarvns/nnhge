@@ -2,6 +2,7 @@
 
 #include "probe_scenes.hpp"
 
+#include <cstdint>
 #include <nnh/gfx.hpp>
 #include <nnh/transform.hpp>
 #include <utility>
@@ -17,6 +18,10 @@ nnh::Transform3D upright(nnh::Vec3 at, nnh::Vec3 scale = {1, 1, 1}) { // a plane
 nnh::Material3D unlit(nnh::Color c, nnh::AlphaMode alpha = nnh::AlphaMode::Opaque) {
     return {.base_color = c, .alpha = alpha, .lit = false, .cull_back = false};
 }
+
+constexpr nnh::Color kSky{0, 0, 255, 255}, kText{255, 255, 0, 255};
+constexpr int kTextScale = 4;                          // 8 × 8 cells of 4 × 4 px: probes 2 px inside a column
+constexpr nnh::Vec2 kTextAt[2] = {{20, 100}, {200, 150}}; // top (left of the cube), bottom (below the check's text)
 
 template <typename T>
 bool take(nnh::Result<T>&& r, T& out) {
@@ -36,8 +41,23 @@ bool ProbeScenes::load(const World& world) {
 }
 
 const char* ProbeScenes::name(int i) {
-    static const char* const names[kScenes] = {"flat", "textured", "lit", "cutout", "blend", "2d"};
+    static const char* const names[kScenes] = {"flat", "textured", "lit", "cutout", "blend", "2d",
+                                               "2d-after-opaque", "2d-after-opaque-bottom"};
     return i >= 0 && i < kScenes ? names[i] : "?";
+}
+
+nnh::Screen ProbeScenes::screen(int i) { return i == kBottomScene ? Screen::Bottom : Screen::Top; }
+
+// The cube is the frame's only 3D draw, so the pass ends on an opaque material; the "H"s are 2D drawn after it (the
+// top's above the world layer, the bottom's after the top screen's pass).
+void ProbeScenes::draw_2d_after_opaque() const {
+    const nnh::Material3D red = unlit({255, 0, 0, 255});
+    nnh::gfx::fill_rect(Screen::Top, {0, 0, 400, 240}, kSky, {.layer = 0, .ignore_camera = true});
+    nnh::gfx3d::draw(Screen::Top, cube_, nnh::Transform3D{}, {.material = &red});
+    const nnh::TextOptions text{.color = kText, .scale = kTextScale, .layer = 9, .ignore_camera = true};
+    nnh::gfx::draw_text(Screen::Top, kTextAt[0], "H", text);
+    nnh::gfx::fill_rect(Screen::Bottom, {0, 0, 320, 240}, kSky, {.layer = 0, .ignore_camera = true});
+    nnh::gfx::draw_text(Screen::Bottom, kTextAt[1], "H", text);
 }
 
 void ProbeScenes::draw(int i) const {
@@ -75,11 +95,12 @@ void ProbeScenes::draw(int i) const {
         nnh::gfx3d::draw(Screen::Top, quad_, upright({1, 0, -0.5f}, {2, 1, 2.4f}), {.material = &behind});
         break;
     }
-    default:
-        nnh::gfx::fill_rect(Screen::Top, {0, 0, 400, 240}, {0, 0, 255, 255}, {.layer = 0, .ignore_camera = true});
+    case 5:
+        nnh::gfx::fill_rect(Screen::Top, {0, 0, 400, 240}, kSky, {.layer = 0, .ignore_camera = true});
         nnh::gfx3d::draw(Screen::Top, cube_, nnh::Transform3D{}, {.material = &red});
         nnh::gfx::fill_rect(Screen::Top, {190, 110, 20, 20}, {255, 255, 255, 255}, {.layer = 9, .ignore_camera = true});
         break;
+    default: draw_2d_after_opaque(); break;
     }
 }
 
@@ -106,10 +127,21 @@ int ProbeScenes::expect(int i, ProbeExpect* out) const {
         out[0] = {{100, 120}, {128, 255, 128, 255}, 3};
         out[1] = {{300, 120}, {0, 255, 0, 255}, 3}; // the red pane behind the green fails the depth test
         return 2;
-    default:
+    case 5:
         out[0] = {{200, 120}, {255, 255, 255, 255}}; // HUD (layer 9) over the world
-        out[1] = {{50, 120}, {0, 0, 255, 255}};      // sky (layer 0) behind it
+        out[1] = {{50, 120}, kSky};                  // sky (layer 0) behind it
         out[2] = {{150, 120}, {255, 0, 0, 255}};     // the cube
         return 3;
+    default: { // "H": columns 1 and 5 lit in rows 1..6; column 0 empty in every row
+        const nnh::Vec2 at = kTextAt[i == kBottomScene ? 1 : 0];
+        const auto px = [&](int column, int row) {
+            return nnh::Probe{static_cast<std::int16_t>(at.x + column * kTextScale + 2),
+                              static_cast<std::int16_t>(at.y + row * kTextScale + 2)};
+        };
+        out[0] = {px(0, 2), kSky};  // the empty column: blended away (a solid cell in the text colour if not)
+        out[1] = {px(1, 2), kText}; // the stroke beside it: the text is drawn
+        out[2] = {i == kBottomScene ? nnh::Probe{300, 200} : nnh::Probe{60, 60}, kSky};
+        return 3;
+    }
     }
 }

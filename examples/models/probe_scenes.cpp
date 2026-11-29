@@ -46,7 +46,7 @@ const char* ProbeScenes::name(int i) {
     return i >= 0 && i < kScenes ? names[i] : "?";
 }
 
-nnh::Screen ProbeScenes::screen(int i) { return i == 7 ? Screen::Bottom : Screen::Top; }
+nnh::Screen ProbeScenes::screen(int i) { return i == kBottomScene ? Screen::Bottom : Screen::Top; }
 
 // The cube is the frame's only 3D draw, so the pass ends on an opaque material; the "H"s are 2D drawn after it (the
 // top's above the world layer, the bottom's after the top screen's pass).
@@ -133,14 +133,14 @@ int ProbeScenes::expect(int i, ProbeExpect* out) const {
         out[2] = {{150, 120}, {255, 0, 0, 255}};     // the cube
         return 3;
     default: { // "H": columns 1 and 5 lit in rows 1..6; column 0 empty in every row
-        const nnh::Vec2 at = kTextAt[i == 7 ? 1 : 0];
+        const nnh::Vec2 at = kTextAt[i == kBottomScene ? 1 : 0];
         const auto px = [&](int column, int row) {
             return nnh::Probe{static_cast<std::int16_t>(at.x + column * kTextScale + 2),
                               static_cast<std::int16_t>(at.y + row * kTextScale + 2)};
         };
         out[0] = {px(0, 2), kSky};  // the empty column: blended away (a solid cell in the text colour if not)
         out[1] = {px(1, 2), kText}; // the stroke beside it: the text is drawn
-        out[2] = {i == 7 ? nnh::Probe{300, 200} : nnh::Probe{60, 60}, kSky};
+        out[2] = {i == kBottomScene ? nnh::Probe{300, 200} : nnh::Probe{60, 60}, kSky};
         return 3;
     }
     }

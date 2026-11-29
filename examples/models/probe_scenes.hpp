@@ -22,6 +22,7 @@ public:
     /// cell's column 0 is always empty (builtin_font.hpp), so it must show the blue: on the 3DS it shows the text colour
     /// if the 3D pass leaves citro2d's blending off (the bug fixed in video3d_3ds.cpp restore_2d_state).
     static constexpr int kScenes = 8;
+    static constexpr int kBottomScene = kScenes - 1; ///< the one scene drawn on the bottom screen
     static constexpr int kMaxProbes = 4;
 
     /// Makes the scenes' own meshes (a textured quad, a fine sphere, plain quads). @return false on failure.

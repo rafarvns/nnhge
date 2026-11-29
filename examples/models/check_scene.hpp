@@ -1,5 +1,5 @@
 #pragma once
-// The models check (spec 026 AC-7): the 50 000-operation math script (self_check.hpp) in slices of 1 000 a frame, six
+// The models check (spec 026 AC-7): the 50 000-operation math script (self_check.hpp) in slices of 1 000 a frame, eight
 // fixed probe scenes whose pixels are read back (gfx3d::request_probes) and compared with FR-10's formula within
 // FR-24's tolerance (026a's order and timing), then the stereo script (026b) and the stereo probe scene in both eyes
 // when the slider is up. Logs "3d: <n> sum <x>", "3d: PASS <x>", "3d pixels: PASS" (or the first FAIL with its scene,

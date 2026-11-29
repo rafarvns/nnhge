@@ -78,7 +78,7 @@ void CheckScene::update_pixels() {
     if (!pixels_failed_) NNH_LOG_INFO(example, "3d pixels: PASS");
     std::snprintf(status_, sizeof status_, "3d pixels: %s", pixels_failed_ ? "FAIL" : "PASS");
     stage_ = pixels_failed_ ? Stage::Done : Stage::Stereo;
-    scene_ = 0;
+    if (!pixels_failed_) scene_ = 0; // a failed scene stays on screen (draw())
 }
 
 void CheckScene::update_stereo_pixels() {
@@ -139,7 +139,8 @@ void CheckScene::draw() {
         const bool stereo = stage_ == Stage::StereoPixels;
         const int n = stereo ? ProbeScenes::expect_stereo(scene_, e) : probes_.expect(scene_, e);
         for (int i = 0; i < n; ++i) at[i] = e[i].at;
-        nnh::gfx3d::request_probes(nnh::Screen::Top, stereo && scene_ == 1 ? nnh::Eye::Right : nnh::Eye::Left, at, n);
+        nnh::gfx3d::request_probes(stereo ? nnh::Screen::Top : ProbeScenes::screen(scene_),
+                                   stereo && scene_ == 1 ? nnh::Eye::Right : nnh::Eye::Left, at, n);
     }
     const models::SelfCheck& script = stage_ == Stage::Math || stage_ == Stage::Pixels ? math_ : stereo_;
     char text[192]; // fixed text, two numbers and status_ (96): never truncated (GCC 14 -Wformat-truncation)

@@ -134,8 +134,11 @@ are culled per material; triangles crossing the near plane are clipped.
 `stats()`: draws, culled, dropped, peak, triangles per eye, eyes, meshes and their bytes; the debug overlay shows a 3D
 line. `set_debug_draw(true)` (Debug/Development) draws each draw's box and the world axes as 2D lines on layer 15.
 `request_probes(screen, eye, points, n)` / `probe_results(out, n)` (Debug/Development): read back up to 32 pixels of the
-screen (`Eye::Right`: the right eye's picture of a stereo frame), read three frame ends after the request, so keep drawing the same picture until `probe_results` answers — the
-example's check compares them with the formula; it passes on the PC and on the Old 3DS (plan 026, "Console run 3").
+screen (`Eye::Right`: the right eye's picture of a stereo frame, top screen only; the bottom screen checks the 2D drawn
+after the top's 3D pass), read three frame ends after the request, so keep drawing the same picture until
+`probe_results` answers — the example's check compares them with the formula; it passes on the PC and on the Old 3DS
+(plan 026, "Console run 3"). Its last two scenes (`2d-after-opaque`, top and bottom) check that 2D text drawn after a
+pass ending on an opaque material is still blended.
 
 ## Determinism and tolerance
 

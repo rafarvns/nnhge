@@ -88,11 +88,17 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
   ([version.md](docs/api/version.md#deprecating-an-api)).
 - The 1.x promise: what stays stable, what is experimental, what may change ([stability.md](docs/api/stability.md)).
 
+### Fixed
+
+- 3DS: after a 3D pass whose last draw was an opaque or cut-out material, the 2D drawn later on both screens (text,
+  sprites with transparent pixels) lost its transparency until the next 3D pass: text showed as solid blocks. The 3D
+  pass now restores citro2d's blending ([devkitpro-3ds.md](docs/tech/devkitpro-3ds.md)).
+
 ### Experimental
 
 - 3D: meshes from code or glTF, materials, lights and a 3D camera on the top screen, mono and stereo
   ([mesh.md](docs/api/mesh.md), [gfx3d.md](docs/api/gfx3d.md); spec [026](specs/026-3d-foundation/spec.md)). The 3D
-  maths (`<nnh/math3d.hpp>`) is stable.
+  maths (`<nnh/math3d.hpp>`) is stable. Probe pixels (`gfx3d::request_probes`) can read the bottom screen too.
 - Live values: tunables and watches on the debug overlay and through `nnh run` ([live.md](docs/api/live.md); spec
   [030](specs/030-live-values/spec.md)).
 - Hot reload of assets under `nnh run`, and the queries that tell a game what was reloaded

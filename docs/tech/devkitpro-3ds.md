@@ -132,7 +132,13 @@ Spec 004, [rendering.md](../architecture/rendering.md). Files: `texture_3ds.cpp`
   texture filter, wrap and binding, combiners, culling, alpha test or blending, then `C3D_DrawElements(GPU_TRIANGLES,
   n, C3D_UNSIGNED_SHORT, …)` from linear memory: 58–66 command words for a run of draws of one mesh (plan 026,
   "Optimisation round"). At the end: touched textures' parameters restored, lighting unbound, alpha test and culling
-  off, every combiner reset, `C2D_Prepare()` and the 2D depth state.
+  off, every combiner reset, `C2D_Prepare()`, the blending and the 2D depth state (`ctr::restore_2d_state`).
+- **citro2d never sets the blending**: neither `C2D_Init` nor `C2D_Prepare` calls `C3D_AlphaBlend`; it relies on
+  `C3D_Init`'s default (`GPU_BLEND_ADD`, `GPU_SRC_ALPHA`, `GPU_ONE_MINUS_SRC_ALPHA` for colour and alpha). The pass
+  sets `GPU_ONE`/`GPU_ZERO` for opaque and cut-out materials, so `restore_2d_state` sets the default again: without it,
+  a pass whose last draw was opaque left every later 2D draw of both screens unblended until the next pass (text glyph
+  cells drawn as solid blocks; found on the Old 3DS, guarded by the models check's `2d-after-opaque` probe scenes).
+  Any new GPU state a 3D (or other raw citro3d) pass changes must be put back the same way.
 - **Frame timing**: `C3D_FrameBegin(C3D_FRAME_SYNCDRAW)` (at the start of `nnh::frame()`) waits for the previous
   frame's GPU work and the GPU starts on a frame's commands only in `C3D_FrameEnd`, so a frame's CPU and GPU times add
   up; citro3d's `C3D_UpdateUniforms` scans all 96 float registers of the vertex and the geometry shader at every draw.

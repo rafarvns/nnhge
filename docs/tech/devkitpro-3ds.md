@@ -146,7 +146,8 @@ Spec 004, [rendering.md](../architecture/rendering.md). Files: `texture_3ds.cpp`
   colour (four loaders) drawn between two layouts without colour left the second one reading garbage as its colour
   (dark, blotchy meshes; FB-053, found on the Old 3DS). The pass therefore sends the fixed values again at every layout
   change, at the slots `ctr::fixed_attribute_slots()` derives from `layout()`'s order (`pass_cache3d.hpp`, tested on
-  the PC); guarded by the models check's `layouts` probe scene.
+  the PC). `layout()` compares the slots `AttrInfo_AddFixed` returns with that function and fails `video3d_init` if
+  they differ; the models check's `layouts` probe scene draws all four layouts (1 3 1 2 3 0) in one pass.
 - **Frame timing**: `C3D_FrameBegin(C3D_FRAME_SYNCDRAW)` (at the start of `nnh::frame()`) waits for the previous
   frame's GPU work and the GPU starts on a frame's commands only in `C3D_FrameEnd`, so a frame's CPU and GPU times add
   up; citro3d's `C3D_UpdateUniforms` scans all 96 float registers of the vertex and the geometry shader at every draw.

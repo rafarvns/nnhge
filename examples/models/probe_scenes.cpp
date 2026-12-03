@@ -73,13 +73,23 @@ void ProbeScenes::draw_2d_after_opaque() const {
 }
 
 // FB-053: the first draw fixes the colour (layout 1), the second reads it from its vertices (3), the third is layout 1
-// again and must get white once more; the fourth reads colours but not uv (2). Opaque draws keep their call order.
+// again and must get white once more; the fourth reads colours but not uv (2); then a half-height layout-3 quad and,
+// right after it, the green quad drawn with vertex_colors = false (layout 0: both values fixed) in cyan. Opaque draws
+// keep their call order. The fixed uv (layouts 0 and 2) has no probe of its own: those draws are untextured, so a wrong
+// uv would not show.
 void ProbeScenes::draw_layouts() const {
     const nnh::Material3D yellow = unlit({255, 255, 0, 255}), white = unlit({255, 255, 255, 255});
+    nnh::Material3D cyan = unlit({0, 255, 255, 255});
+    cyan.vertex_colors = false;
+    const nnh::Vec3 half{1, 0.5f, 1};
     nnh::gfx3d::draw(Screen::Top, quad_, upright({-1.5f, 0.6f, 0}), {.material = &yellow});  // layout 1
     nnh::gfx3d::draw(Screen::Top, colour_uv_, {.position = {-1.5f, -0.6f, 0}}, {.material = &white}); // 3
     nnh::gfx3d::draw(Screen::Top, quad_tex_, upright({}));                                     // 1 again
     nnh::gfx3d::draw(Screen::Top, colour_only_, {.position = {1.5f, 0, 0}}, {.material = &white}); // 2
+    const nnh::Transform3D top_right{.position = {1.5f, 0.9f, 0}, .scale = half};
+    const nnh::Transform3D bottom_right{.position = {1.5f, -0.9f, 0}, .scale = half};
+    nnh::gfx3d::draw(Screen::Top, colour_uv_, top_right, {.material = &white});   // 3 again
+    nnh::gfx3d::draw(Screen::Top, colour_only_, bottom_right, {.material = &cyan}); // 0
 }
 
 void ProbeScenes::draw(int i) const {
@@ -161,7 +171,8 @@ int ProbeScenes::expect(int i, ProbeExpect* out) const {
         out[2] = {{130, 50}, {230, 230, 230, 255}}; // layout 1 after 3: "textured"'s checker
         out[3] = {{155, 50}, {70, 90, 70, 255}};
         out[4] = {{350, 120}, {0, 255, 0, 255}};    // layout 2: its green vertices
-        return 5;
+        out[5] = {{350, 210}, {0, 255, 255, 255}};  // layout 0 after 3: the fixed white × cyan
+        return 6;
     default: { // "H": columns 1 and 5 lit in rows 1..6; column 0 empty in every row
         const nnh::Vec2 at = kTextAt[i == kBottomScene ? 1 : 0];
         const auto px = [&](int column, int row) {

@@ -16,7 +16,7 @@ wait 30
 screenshot showcase
 
 # The check (SELECT): 50 000 operations, a checksum every 10 000, the verdict, then the nine probe scenes
-# ("layouts": the four attribute layouts in one pass, FB-053; the last two: 2D text drawn after a 3D pass that ends on
+# ("layouts": all four attribute layouts in one pass, 1 3 1 2 3 0, FB-053; the last two: 2D text drawn after a 3D pass that ends on
 # an opaque material, on each screen: its empty glyph columns must show the background, not the text colour).
 tap SELECT
 expect "models: check started" 20

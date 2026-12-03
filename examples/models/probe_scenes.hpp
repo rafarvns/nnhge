@@ -23,15 +23,17 @@ public:
     /// the text colour if the 3D pass leaves citro2d's blending off (the bug fixed in video3d_3ds.cpp restore_2d_state).
     ///
     /// layouts (FB-053): the attribute layouts one after another in one pass — a quad with uv (layout 1), a quad with
-    /// uv and vertex colours (3), the checker quad again (1), a quad with vertex colours and no uv (2). Each must show
-    /// its own colour: on the 3DS a layout-3 draw overwrites the fixed white colour of the next layout-1 draw unless
-    /// the pass sends the fixed attributes again when the layout changes (pass3d_3ds.cpp).
+    /// uv and vertex colours (3), the checker quad again (1), a quad with vertex colours and no uv (2), the layout-3
+    /// quad again and that last quad drawn with vertex_colors = false (0). Each must show its own colour: on the 3DS a
+    /// layout-3 draw overwrites the fixed white colour of the next layout-1 or layout-0 draw unless the pass sends the
+    /// fixed attributes again when the layout changes (pass3d_3ds.cpp).
     static constexpr int kScenes = 9;
     static constexpr int kLayoutsScene = 6;
     static constexpr int kBottomScene = kScenes - 1; ///< the one scene drawn on the bottom screen
     static constexpr int kMaxProbes = 6;
 
-    /// Makes the scenes' own meshes (a textured quad, a fine sphere, plain quads, vertex-coloured quads). @return false on failure.
+    /// Makes the scenes' own meshes (a textured quad, a fine sphere, plain quads, vertex-coloured quads).
+    /// @return false on failure.
     bool load(const World& world);
     /// Draws scene `i` (3D on the top screen, plus its 2D) for this frame.
     void draw(int i) const;

@@ -17,15 +17,21 @@ struct ProbeExpect {
 
 class ProbeScenes {
 public:
-    /// flat, textured, lit, cutout, blend, 2d; then 2d-after-opaque on the top and on the bottom screen: a blue fill,
+    /// flat, textured, lit, cutout, blend, 2d, layouts; then 2d-after-opaque on the top and on the bottom screen: a blue fill,
     /// one opaque cube as the only (so the last) 3D draw, and a scale-4 built-in-font "H" over it on each screen. A glyph
     /// cell's column 0 is always empty (builtin_font.hpp), so it must show the blue: on the 3DS it shows the text colour
     /// if the 3D pass leaves citro2d's blending off (the bug fixed in video3d_3ds.cpp restore_2d_state).
-    static constexpr int kScenes = 8;
+    ///
+    /// layouts (FB-053): the attribute layouts one after another in one pass — a quad with uv (layout 1), a quad with
+    /// uv and vertex colours (3), the checker quad again (1), a quad with vertex colours and no uv (2). Each must show
+    /// its own colour: on the 3DS a layout-3 draw overwrites the fixed white colour of the next layout-1 draw unless
+    /// the pass sends the fixed attributes again when the layout changes (pass3d_3ds.cpp).
+    static constexpr int kScenes = 9;
+    static constexpr int kLayoutsScene = 6;
     static constexpr int kBottomScene = kScenes - 1; ///< the one scene drawn on the bottom screen
-    static constexpr int kMaxProbes = 4;
+    static constexpr int kMaxProbes = 6;
 
-    /// Makes the scenes' own meshes (a textured quad, a fine sphere, plain quads). @return false on failure.
+    /// Makes the scenes' own meshes (a textured quad, a fine sphere, plain quads, vertex-coloured quads). @return false on failure.
     bool load(const World& world);
     /// Draws scene `i` (3D on the top screen, plus its 2D) for this frame.
     void draw(int i) const;
@@ -43,7 +49,9 @@ public:
 
 private:
     void draw_2d_after_opaque() const;
+    void draw_layouts() const;
 
     nnh::Mesh quad_tex_, quad_, sphere_, cube_;
+    nnh::Mesh colour_uv_, colour_only_; ///< 1 × 1 quads facing +z: uv + magenta vertex colours; green ones, no uv
     const World* world_ = nullptr;
 };

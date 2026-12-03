@@ -93,6 +93,11 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
 - 3DS: after a 3D pass whose last draw was an opaque or cut-out material, the 2D drawn later on both screens (text,
   sprites with transparent pixels) lost its transparency for as long as 3D passes kept ending that way: text showed as
   solid blocks. The 3D pass now restores citro2d's blending ([devkitpro-3ds.md](docs/tech/devkitpro-3ds.md)).
+- 3DS: a mesh without vertex colours (a glTF model without `COLOR_0`, `make_sphere`, `create_mesh` without `.colors`),
+  or one drawn with `vertex_colors = false`, drawn after a mesh with both texture coordinates and vertex colours in the same 3D pass was dark and blotchy instead
+  of drawn as white × its material. The 3D pass now sends the fixed white (and the fixed texture coordinates, which
+  went to the wrong attribute for meshes with colours and no texture coordinates) whenever the vertex format changes
+  ([devkitpro-3ds.md](docs/tech/devkitpro-3ds.md)).
 
 ### Experimental
 

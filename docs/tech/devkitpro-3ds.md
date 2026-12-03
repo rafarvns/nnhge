@@ -128,7 +128,8 @@ Spec 004, [rendering.md](../architecture/rendering.md). Files: `texture_3ds.cpp`
   and normal matrices, then — each only when it changes in the pass (`pass_cache3d.hpp`; citro3d itself resends what it
   is given: a vertex buffer costs 40 command words on every `C3D_GetBufInfo`, a `C3D_TexBind` clears the GPU's texture
   cache) — the uv decode and colour scale (base × tint / 255), the attribute layout and vertex buffer of the mesh's
-  vertex format (12/16/20 bytes; missing texture coordinates and colours are fixed attributes, set once per pass),
+  vertex format (12/16/20 bytes; missing texture coordinates and colours are fixed attributes, sent with every layout
+  change: see below),
   texture filter, wrap and binding, combiners, culling, alpha test or blending, then `C3D_DrawElements(GPU_TRIANGLES,
   n, C3D_UNSIGNED_SHORT, …)` from linear memory: 58–66 command words for a run of draws of one mesh (plan 026,
   "Optimisation round"). At the end: touched textures' parameters restored, lighting unbound, alpha test and culling
@@ -139,6 +140,14 @@ Spec 004, [rendering.md](../architecture/rendering.md). Files: `texture_3ds.cpp`
   a pass whose last draw was opaque left every later 2D draw of both screens unblended until the next pass (text glyph
   cells drawn as solid blocks; found on the Old 3DS, guarded by the models check's `2d-after-opaque` probe scenes).
   Any new GPU state a 3D (or other raw citro3d) pass changes must be put back the same way.
+- **Fixed attributes live in attribute slots, and loaders overwrite them**: `C3D_FixedAttribSet(id, …)` takes the
+  attribute's place in the `C3D_AttrInfo` (loaders first, in the order added, then the fixed ones), not the shader's
+  input register. When a later layout makes that slot a loader, the PICA200 loses the fixed value: a layout with uv and
+  colour (four loaders) drawn between two layouts without colour left the second one reading garbage as its colour
+  (dark, blotchy meshes; FB-053, found on the Old 3DS). The pass therefore sends the fixed values again at every layout
+  change, at the slots `ctr::fixed_attribute_slots()` derives from `layout()`'s order (`pass_cache3d.hpp`, tested on
+  the PC). `layout()` compares the slots `AttrInfo_AddFixed` returns with that function and fails `video3d_init` if
+  they differ; the models check's `layouts` probe scene draws all four layouts (1 3 1 2 3 0) in one pass.
 - **Frame timing**: `C3D_FrameBegin(C3D_FRAME_SYNCDRAW)` (at the start of `nnh::frame()`) waits for the previous
   frame's GPU work and the GPU starts on a frame's commands only in `C3D_FrameEnd`, so a frame's CPU and GPU times add
   up; citro3d's `C3D_UpdateUniforms` scans all 96 float registers of the vertex and the geometry shader at every draw.

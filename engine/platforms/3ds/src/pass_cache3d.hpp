@@ -2,15 +2,35 @@
 // The 3DS 3D pass's record of the per-draw GPU state it last sent (pass3d_3ds.cpp; spec 026, optimisation round of
 // 026a). Each piece is sent the first time in a pass and again only when it changes, so a run of draws of one mesh and
 // one material sends only its matrices and the draw: the vertex buffer (citro3d rewrites 40 command words for it on
-// every C3D_GetBufInfo), the fixed attributes (6 words each, four f32→f24 conversions), the uv decode and colour scale
-// uniforms (8 words together, so the matrices' upload stays one run) and the texture (C3D_TexBind makes citro3d set the
-// unit again and clear the GPU's texture cache). Reset at the start of every pass: citro2d changes the same state
-// between passes. Pure (no citro3d), tested on the PC (tests/platform_3ds/test_pass_cache3d.cpp).
+// every C3D_GetBufInfo), the uv decode and colour scale uniforms (8 words together, so the matrices' upload stays one
+// run) and the texture (C3D_TexBind makes citro3d set the unit again and clear the GPU's texture cache). Reset at the
+// start of every pass: citro2d changes the same state between passes. The fixed attributes are not cached: they are
+// sent with every layout change (fixed_attribute_slots, FB-053). Pure (no citro3d), tested on the PC
+// (tests/platform_3ds/test_pass_cache3d.cpp).
 
 #include <cstdint>
 #include <cstring>
 
 namespace nnh::platform::ctr {
+
+/// The attribute slots holding the fixed uv and the fixed colour in a mesh layout (flags: uv = 1, colour = 2), −1 when
+/// the layout loads that attribute from the vertex buffer. C3D_FixedAttribSet takes a slot — the attribute's place in
+/// the layout (video3d_3ds.cpp layout(): loaders position, normal, [uv], [colour], then the fixed uv, the fixed colour)
+/// — not the shader's input register. A slot that is a loader in one layout loses its fixed value on the PICA200, so
+/// the pass sends both values again whenever the layout changes (FB-053: a uv + colour mesh drawn between two meshes
+/// without colours left the second one reading garbage).
+struct FixedSlots {
+    int uv = -1;
+    int colour = -1;
+};
+
+constexpr FixedSlots fixed_attribute_slots(std::uint8_t flags) {
+    FixedSlots s;
+    int next = 2 + ((flags & 1) != 0 ? 1 : 0) + ((flags & 2) != 0 ? 1 : 0); // after the loaders
+    if ((flags & 1) == 0) s.uv = next++;
+    if ((flags & 2) == 0) s.colour = next;
+    return s;
+}
 
 class PassCache3D {
 public:
@@ -21,15 +41,6 @@ public:
     bool vertex_buffer(std::uintptr_t mesh, std::uint8_t layout) {
         if (has_buffer_ && mesh == mesh_ && layout == layout_) return false;
         has_buffer_ = true, mesh_ = mesh, layout_ = layout;
-        return true;
-    }
-
-    /// The fixed value of attribute `id` (0..7; the pass fixes 2 = uv and 3 = colour to constants): true the first
-    /// time in the pass. Fixed values stay on the GPU while other layouts read the attribute from the buffer.
-    bool fixed_attribute(int id) {
-        const std::uint8_t bit = static_cast<std::uint8_t>(1u << (id & 7));
-        if ((fixed_ & bit) != 0) return false;
-        fixed_ = static_cast<std::uint8_t>(fixed_ | bit);
         return true;
     }
 
@@ -55,7 +66,6 @@ private:
     std::uint32_t params_ = 0;
     float constants_[8] = {};
     std::uint8_t layout_ = 0;
-    std::uint8_t fixed_ = 0; ///< bit per attribute already fixed in this pass
     bool has_buffer_ = false;
     bool has_constants_ = false;
     bool has_texture_ = false;

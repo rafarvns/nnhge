@@ -5,6 +5,8 @@
 #include "pass_cache3d.hpp"
 #include "test.hpp"
 
+using nnh::platform::ctr::fixed_attribute_slots;
+using nnh::platform::ctr::FixedSlots;
 using nnh::platform::ctr::PassCache3D;
 
 namespace {
@@ -41,13 +43,22 @@ NNH_TEST(pass_cache_binds_a_mesh_at_address_zero_with_layout_zero_the_first_time
     CHECK(!c.vertex_buffer(0, 0));
 }
 
-NNH_TEST(pass_cache_sets_each_fixed_attribute_once_per_pass) {
-    PassCache3D c;
-    CHECK(c.fixed_attribute(3));
-    CHECK(!c.fixed_attribute(3));
-    CHECK(c.fixed_attribute(2)); // independent of attribute 3
-    CHECK(!c.fixed_attribute(2));
-    CHECK(!c.fixed_attribute(3));
+// FB-053: a fixed value lives in an attribute slot (its place in the layout, video3d_3ds.cpp layout()), not in the
+// shader's input register: loaders 0 position, 1 normal, then uv and colour when the mesh has them, then the fixed uv
+// and the fixed colour in the slots after the loaders.
+NNH_TEST(pass_fixed_slots_follow_the_loaders_of_each_layout) {
+    const FixedSlots none = fixed_attribute_slots(0); // position, normal | uv, colour fixed
+    CHECK(none.uv == 2);
+    CHECK(none.colour == 3);
+    const FixedSlots uv = fixed_attribute_slots(1); // position, normal, uv | colour fixed
+    CHECK(uv.uv == -1);
+    CHECK(uv.colour == 3);
+    const FixedSlots colour = fixed_attribute_slots(2); // position, normal, colour | uv fixed in slot 3, not 2
+    CHECK(colour.uv == 3);
+    CHECK(colour.colour == -1);
+    const FixedSlots both = fixed_attribute_slots(3); // four loaders, nothing fixed
+    CHECK(both.uv == -1);
+    CHECK(both.colour == -1);
 }
 
 NNH_TEST(pass_cache_uploads_the_first_constants_then_skips_identical_ones) {
@@ -104,12 +115,10 @@ NNH_TEST(pass_cache_reset_forgets_every_piece_of_state) {
     PassCache3D c;
     const float v[8] = {1, 1, 0, 0, 1, 1, 1, 1};
     (void)c.vertex_buffer(kCube, 1);
-    (void)c.fixed_attribute(3);
     (void)c.constants(v);
     (void)c.texture(kChecker, 0);
     c.reset();
     CHECK(c.vertex_buffer(kCube, 1));
-    CHECK(c.fixed_attribute(3));
     CHECK(c.constants(v));
     CHECK(c.texture(kChecker, 0));
 }

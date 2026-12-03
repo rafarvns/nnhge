@@ -11,6 +11,7 @@
 
 #include "context_3ds.hpp"
 #include "nnh_mesh3d_shader_shbin.h"
+#include "pass_cache3d.hpp"
 #include "video3d_3ds.hpp"
 
 namespace nnh::platform {
@@ -18,14 +19,19 @@ namespace {
 
 ctr::Shader3D* g_shader = nullptr;
 
-void layout(C3D_AttrInfo& info, std::uint8_t flags) {
+// The slots added here (loaders, then the fixed uv, then the fixed colour) must be the ones pass_cache3d.hpp's
+// fixed_attribute_slots() gives the pass for C3D_FixedAttribSet: AttrInfo_AddFixed returns the slot, and a mismatch
+// fails video3d_init (FB-053). @return false on a mismatch.
+bool layout(C3D_AttrInfo& info, std::uint8_t flags) {
     AttrInfo_Init(&info);
     AttrInfo_AddLoader(&info, 0, GPU_SHORT, 4); // position (x, y, z, 0)
     AttrInfo_AddLoader(&info, 1, GPU_BYTE, 4);  // normal
     if ((flags & 1) != 0) AttrInfo_AddLoader(&info, 2, GPU_SHORT, 2); // uv
     if ((flags & 2) != 0) AttrInfo_AddLoader(&info, 3, GPU_UNSIGNED_BYTE, 4); // colour
-    if ((flags & 1) == 0) AttrInfo_AddFixed(&info, 2);
-    if ((flags & 2) == 0) AttrInfo_AddFixed(&info, 3);
+    const ctr::FixedSlots want = ctr::fixed_attribute_slots(flags);
+    const int uv = (flags & 1) == 0 ? AttrInfo_AddFixed(&info, 2) : -1;
+    const int colour = (flags & 2) == 0 ? AttrInfo_AddFixed(&info, 3) : -1;
+    return uv == want.uv && colour == want.colour;
 }
 
 u32 transfer_flags() {
@@ -68,7 +74,12 @@ bool video3d_init(const Video3DConfig&) {
     s.normal = shaderInstanceGetUniformLocation(s.program.vertexShader, "normalMtx");
     s.uv_decode = shaderInstanceGetUniformLocation(s.program.vertexShader, "uvDecode");
     s.color_scale = shaderInstanceGetUniformLocation(s.program.vertexShader, "colorScale");
-    for (std::uint8_t f = 0; f < 4; ++f) layout(s.attrs[f], f);
+    for (std::uint8_t f = 0; f < 4; ++f) {
+        if (!layout(s.attrs[f], f)) {
+            ctr::set_error("3D attribute layout: fixed slots differ from fixed_attribute_slots()");
+            return false;
+        }
+    }
     // The top screen's target with a 24-bit depth buffer (citro2d's has 16 bits), on the same output.
     ctr::Context& ctx = ctr::context();
     C3D_RenderTarget* target = C3D_RenderTargetCreate(240, 400, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);

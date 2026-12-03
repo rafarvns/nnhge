@@ -1,9 +1,9 @@
 // Nintendo 3DS: the 3D pass (contract nnh/platform/video3d.hpp; plan P22): between citro2d's draws of the top screen,
 // citro2d's batch is flushed, the mesh shader bound, depth test GREATER with writes (the frame-start clear left 0),
-// the lights set; each draw sets its matrices, the rest of its state (vertex buffer, fixed attributes, uv decode and
-// colour scale, texture, combiners, lighting, culling, alpha test or blending) only when it changes (pass_cache3d.hpp;
-// the optimisation round of 026a: citro3d resends what it is given), and draws its index range; end_3d restores every
-// texture parameter it touched and the 2D state.
+// the lights set; each draw sets its matrices, the rest of its state (attribute layout with its fixed values, vertex
+// buffer, uv decode and colour scale, texture, combiners, lighting, culling, alpha test or blending) only when it
+// changes (pass_cache3d.hpp; the optimisation round of 026a: citro3d resends what it is given), and draws its index
+// range; end_3d restores every texture parameter it touched and the 2D state.
 
 #include <3ds.h>
 #include <citro2d.h>
@@ -26,7 +26,7 @@ struct PassState {
     C3D_Tex* touched[kMaxTouched]; ///< textures whose filter/wrap we changed, and their parameters
     u32 saved[kMaxTouched];
     int touched_count = 0;
-    ctr::PassCache3D cache;    ///< vertex buffer, fixed attributes, constants and texture last sent
+    ctr::PassCache3D cache;    ///< vertex buffer, constants and texture last sent
 };
 PassState g;
 
@@ -122,9 +122,12 @@ void draw_3d(const Draw3D& d) {
     const Material3DGpu& m = d.material;
     // Without vertex colours the colour attribute is fixed at 255 (the loaders stop before it; the stride skips it).
     const std::uint8_t flags = static_cast<std::uint8_t>(mesh->flags & (m.vertex_colors ? 3 : 1));
-    if (flags != g.flags) {
+    if (flags != g.flags) { // a new layout: its fixed values again, at its own slots (pass_cache3d.hpp, FB-053)
         C3D_SetAttrInfo(&s.attrs[flags]);
         g.flags = flags;
+        const ctr::FixedSlots fixed = ctr::fixed_attribute_slots(flags);
+        if (fixed.uv >= 0) C3D_FixedAttribSet(fixed.uv, 0, 0, 0, 0);
+        if (fixed.colour >= 0) C3D_FixedAttribSet(fixed.colour, 255, 255, 255, 255);
     }
     if (g.cache.vertex_buffer(d.mesh, flags)) {
         C3D_BufInfo* buf = C3D_GetBufInfo();
@@ -132,8 +135,6 @@ void draw_3d(const Draw3D& d) {
         const int loaders = 2 + ((flags & 1) != 0 ? 1 : 0) + ((flags & 2) != 0 ? 1 : 0);
         BufInfo_Add(buf, mesh->vertices, mesh->stride, loaders, loaders == 2 ? 0x10 : (loaders == 3 ? 0x210 : 0x3210));
     }
-    if ((flags & 1) == 0 && g.cache.fixed_attribute(2)) C3D_FixedAttribSet(2, 0, 0, 0, 0);
-    if ((flags & 2) == 0 && g.cache.fixed_attribute(3)) C3D_FixedAttribSet(3, 255, 255, 255, 255);
     upload_rows(s.model_view, d.model_view, 3, 4);
     upload_rows(s.normal, d.normal, 3, 3);
     // uvDecode and colorScale follow normalMtx: sent together (or not at all) the matrices stay one uniform run.

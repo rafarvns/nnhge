@@ -18,6 +18,8 @@ namespace {
 
 ctr::Shader3D* g_shader = nullptr;
 
+// The slots added here (loaders, then the fixed uv, then the fixed colour) are the ones pass_cache3d.hpp's
+// fixed_attribute_slots() gives the pass for C3D_FixedAttribSet: change both together.
 void layout(C3D_AttrInfo& info, std::uint8_t flags) {
     AttrInfo_Init(&info);
     AttrInfo_AddLoader(&info, 0, GPU_SHORT, 4); // position (x, y, z, 0)

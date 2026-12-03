@@ -17,10 +17,10 @@ struct ProbeExpect {
 
 class ProbeScenes {
 public:
-    /// flat, textured, lit, cutout, blend, 2d, layouts; then 2d-after-opaque on the top and on the bottom screen: a blue fill,
-    /// one opaque cube as the only (so the last) 3D draw, and a scale-4 built-in-font "H" over it on each screen. A glyph
-    /// cell's column 0 is always empty (builtin_font.hpp), so it must show the blue: on the 3DS it shows the text colour
-    /// if the 3D pass leaves citro2d's blending off (the bug fixed in video3d_3ds.cpp restore_2d_state).
+    /// flat, textured, lit, cutout, blend, 2d, layouts; then 2d-after-opaque on the top and on the bottom screen:
+    /// a blue fill, one opaque cube as the only (so the last) 3D draw, and a scale-4 built-in-font "H" over it on each
+    /// screen. A glyph cell's column 0 is always empty (builtin_font.hpp), so it must show the blue: on the 3DS it shows
+    /// the text colour if the 3D pass leaves citro2d's blending off (the bug fixed in video3d_3ds.cpp restore_2d_state).
     ///
     /// layouts (FB-053): the attribute layouts one after another in one pass — a quad with uv (layout 1), a quad with
     /// uv and vertex colours (3), the checker quad again (1), a quad with vertex colours and no uv (2). Each must show

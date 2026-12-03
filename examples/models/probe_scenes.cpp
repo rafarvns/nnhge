@@ -158,7 +158,7 @@ int ProbeScenes::expect(int i, ProbeExpect* out) const {
     case kLayoutsScene:
         out[0] = {{50, 60}, {255, 255, 0, 255}};    // layout 1: the fixed white × yellow
         out[1] = {{50, 180}, {255, 0, 255, 255}};   // layout 3: its magenta vertices
-        out[2] = {{130, 50}, {230, 230, 230, 255}}; // layout 1 after 3: the checker as in "textured" (white fixed again)
+        out[2] = {{130, 50}, {230, 230, 230, 255}}; // layout 1 after 3: "textured"'s checker
         out[3] = {{155, 50}, {70, 90, 70, 255}};
         out[4] = {{350, 120}, {0, 255, 0, 255}};    // layout 2: its green vertices
         return 5;

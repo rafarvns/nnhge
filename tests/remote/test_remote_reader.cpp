@@ -183,12 +183,12 @@ NNH_TEST(remote_reader_bye_detaches) {
 // game told to quit after a failed script quits.
 NNH_TEST(remote_reader_bye_before_the_last_frame_waits_behind_it) {
     RemoteReader reader = attached_reader();
-    Message early = bye(3);
-    early.frame = 110;
     const Fed f = feed(reader, Wire{}.add(press(2, 150)).add(bye(3)), 120);
     CHECK(f.items[1].reason == Reject::None && f.items[1].message.frame == 150);
     CHECK(!reader.attached());
     RemoteReader other = attached_reader();
+    Message early = bye(3); // stamped before the press, read before its frame
+    early.frame = 110;
     const Fed g = feed(other, Wire{}.add(press(2, 150)).add(early), 100);
     CHECK(g.items[1].reason == Reject::None && g.items[1].message.frame == 150);
 }

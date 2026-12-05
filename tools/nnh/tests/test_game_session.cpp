@@ -135,6 +135,23 @@ NNH_TEST(session_closes_the_game_after_a_rejected_message) {
     CHECK(ms < 8000);
 }
 
+// FB-017 review B1: a FAIL while a long hold's release is already queued. A game built before the fix (the fake)
+// quits only on the Bye's frame, seconds later: the session waits for it past linger_ms instead of dropping it.
+NNH_TEST(session_waits_for_a_bye_with_quit_stamped_ahead) {
+    FakeGame game;
+    game.frames = 6000;
+    game.late_line_frame = 5; // fail-on matches on frame 5; the release is already sent for frame ~131
+    rr::ScriptRunner runner(script_of("fail-on \"late line\"\nwait 10\nhold A 120\nwait 5\n"),
+                            rr::RunnerOptions{.interactive = false, .quit_at_end = true});
+    SessionConfig config;
+    config.runner = &runner;
+    config.shots_dir = shots_dir("session_bye_ahead");
+    config.linger_ms = 100; // far shorter than the hold
+    const Run r = run_session(game, config);
+    CHECK(r.code == 1 && has(r.out, "nnh: FAIL at t.nnhs:1"));
+    CHECK(has(r.out, "game   bye\n")); // the game reached its Bye and quit
+}
+
 NNH_TEST(session_gives_up_when_the_game_does_not_answer) {
     FakeGame game;
     game.answer_hello = false;

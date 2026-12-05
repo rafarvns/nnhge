@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "reload/reload_wire.hpp"
 #include "remote/game_stream.hpp"
 #include "remote/probe_wire.hpp"
 #include "remote/script_runner.hpp"
@@ -132,9 +133,11 @@ private:
                 record(wire::encode_tick_record(frame, out), out);
                 next_tick = frame + 4;
             } else if (attached) {
-                // As remote_reader.cpp: a resolved frame before the last accepted one is refused (Order).
+                // As remote_reader.cpp: a resolved frame before the last accepted one is refused (Order), except
+                // the reload transfer messages, handled at receipt. Like a game built before FB-017, a Bye with quit
+                // waits for its frame, and what follows a Bye is still queued until it is applied.
                 const std::uint32_t at = wire::resolve_frame(m.frame, frame);
-                if (at < last_accepted) {
+                if (at < last_accepted && !wire::is_reload_transfer(m.type)) {
                     ++rejected;
                     record(wire::encode_rejected_record(m.seq, wire::Reject::Order, out), out);
                     continue;
@@ -183,6 +186,7 @@ private:
                 }
             }
             if (m.type == wire::MessageType::Bye) {
+                log("PC detached: remote control off"); // as remote_session.cpp, on the Bye's frame
                 ++byes;
                 quit = quit || m.quit;
                 attached = false;

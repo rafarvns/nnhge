@@ -155,6 +155,25 @@ The read is bounded by the queue's room but is at least one message, so a full q
 connection is still noticed. The record payload encoders live in the pure `remote_wire.*` (tested in
 `test_remote_records.cpp`), so the tool decodes the same layouts.
 
+Changed 2026-12-05 (FB-017): a script that failed on a `Rejected` (order) or `Late` while later input was already
+queued sent a `Bye` for "now", which the console refused too (order), so the game never quit. Now:
+
+- **Console.** A valid `Bye` after `Hello` is never refused: not for its order, and not while the remote is off
+  (8 bad messages in a row). It is never answered `Late`. A `Bye` with `quit` = 1 is handled at receipt: the game
+  detaches, drops what is still queued and `nnh::frame()` returns false on that frame. A `Bye` without quit
+  (`--keep-open`, an interactive `end`) is scheduled; a frame before the last accepted one becomes that frame, so it
+  waits behind what is queued.
+- **Runner.** The `Bye` carries the last frame sent while that frame is still ahead of the last one heard, so a game
+  built before this change takes it in order too. Such a game quits only on that frame, so after the verdict the
+  session waits for it up to (frames ahead ÷ 60 Hz + 1 s), at most 60 s, instead of `linger_ms` (1 s on the console,
+  10 s with `--pc`).
+- **Interactive mode.** After an `end` whose `Bye` is stamped ahead (typed during a `hold`), the next `Hello` waits
+  until a line or tick of the `Bye`'s frame was heard (the console logs "PC detached" on it). A `Hello` sent earlier
+  would attach at once, and that `Bye`, applied later, would detach the new session and drop its input.
+- **Known gap (older games).** The catalogue and unfollow messages (spec 030) go for "now" and don't count as frames
+  sent. When one is the last message a game built before this change accepted, that game can still refuse the
+  stamped `Bye`.
+
 **Console → PC**: records `0x1E 'N' 'R' type u32-length payload`, only between `Hello` and `Bye`.
 
 | Type | Payload |

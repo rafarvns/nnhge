@@ -139,9 +139,8 @@ NNH_TEST(remote_frames_a_disconnect_publishes_button_released) {
 
 NNH_TEST(remote_frames_bye_with_quit_makes_frame_return_false) {
     start_attached();
-    send(bye(2, 3, true));
-    CHECK(nnh::frame());
-    CHECK(nnh::frame());
+    send(bye(2, 3, true)); // stamped for frame 3: a Bye with quit ends the frame it is read on (FB-017)
+    CHECK(!nnh::frame());
     CHECK(!nnh::frame());
     nnh::shutdown();
 }

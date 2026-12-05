@@ -111,7 +111,11 @@ public:
     int exit_code() const;
     /// True while a Hello was answered and no Bye was sent (the session may wait for the Hello answer).
     bool attached() const { return attached_; }
-    bool hello_sent() const { return hello_sent_; }
+    /// A Hello is out (not one held back behind an `end`'s Bye still ahead on the console, FB-017).
+    bool hello_sent() const { return hello_sent_ && !hello_held_; }
+    /// After the verdict: how many frames the game still plays before the Bye with quit is due (a game built before
+    /// FB-017 quits only then; 0: no such Bye ahead). The session waits that long before it stops.
+    std::uint32_t frames_until_quit() const;
     bool interactive() const { return options_.interactive; }
 
 private:
@@ -139,6 +143,7 @@ private:
     void keep_picture(const std::string& name, std::uint8_t screen, const RgbImage& image);
     bool pictures_match();
     void send_hello();
+    void release_held_hello(); ///< the Hello held behind a Bye goes out once that Bye's frame was heard
     // the Hello's answer or refusal (script_runner_hello.cpp, spec 033 FR-22)
     void hello_record(const Record& record);
     bool hello_refused(const Record& record);
@@ -205,12 +210,14 @@ private:
     Verdict verdict_ = Verdict::Running;
     bool finished_ = false;
     bool hello_sent_ = false;
+    bool hello_held_ = false; ///< interactive: a Hello waits until bye_frame_ was heard (FB-017 review S1)
     bool attached_ = false;
     bool closed_ = false;
     std::uint32_t capabilities_ = 0;
     std::uint32_t last_tick_ = 0;
     std::uint32_t last_frame_ = 0; ///< the latest frame heard (ticks and lines)
     std::uint32_t last_sent_frame_ = 0;
+    std::uint32_t bye_frame_ = 0; ///< the last Bye's stamp (0: "now")
     std::uint16_t seq_ = 0;
     std::deque<std::uint32_t> unapplied_; ///< frames of messages after the last tick, ascending
     std::unordered_map<std::uint16_t, Sent> sent_;

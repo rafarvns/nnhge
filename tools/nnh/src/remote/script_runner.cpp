@@ -184,6 +184,9 @@ void ScriptRunner::send_bye() {
     wire::Message bye;
     bye.type = wire::MessageType::Bye;
     bye.quit = options_.quit_at_end;
+    // In order behind what is still queued on the console (FB-017): a Bye for "now" (frame 0) before input already
+    // sent for a later frame is refused (Order) by games built before the fix, which then never quit.
+    if (last_sent_frame_ > last_frame_) bye.frame = last_sent_frame_;
     MessageBytes bytes;
     wire::encode_message(bye, bytes.data());
     messages_.push_back(bytes);

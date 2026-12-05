@@ -101,8 +101,10 @@ nnh: the console's own controls are ignored while the script runs: Circle Pad no
 
 That's a hint, not a failure; but if the same game misbehaves when *you* play it, that pad is the reason (some Old
 3DS pads rest just past the 0.10 dead zone). To leave in the middle, press HOME or stop `nnh` (Ctrl+C): the
-connection closes and the console has its controls back. When the script ends (PASS or FAIL), the game
-closes and the console is back in the Homebrew Launcher, ready for the next run (press **Y** again). Add
+connection closes and the console has its controls back. When the script ends (PASS or any FAIL, a refused or late
+message too), the game closes and the console is back in the Homebrew Launcher, ready for the next run (press **Y**
+again). After a FAIL the game first plays the script's input already sent to it (`nnh` sends a few lines ahead), then
+closes; the verdict and exit code don't change. Add
 `--keep-open` to leave the game running with its controls given back, e.g. to look at a failure on the screens.
 
 If the game doesn't answer (`nnh: the game didn't answer: a Release build, or one older than nnh`), it is a

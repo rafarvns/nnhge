@@ -226,7 +226,7 @@ int apply_due(std::uint32_t frame) {
     int applied = 0;
     while (g_schedule.pop_due(frame, message)) {
         ++applied;
-        if (is_late(message, frame)) {
+        if (is_late(message, frame) && message.type != MessageType::Bye) { // leaving has no timing (FB-017)
             std::uint8_t record[kMaxFixedRecord];
             send_record(record, encode_late_record(message.seq, message.frame, frame, record));
         }

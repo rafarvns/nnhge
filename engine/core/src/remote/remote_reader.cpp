@@ -43,7 +43,10 @@ FeedResult RemoteReader::feed(const std::uint8_t* data, std::size_t size, std::u
 
 ReadItem RemoteReader::judge(const std::uint8_t* bytes, std::uint32_t now) {
     ReadItem item;
-    item.reason = off_ ? Reject::TooMany : decode_message(bytes, item.message);
+    item.reason = decode_message(bytes, item.message);
+    // A PC that leaves is never refused (FB-017): a Bye after Hello passes even while off.
+    const bool leaving = item.reason == Reject::None && item.message.type == MessageType::Bye && attached_;
+    if (off_ && !leaving) item.reason = Reject::TooMany;
     if (item.reason != Reject::None) {
         item.message = Message{};
         item.message.seq = message_seq(bytes);
@@ -62,6 +65,7 @@ ReadItem RemoteReader::judge(const std::uint8_t* bytes, std::uint32_t now) {
         item.message.frame = now; // handled at receipt: never scheduled, never ordered
     } else {
         item.message.frame = resolve_frame(item.message.frame, now);
+        if (leaving && item.message.frame < last_frame_) item.message.frame = last_frame_; // behind what is queued
         if (item.message.frame < last_frame_) {
             item.reason = Reject::Order;
         } else {

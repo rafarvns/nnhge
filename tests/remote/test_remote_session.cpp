@@ -225,6 +225,49 @@ NNH_TEST(remote_session_bye_releases_detaches_and_stops_ticks) {
     CHECK((at(13).buttons & kA) == 0);
 }
 
+// FB-017: a script failed on a message out of order and its Bye ("now") comes before input still queued for later.
+// The Bye waits behind that input and the game quits; a Bye is never answered Late.
+NNH_TEST(remote_session_bye_after_a_refused_message_still_quits) {
+    start();
+    send(hello());
+    send(buttons(2, 10, kA));
+    run(1, 3);
+    send(buttons(3, 5, kB)); // before frame 10: Order
+    at(4);
+    send(bye(4, 0, true));
+    bool running = false;
+    for (std::uint64_t f = 5; f <= 9; ++f) {
+        at(f, &running);
+        CHECK(running);
+    }
+    at(10, &running);
+    CHECK(!running);
+    const Sent s = sent();
+    CHECK(s.count_of(RecordType::Rejected) == 1 && s.count_of(RecordType::Late) == 0);
+}
+
+NNH_TEST(remote_session_bye_is_never_late) {
+    start();
+    send(hello());
+    run(1, 5);
+    send(bye(2, 3, true)); // stamped for frame 3, read on frame 6
+    bool running = true;
+    at(6, &running);
+    CHECK(!running && sent().count_of(RecordType::Late) == 0);
+}
+
+NNH_TEST(remote_session_bye_with_quit_ends_the_game_loop_even_when_off) {
+    start();
+    send(hello());
+    at(1);
+    for (int i = 0; i < 8; ++i) send_garbage(static_cast<std::uint16_t>(100 + i));
+    at(2); // off: detached
+    send(bye(3, 0, true));
+    bool running = true;
+    at(3, &running);
+    CHECK(!running);
+}
+
 NNH_TEST(remote_session_bye_with_quit_ends_the_game_loop) {
     start();
     send(hello());

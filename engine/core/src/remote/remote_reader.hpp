@@ -41,11 +41,12 @@ public:
 
     /// Takes the next bytes of the stream at the start of frame `now`. Writes one item per complete message, at
     /// most `capacity`, and stops there (FeedResult::consumed tells how far it got). Rules, in order: while
-    /// off → TooMany (anything); invalid bytes → their decode reason; Hello → accepted (attaches; its frame isn't ordered);
-    /// before Hello → NotAttached; a resolved frame lower than the last accepted one → Order (not for the reload
-    /// transfer messages, handled at receipt); Bye → accepted and detaches. kMaxBadInARow rejections in a row switch
-    /// the reader off. A decoded message's payload follows it: pieces for an accepted message, skipped for a refused
-    /// one (a decode failure has none: its length is never trusted). Never allocates.
+    /// off → TooMany (anything but a valid Bye after Hello); invalid bytes → their decode reason; Hello → accepted
+    /// (attaches; its frame isn't ordered); before Hello → NotAttached; a resolved frame lower than the last accepted
+    /// one → Order (not for the reload transfer messages, handled at receipt); Bye → always accepted (a frame before the
+    /// last accepted one becomes that frame: it waits behind what is queued, FB-017) and detaches. kMaxBadInARow
+    /// rejections in a row switch the reader off. A decoded message's payload follows it: pieces for an accepted
+    /// message, skipped for a refused one (a decode failure has none: its length is never trusted). Never allocates.
     FeedResult feed(const std::uint8_t* data, std::size_t size, std::uint32_t now, ReadItem* out,
                     std::size_t capacity);
 

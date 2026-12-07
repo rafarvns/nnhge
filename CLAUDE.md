@@ -241,7 +241,7 @@ blocker), edited by buttons and touch; pause and step in core (SELECT + Y / SELE
 `pause`/`resume`/`step`/`expect-value`, dumps saved as `build/logs/<game>-<date>-<time>-tunes.toml`, `nnh run --tunes FILE`
 / `--hold` (a held start); Ryu's `f2s` (`third_party/ryu`) prints floats; Release: every call an empty inline
 ([api/live.md](docs/api/live.md)). The platformer's movement and camera numbers are tunables.
-Deterministic game-logic kit (spec 037, part A implemented on the PC and Linux, **console checks pending**; D58, D59;
+Deterministic game-logic kit (spec 037, implemented, reviewed, PC and Linux checks passed, **console checks pending**; D58, D59;
 experimental; demo `examples/determinism`, guide [determinism](docs/guides/determinism.md)): six small headers, each
 standing alone — `<nnh/random.hpp>`: `nnh::Random` (PCG32, 16 bytes, `next`/`below`/`range`/`unit`/`chance`/`sign`,
 public `state`/`inc` to save) and the stateless `nnh::hash(seed, a, b, c)`/`hash_unit` ([api/random.md](docs/api/random.md));

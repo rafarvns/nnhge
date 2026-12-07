@@ -1,7 +1,7 @@
 # Plan 037: Deterministic game-logic kit
 
-Status: **part A implemented 2026-12-07** on the PC and Linux (results at the end; console checks pending, part B
-later). Approved 2026-12-07 (written under the maintainer's delegation with the spec's nine answers; D58 and D59
+Status: **implemented, console checks pending** (part A, 2026-12-07, on the PC and Linux, reviewed:
+[review](../../docs/reviews/2026-12-07-spec-037.md); results at the end; part B later). Approved 2026-12-07 (written under the maintainer's delegation with the spec's nine answers; D58 and D59
 proposed for his review). **The simulator's default is `keep`, not flush**: the AC-8 measurement found three unit tests
 that differ ([report](#ac-8-report))
 Spec: [spec.md](spec.md)
@@ -174,12 +174,13 @@ Rules worth stating once (each is on its API page):
   `hash(s, a)` is `hash(s, a, 0, 0)` (documented). `core/mix32.hpp` and the particle and camera streams are not
   touched or included (FR-4).
 - **Checksum.** FNV-1a 32 (offset `0x811C9DC5`, prime `16777619`) over little-endian bytes. An integer, enum or
-  bool of up to 32 bits is folded as 4 bytes of its value (so `bool`, `short` and `int` holding 5 give one sum);
-  a 64-bit integer as 8; a `float` as its 4 bits, a `double` as its 8, **every NaN as `7FC00000`** (or the `double`
+  bool is folded **by value** (changed by the review, [2026-12-07](../../docs/reviews/2026-12-07-spec-037.md)): 4 bytes
+  when the value fits in 32 bits (`int32` range for signed types), else 8, so `bool`, `short`, `int`, `std::size_t`
+  and `std::int64_t` holding 5 give one sum and `size_t`/`long` need no cast; plain `char` as `unsigned char`;
+  a `float` as its 4 bits, a `double` as its 8, **every NaN as `7FC00000`** (or the `double`
   quiet NaN); `-0.0f` ≠ `0.0f`. Any other type needs `nnh_checksum_feed(Checksum&, const T&)` in its namespace,
   feeding members one by one; without one, `add` stops with `static_assert("feed its members one by one: ...")`, so
-  a padded struct cannot be folded whole (FR-7). The page warns that `std::size_t` and `long` have different sizes
-  on the PC and the console and must be cast.
+  a padded struct cannot be folded whole (FR-7).
 - **Smoothing** <a id="smoothing"></a>. `smooth`: `next = value + (target - value) * factor`; the result is `target`
   when `|target - next| <= snap` **or** `next == value` (no progress), else `next`. `approach`: `target` when the
   remaining distance is `<= max_step`, else one step towards it. For vectors, `smooth` works per coordinate and

@@ -425,10 +425,10 @@ spec; the order below is a proposal.
    2026-12-07: [what it built that belongs in the engine](plans/2026-12-07-game-gaps.md) maps its generic code and
    its feedback log into eight proposed specs and a batch of fixes. The maintainer approved the eight on 2026-12-07
    and delegated their order and open questions; they are built one at a time, each on the one before:
-   - [x] [037 Deterministic game-logic kit](../specs/037-deterministic-logic-kit/spec.md): part A implemented on the
-     PC and Linux 2026-12-07 (D58, D59; six experimental headers, `examples/determinism`, the guide
-     [Determinism](guides/determinism.md)); **console checks pending** (the sums and benches on the Old 3DS XL, and
-     a probe of how the console flushes tiny floats); the review and the final Linux pass next. The simulator's
+   - [x] [037 Deterministic game-logic kit](../specs/037-deterministic-logic-kit/spec.md): implemented, **console
+     checks pending** (part A, 2026-12-07: D58, D59; six experimental headers, `examples/determinism`, the guide
+     [Determinism](guides/determinism.md); reviewed ([review](reviews/2026-12-07-spec-037.md)) and checked on the PC
+     and Linux; pending: the sums and benches on the Old 3DS XL, and a probe of how the console flushes tiny floats). The simulator's
      flush mode is asked for (`NNH_SIM_SUBNORMALS=flush`), not the default, until the maintainer has seen three unit
      tests that differ with it ([plan](../specs/037-deterministic-logic-kit/plan.md#ac-8-report)); part B later
    - [ ] [035 Audio for speech and mixing](../specs/035-audio-speech-and-mixing/spec.md)

@@ -40,8 +40,8 @@ its **little-endian** bytes, on every system. The order of the `add` calls matte
 
 | Type | Folded as |
 |------|-----------|
-| `bool`, enums, integers of up to 32 bits | 4 bytes of the value (signed values sign-extended), so `bool`, `short` and `int` holding 5 give one sum |
-| 64-bit integers | 8 bytes |
+| `bool`, enums, integers of any size | **by value**: 4 bytes when the value fits in 32 bits (signed types: in the `int32` range, sign-extended), else 8 bytes. So `bool`, `short`, `int`, `std::size_t` and `std::int64_t` holding 5 give one sum; an enum folds as its underlying integer |
+| plain `char` | as `unsigned char` (it is signed on x86 and unsigned on ARM) |
 | `float` | its 4 bytes (the bits) |
 | `double` | its 8 bytes |
 | any NaN | one value: `7FC00000` for `float`, `7FF8000000000000` for `double` |
@@ -54,9 +54,10 @@ its **little-endian** bytes, on every system. The order of the `add` calls matte
   a zero could be an accident, settle it in the logic (store `0.0f` when a value lands), not in the checksum.
 - **Every NaN folds as one value** because a NaN's bits differ between the PC and the console
   ([floats.md](floats.md#what-the-promise-covers)).
-- **Cast `long` and `std::size_t`.** `long` has 32 bits on the 3DS and on Windows and 64 on Linux; `std::size_t` has
-  32 bits on the 3DS and 64 on a PC. A 32-bit and a 64-bit value fold differently, so cast them to a fixed-width type
-  first: `sum.add(static_cast<std::uint32_t>(items.size()))`.
+- **`long` and `std::size_t` need no cast.** `long` has 32 bits on the 3DS and on Windows and 64 on Linux;
+  `std::size_t` has 32 bits on the 3DS and 64 on a PC. Integers fold by value, not by the size of their type, so
+  `sum.add(items.size())` gives the same sum everywhere. (The price: an 8-byte value that fits in 32 bits followed by
+  another value folds like two 4-byte values; a sum is a check, not an encoding.)
 - **`add_bytes(p, 4)` of an `int`'s bytes** gives the same sum as `add` of that `int` on a little-endian system (the PC
   and the 3DS both are). Never pass a struct with padding to `add_bytes`: padding bytes are not defined.
 
@@ -126,7 +127,7 @@ What belongs in the sum is the **logic's state**: positions, velocities, timers,
 | `add` of a struct, pointer or array without a feed function | compile error (the text above) |
 | `add` of a `long double` | compile error (a deleted function) |
 | `add_bytes(p, 0)` | nothing folded |
-| `add` of `long` or `std::size_t` | compiles, but the sum differs between systems: cast first |
+| `add` of `long`, `std::size_t` or plain `char` | the same sum on every system (folded by value) |
 | a new `Checksum` with nothing added | `value()` is `811C9DC5` |
 
 ## Cost

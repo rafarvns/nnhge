@@ -1,7 +1,8 @@
 # Spec 037: Deterministic game-logic kit
 
-Status: **part A implemented 2026-12-07** on the PC and Linux; **console checks pending**; part B later (see
-[tasks](tasks.md)). **Q1's measured fallback applied: the simulator's default is `keep`** (three unit tests differ with
+Status: **implemented, console checks pending** (part A, 2026-12-07: built, reviewed
+([review](../../docs/reviews/2026-12-07-spec-037.md)) and checked on the PC and Linux; the console runs and part B
+later, see [tasks](tasks.md)). **Q1's measured fallback applied: the simulator's default is `keep`** (three unit tests differ with
 the mode on: [plan, AC-8 report](plan.md#ac-8-report)). Approved 2026-12-07 (the maintainer approved specs 035–042
 together and delegated the order and the open questions; the nine are decided below, each with its reason); [plan](plan.md) and [tasks](tasks.md) written the same
 day (D58, D59; part A is built first, part B and the console checks are listed there)

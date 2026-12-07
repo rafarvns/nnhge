@@ -28,8 +28,10 @@ namespace nnh {
 /// A running FNV-1a 32 sum. 4 bytes; the order of `add` calls matters.
 ///
 /// What `add` folds:
-/// - `bool`, enums and integers of up to 32 bits: 4 bytes of the value (so `bool`, `short` and `int` holding 5 give one
-///   sum); 64-bit integers: 8 bytes. **Cast `long` and `std::size_t`**: their sizes differ between the PC and the 3DS.
+/// - `bool`, enums and integers **by value**, whatever the type's size: 4 bytes when the value fits in 32 bits (signed
+///   types: in the `int32` range, sign-extended), else 8. So `bool`, `short`, `int`, `std::size_t` and `std::int64_t`
+///   holding 5 give one sum, and `std::size_t` or `long` (4 bytes on the 3DS, 8 on a PC) give the same sum everywhere.
+///   Plain `char` folds as `unsigned char` (it is signed on x86, unsigned on ARM).
 /// - `float`: its 4 bits; `double`: its 8. `-0.0f` and `0.0f` are different inputs. **Every NaN folds as one value**
 ///   (`7FC00000`): a NaN's bits differ between the PC and the console.
 /// - any other type: through `nnh_checksum_feed(Checksum&, const T&)`, found in the type's namespace, which feeds the
@@ -40,13 +42,21 @@ public:
     constexpr Checksum& add(const T& value) {
         if constexpr (std::is_floating_point_v<T>) {
             add_float(value);
-        } else if constexpr (std::is_integral_v<T> || std::is_enum_v<T>) {
+        } else if constexpr (std::is_enum_v<T>) {
+            add(static_cast<std::underlying_type_t<T>>(value));
+        } else if constexpr (std::is_same_v<T, char>) {
+            word(static_cast<unsigned char>(value)); // signed on x86, unsigned on ARM: one sum for a byte
+        } else if constexpr (std::is_integral_v<T>) {
             if constexpr (sizeof(T) <= 4) {
                 word(static_cast<std::uint32_t>(value));
+            } else if constexpr (std::is_signed_v<T>) {
+                const auto wide = static_cast<std::int64_t>(value);
+                if (wide >= -2147483647 - 1 && wide <= 2147483647) word(static_cast<std::uint32_t>(wide));
+                else wide_word(static_cast<std::uint64_t>(wide));
             } else {
                 const auto wide = static_cast<std::uint64_t>(value);
-                word(static_cast<std::uint32_t>(wide));
-                word(static_cast<std::uint32_t>(wide >> 32u));
+                if (wide <= 0xFFFFFFFFu) word(static_cast<std::uint32_t>(wide));
+                else wide_word(wide);
             }
         } else if constexpr (requires(Checksum& c) { nnh_checksum_feed(c, value); }) {
             nnh_checksum_feed(*this, value);
@@ -73,13 +83,15 @@ private:
     constexpr void word(std::uint32_t w) {
         for (int i = 0; i < 4; ++i) sum_ = (sum_ ^ ((w >> (8 * i)) & 0xFFu)) * kPrime;
     }
+    constexpr void wide_word(std::uint64_t w) {
+        word(static_cast<std::uint32_t>(w));
+        word(static_cast<std::uint32_t>(w >> 32u));
+    }
     constexpr void add_float(float f) {
         word(f != f ? 0x7FC00000u : __builtin_bit_cast(std::uint32_t, f));
     }
     constexpr void add_float(double d) {
-        const std::uint64_t bits = d != d ? 0x7FF8000000000000ull : __builtin_bit_cast(std::uint64_t, d);
-        word(static_cast<std::uint32_t>(bits));
-        word(static_cast<std::uint32_t>(bits >> 32u));
+        wide_word(d != d ? 0x7FF8000000000000ull : __builtin_bit_cast(std::uint64_t, d));
     }
     constexpr void add_float(long double) = delete; // its size differs between systems: cast to double
 

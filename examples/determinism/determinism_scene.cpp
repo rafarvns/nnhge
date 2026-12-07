@@ -77,7 +77,7 @@ void DeterminismScene::read_controls() {
         slow = std::strcmp(shot_, "slow") == 0 && frames_ >= 10;
         hit = std::strcmp(shot_, "hold") == 0 && frames_ == 25;
     }
-    if (slow != slow_) { // seen by the clock from the next frame on
+    if (slow != slow_) { // seen by the clock's next advance(): this frame's, in update() below
         slow_ = slow;
         world_.set_rate(slow ? 3 : 1, slow ? 10 : 1);
         rate_percent_ = slow ? 30 : 100;

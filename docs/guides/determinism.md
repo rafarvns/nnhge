@@ -188,8 +188,9 @@ and its frame counter — and the script's first command is `tap A`: every sum l
 Add a watch of `floats::subnormal_stats().frames` and an `expect-value fp/subnormals == 0` line to the same script
 ([floats.md](../api/floats.md#checking-from-a-script)).
 
-Rules for the sum: members one by one, in a fixed order; cast `long` and `std::size_t` (their sizes differ between
-the PC and the 3DS); logic state only.
+Rules for the sum: members one by one, in a fixed order; logic state only. Integers fold by value, so `long`,
+`std::size_t` and plain `char` (whose sizes or signs differ between the PC and the 3DS) give the same sum everywhere
+([checksum.md](../api/checksum.md#what-add-folds)).
 
 ## Slow motion with step clocks
 

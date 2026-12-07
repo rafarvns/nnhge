@@ -1,7 +1,8 @@
 # Tasks 037: Deterministic game-logic kit
 
-Status: **part A implemented 2026-12-07** (stages 0–8 on the PC and Linux; T8.6's `final` pass and T8.7's review are
-the chain's next step); **console checks pending** (stage 9); part B later. Approved 2026-12-07 (with plan.md, under
+Status: **implemented, console checks pending**: part A (stages 0–8) done 2026-12-07 on the PC and Linux, with the
+independent review and the `final` Linux pass ([review](../../docs/reviews/2026-12-07-spec-037.md)); stage 9 (console)
+pending; part B later. Approved 2026-12-07 (with plan.md, under
 the maintainer's delegation)
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
@@ -157,10 +158,14 @@ self-check `A3BF4EDF` and stereo `B3550D40`, the saves and localization goldens,
 - [x] **T8.5** `docs/api/stability.md` (six experimental rows and the "Experimental in 1.x" list), `CHANGELOG.md`
   (Unreleased: Experimental, and Changed for the simulator's default), `docs/REFERENCES.md`, `CLAUDE.md` (the
   layout paragraph and the build lines) — test: `python -I scripts/docs_tool.py check`
-- [ ] **T8.6** (`vm_check.sh fast` done 2026-12-07: GCC 13, clang ASan/UBSan, the example's scripts and the flush run; the `final` pass — GCC 14, 32-bit — is the next step) Linux: `FUZZ="" scripts/vm_check.sh final` on VM 120 (GCC 13/14, 32-bit, clang ASan/UBSan), the
+- [x] **T8.6** (`vm_check.sh fast` 2026-12-07, then `final` after the review: full ctest GCC 13, GCC 14 4215/0,
+  32-bit 4215/0, ASan/UBSan 0 failures) Linux: `FUZZ="" scripts/vm_check.sh final` on VM 120 (GCC 13/14, 32-bit, clang ASan/UBSan), the
   example's check script there, and AC-8's two runs there — files: plan.md ("Stage 8 results") — covers FR-3,
   FR-16
-- [ ] **T8.7** One independent review (`nnh-reviewer`), fixes re-checked with `vm_check.sh fast`
+- [x] **T8.7** One independent review (`nnh-reviewer`), fixes re-checked with `vm_check.sh fast` — done 2026-12-07
+  ([review](../../docs/reviews/2026-12-07-spec-037.md)): no blocker; one important finding (the checksum folded
+  integers by type size: `size_t`, `long`, plain `char` differed on the console) fixed test-first before the `final`
+  pass, which re-checked it
 - [x] **T8.8** `docs/ROADMAP.md`: the item checked as "implemented on the PC and Linux; **console checks
   pending**"; `specs/README.md`; spec, plan and tasks status → implemented (console checks pending)
 

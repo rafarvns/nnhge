@@ -10,6 +10,8 @@ target_sources(nnh_tests PRIVATE
     audio/test_channel.cpp
     audio/test_music_memory.cpp
     audio/test_sound_facts.cpp
+    audio/test_audio_misuse.cpp
+    audio/test_mixer_alloc.cpp
     fuzz/test_fuzz_sound_facts.cpp)
 
 # The sound-facts fuzz target (AC-7): a mini-fuzz above, libFuzzer on the build VM (clang).

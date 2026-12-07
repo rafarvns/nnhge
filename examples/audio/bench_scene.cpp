@@ -1,0 +1,115 @@
+#include "bench_scene.hpp"
+
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <nnh/build.hpp>
+#include <nnh/gfx.hpp>
+#include <nnh/input.hpp>
+#include <nnh/profile.hpp>
+#include <nnh/time.hpp>
+
+namespace {
+
+using nnh::AudioGroup;
+namespace audio = nnh::audio;
+namespace music = nnh::music;
+
+constexpr int kCases = 5;
+constexpr const char* kNames[kCases] = {"mix", "stream ogg 32k", "stream wav 32k", "stream ogg 16k", "memory"};
+constexpr const char* kTracks[kCases] = {nullptr, "music/calm", "bench/wav32k", "bench/ogg16k", nullptr};
+constexpr std::int64_t kMissedNs = 17'500'000; // a frame took longer than one vsync
+
+double ms(std::int64_t ns) { return static_cast<double>(ns) / 1e6; }
+double us(std::int64_t ns) { return static_cast<double>(ns) / 1e3; }
+
+/// The previous frame's time in a profile scope (0 without it: the scopes exist in Debug and Development builds).
+std::int64_t scope_ns(const char* name) {
+    nnh::profile::ScopeStats scopes[nnh::profile::kMaxScopes];
+    const int n = nnh::profile::slowest(scopes, nnh::profile::kMaxScopes);
+    for (int i = 0; i < n; ++i) {
+        if (std::strcmp(scopes[i].name, name) == 0) return scopes[i].total.ns;
+    }
+    return 0;
+}
+
+} // namespace
+
+void BenchScene::on_enter() {
+    const char* frames = std::getenv("AUDIO_BENCH_FRAMES");
+    frames_per_case_ = frames != nullptr && std::atoi(frames) > 0 ? std::atoi(frames) : 600;
+    case_ = 0;
+    failed_ = done_ = false;
+    remove_speech_rules(); // the bench moves the ducks itself
+    audio::set_paused(AudioGroup::Dialogue, true); // a line the speech page was playing waits
+    if (!demo_.memory_track.valid()) demo_.memory_track = load("music/memory");
+    voices_[0] = audio::play(demo_.wind, {.volume = 0.4f, .loop = true});
+    voices_[1] = audio::play(demo_.lines[0], {.volume = 0.3f, .loop = true, .group = AudioGroup::Interface});
+    voices_[2] = audio::play(demo_.chime, {.volume = 0.2f, .loop = true});
+    NNH_LOG_INFO(demo, "audio bench: started (%d frames per case)", frames_per_case_);
+    start_case();
+}
+
+void BenchScene::on_exit() {
+    for (nnh::Voice v : voices_) audio::stop(v);
+    music::stop();
+    audio::release_duck(AudioGroup::Music);
+    audio::release_duck(AudioGroup::Effects);
+    audio::set_paused(AudioGroup::Dialogue, false);
+    add_speech_rules();
+}
+
+void BenchScene::start_case() {
+    frame_ = missed_ = 0;
+    sum_ns_ = worst_ns_ = mix_ns_ = music_ns_ = 0;
+    const auto played = kTracks[case_] != nullptr ? music::play(kTracks[case_]) : music::play(demo_.memory_track);
+    if (!played) {
+        NNH_LOG_ERROR(demo, "audio bench: %s", played.error().message);
+        failed_ = true;
+    }
+}
+
+void BenchScene::finish_case() {
+    const std::int64_t timed = frames_per_case_ > 2 ? frames_per_case_ - 2 : 1;
+    const std::int64_t avg = sum_ns_ / timed;
+    NNH_LOG_INFO(demo, "audio bench: %s avg %.2f worst %.2f missed %d/%d mix %.1f music %.1f", kNames[case_], ms(avg),
+                 ms(worst_ns_), missed_, frames_per_case_, us(mix_ns_ / timed), us(music_ns_ / timed));
+    const bool judged_case = case_ == 0 || case_ == kCases - 1; // streamed music is measured, not judged (FB-048)
+    if (judged_case && missed_ > 0) failed_ = true;
+    if (++case_ == kCases) {
+        done_ = true; // the verdict follows next frame: a script expects one line per frame
+        return;
+    }
+    start_case();
+}
+
+void BenchScene::update() {
+    if (nnh::input::pressed(nnh::Button::Start)) return nnh::scenes::pop();
+    if (done_) {
+        const bool judged = nnh::build::flavor() == nnh::build::Flavor::Development;
+        NNH_LOG_INFO(demo, "audio bench: %s", !judged ? "done (not judged in Debug)" : failed_ ? "FAIL" : "PASS");
+        return nnh::scenes::pop();
+    }
+    if (case_ == 0 && frame_ % 40 == 0) { // both ducks always moving: down over 0.3 s, up over 0.3 s
+        const bool down = frame_ % 80 == 0;
+        for (AudioGroup g : {AudioGroup::Music, AudioGroup::Effects}) {
+            if (down) audio::duck(g, {.level = 0.3f, .attack = 0.3f, .hold = 0.0f, .release = 0.3f});
+            else audio::release_duck(g);
+        }
+    }
+    if (frame_ > 1) { // the first two frames of a case settle
+        const std::int64_t d = nnh::time::delta().ns;
+        sum_ns_ += d;
+        worst_ns_ = d > worst_ns_ ? d : worst_ns_;
+        missed_ += d > kMissedNs ? 1 : 0;
+        mix_ns_ += scope_ns("audio mix");
+        music_ns_ += scope_ns("audio music");
+    }
+    if (++frame_ == frames_per_case_) finish_case();
+}
+
+void BenchScene::draw() {
+    char line[64];
+    std::snprintf(line, sizeof line, "audio bench: %s  %d/%d", done_ ? "done" : kNames[case_], frame_, frames_per_case_);
+    nnh::gfx::draw_text(nnh::Screen::Bottom, {12, 220}, line, {.layer = 9});
+}

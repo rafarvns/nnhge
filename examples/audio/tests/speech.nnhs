@@ -1,0 +1,54 @@
+# Spec 035 AC-11: the speech page, in the simulator and on the console (nnh: PASS).
+#   nnh run audio [--pc] --script examples/audio/tests/speech.nnhs
+# A touch opens the speech page (the track's facts are read before it loads); A plays three lines on a SoundChannel one
+# after the other (each on the previous one's SoundFinished, in the same frame) while Music ducks to 0.3 and Effects to
+# 0.5; X pauses the channel (its position must hold: "MOVED while paused" fails) and resumes it; the ducks come back to
+# 1 exactly hold + release = 60 frames after the last line; A again, B cuts to the next line; SELECT runs the
+# self-check (the console's sum must be the simulator's); L goes back to the mixer page through a fade that fades the
+# wind and the track.
+# On the console, by ear (yes or no): the duck is smooth, the cut between two lines does not click.
+fail-on "] E "
+fail-on "MOVED while paused"
+wait 30
+screenshot mixer
+touch 160 120
+wait 2
+untouch
+expect "speech: memory track 384000 frames 32000 Hz 2 ch 12.00 s 1536000 bytes fits yes" 60
+wait 30
+tap A
+expect "speech: line 1 started (1.20 s)" 10
+expect "speech: ducked music 0.30 effects 0.50" 30
+wait 10
+screenshot talking
+expect "speech: line 2 started (0.90 s)" 120
+wait 15
+tap X
+expect "speech: channel paused at" 10
+wait 60
+screenshot paused
+tap X
+expect "speech: channel resumed at" 10
+expect "speech: line 3 started (1.50 s)" 120
+expect "speech: line 3 finished" 150
+expect "speech: released music 1.00 effects 1.00, 60 frames after the last line" 90
+wait 10
+tap A
+expect "speech: line 1 started" 10
+wait 20
+tap B
+expect "speech: cut to line 2" 10
+expect "speech: line 3 started" 120
+expect "speech: line 3 finished" 150
+expect "speech: released music 1.00 effects 1.00, 60 frames after the last line" 90
+wait 10
+tap SELECT
+expect "audio: self-check started" 10
+expect "audio: PASS 2611094F" 300
+wait 10
+tap L
+expect "speech: leaving (fading over 0.67 s)" 10
+expect "mixer: page" 120
+wait 30
+screenshot back
+end

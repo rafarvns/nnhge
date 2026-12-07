@@ -12,6 +12,7 @@
 #include "nnh/events.hpp"
 #include "nnh/log.hpp"
 #include "nnh/platform/reload.hpp"
+#include "nnh/profile.hpp"
 #include "reload/reload_assets.hpp"
 
 namespace nnh::detail::tracks {
@@ -202,6 +203,7 @@ void music_mix_changed() {
 }
 
 void music_frame(Duration delta) {
+    NNH_PROFILE_SCOPE("audio music"); // spec 035 AC-13: what streaming (or copying) costs per frame
     const double seconds = delta.seconds();
     for (int i = 0; i < platform::kStreams; ++i) {
         Slot& s = g_slots[i];

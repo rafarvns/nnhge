@@ -1,0 +1,28 @@
+# Spec 035 AC-12, AC-13: the audio bench. From the speech page (a touch opens it), R runs five cases of 600 frames,
+# each with three looping voices: "mix" (the track from memory, both ducks always moving), the streamed music per
+# format (Ogg 32 kHz, WAV 32 kHz, Ogg 16 kHz) and "memory" (the track from memory, ducks still). One line each:
+#   audio bench: <case> avg <ms> worst <ms> missed <n>/600 mix <us> music <us>
+# (mix = the "audio mix" scope: ducks, fades, rules, channels; music = the "audio music" scope: streaming or copying)
+# then the verdict: in Development builds, 60 Hz in the "mix" and "memory" cases (the streamed cases are measured, not
+# judged: FB-048); Debug builds only report. Record the numbers in docs/api/audio.md ("Costs") with the date.
+# Console: nnh run audio --script examples/audio/tests/bench.nnhs   (Homebrew Launcher open, press Y)
+# (In the simulator the numbers mean little: it doesn't model the 3DS's CPU.)
+fail-on "] E "
+fail-on "audio bench: FAIL"
+wait 30
+touch 160 120
+wait 2
+untouch
+expect "speech: memory track" 60
+wait 30
+tap R
+expect "audio bench: started" 20
+expect "audio bench: mix avg" 700
+expect "audio bench: stream ogg 32k avg" 700
+expect "audio bench: stream wav 32k avg" 700
+expect "audio bench: stream ogg 16k avg" 700
+expect "audio bench: memory avg" 700
+expect "audio bench: " 5
+wait 10
+screenshot bench
+end

@@ -62,10 +62,10 @@ struct Case {
 
 /// The three fonts, loaded into a fresh engine; `fonts` keeps the game fonts alive.
 inline std::vector<Case> cases(std::vector<nnh::Font>& fonts) {
+    fonts.clear(); // a font is freed by the engine that loaded it: before the restart
     font_test::start_engine();
     font_test::add_font("fonts/latin", font_test::FontBuilder::latin());
     font_test::add_font("fonts/cjk", cjk_font());
-    fonts.clear();
     for (const char* path : {"fonts/latin", "fonts/cjk"}) {
         auto f = nnh::load_font(path);
         CHECK(f.ok());

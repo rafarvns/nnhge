@@ -171,6 +171,7 @@ NNH_TEST(whole_text_records_same_draws) {
         for (std::size_t i = 0; i < all.size() && i < whole.size(); ++i) CHECK(same_item(all[i], whole[i]));
     }
     // the built-in font without wrapping: the spec 005 path and the limited path draw the same quads
+    fonts.clear(); // before the restart: a font is freed by the engine that loaded it
     font_test::start_engine();
     const char* text = "Hello,\nworld";
     for (nnh::TextAlign align : {nnh::TextAlign::Left, nnh::TextAlign::Center, nnh::TextAlign::Right}) {

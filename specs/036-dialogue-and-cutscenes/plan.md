@@ -383,7 +383,7 @@ wait for the maintainer):
 - **Tests.** 67 new unit tests (text window, `measure_lines`, `set_reveal_chars`, timing, ring, queue, events,
   voice, scenes, the cinematic mode, its bars, the subtitle, no allocation over 600 frames); mutation check: moving a
   window's rows by its first line fails 192 checks. `ctest --preset pc-debug`: 416/416 passed (the guards' goldens and
-  scripts of every other example unchanged). pc-release: see below.
+  scripts of every other example unchanged). pc-release: 365/365 after a test fix (two of the new tests let game fonts outlive an engine restart, which broke the font tag's count for a later test in Release's order).
 - **Self-check** `dialogue: PASS 30B775F9`, the same with the simulator's audio output off (ctests
   `dialogue_self_check_{dummy,none}_pc`); `check.nnhs` and `bench.nnhs` PASS with `--pc`.
 - **Costs (pc-debug, not judged):** a queue's `update()` 0.0001 ms avg (worst 0.0011), a mode's 0.0001 ms (worst

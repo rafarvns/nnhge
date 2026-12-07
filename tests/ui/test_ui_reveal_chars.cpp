@@ -58,6 +58,7 @@ NNH_TEST(label_reveal_chars_records_draw_text_quads) {
         if (bad != 0) std::printf("    %s: %d values of K differ\n", c.name, bad);
     }
     // spaces dropped at a wrap count in the text's unit: "aaaa bbbb" at four cells, K = 5 shows "aaaa" only
+    fonts.clear(); // before the restart: a font is freed by the engine that loaded it
     font_test::start_engine();
     CHECK(compare_every_k(nnh::FontRef{}, "aaaa bbbb cc", 32) == 0);
 }

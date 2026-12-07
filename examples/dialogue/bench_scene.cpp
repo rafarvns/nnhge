@@ -92,6 +92,8 @@ void BenchScene::report() {
         pass = false;
         std::strncat(failed, "60Hz", sizeof failed - std::strlen(failed) - 1);
     }
+    NNH_LOG_INFO(demo, "dialogue bench: sizeof Cinematic %u B, DialogueQueue %u B", static_cast<unsigned>(sizeof(nnh::Cinematic)),
+                 static_cast<unsigned>(sizeof(nnh::DialogueQueue)));
     NNH_LOG_INFO(demo, "dialogue bench: 60 Hz: %d late frames of %d %s", late_, kFrames,
                  judged ? (smooth ? "PASS" : "FAIL") : "not judged");
     if (!judged) NNH_LOG_INFO(demo, "dialogue bench: not judged (%s)", nnh::build::flavor_name());

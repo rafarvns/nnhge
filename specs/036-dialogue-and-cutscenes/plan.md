@@ -1,6 +1,6 @@
 # Plan 036: Dialogue lines and cutscene presentation
 
-Status: approved 2026-12-07 (written under the maintainer's delegation of specs 035–042; decisions D62, D63)
+Status: approved 2026-12-07 (written under the maintainer's delegation of specs 035–042; decisions D62, D63); **part A implemented 2026-12-07, console checks pending** ([results](#part-a-results))
 Spec: [spec.md](spec.md) · Tasks: [tasks.md](tasks.md)
 
 **Part A** is the whole spec (FR-1 to FR-17) and is built now, on the PC and the Linux VM; the console checks
@@ -346,6 +346,52 @@ the golden is recorded in stage 6 and must match on the Linux VM (`final`) and, 
   a window or a limit is set (`uses_text_layout`); the 3DS `hello` growth is measured at stage 2.
 - **Stereo** (spec 041): bars at screen depth until 041 gives 2D draws a depth (part B).
 - **Spec 039**: a page from the text cache uses the same `first_line`/`line_count` spelling (its FR-9).
+
+## Stage 0 results
+
+Baseline at `1061408` (2026-12-07): `nnh_tests` 4301 tests, 0 failures (pc-debug); the 3DS `hello` (3ds-release)
+`.text` 202 116 bytes.
+
+## Stage refinements (built 2026-12-07)
+
+- **Stage 1.** The window is a header-only helper, `src/text/text_window.hpp` (`TextPart`, `for_each_part_line`): one
+  walk of the wrapper that gives each line its first character; `text_draw.cpp` draws a part on its own path
+  (`emit_part`, with the ellipsis shared by both paths in `emit_ellipsis`); `measure_lines` and the window's
+  `measure_text` are in `text_measure.cpp`. No `text_window.cpp`. `Ui::set_reveal_chars` is in its own file,
+  `src/ui/ui_reveal_chars.cpp` (linked only when called), not in `ui_reveal.cpp`; it converts through a wrapper walk
+  with draw_label's wrap width. `measure_chars` with a window ignores `max_lines` too.
+- **Stage 2.** The block's header is about 200 bytes on the 3DS (the resolver, the channel, the ring and the scene
+  attachment), not 96; a line record is 32 bytes on the 3DS (40 on a 64-bit PC). `TextRing::drop_newest` takes a copy
+  back (a line whose speaker didn't fit after its text; the waiting lines dropped by `cut`/`clear`, newest first).
+  `DialogueDesc::voice_group` is the opaque-declared `AudioGroup` with `static_cast<AudioGroup>(2)` as its default
+  (checked against `AudioGroup::Dialogue` in `queue_voice.cpp`), so the header doesn't include `<nnh/audio.hpp>`. The
+  16.16 helper is `line_reveal_rate` (the UI already has a `reveal_rate_bits`). The voice file was built with stage 2.
+- **Stage 4.** A button held when `begin()` is called counts only after its release (the press that started a cutscene
+  must not skip it). The mode always publishes its events (no `publish` option). `Cinematic` is about 90 bytes on the
+  3DS (its options take 52), not 64. Its file `cinematic_internal.hpp` holds `CinematicAccess`.
+- **Stage 5.** The link check also forbids `fill_rect`; it runs `nm -C` (CMake's `CMAKE_NM`) through
+  `cmake/nnh_symbol_check.cmake` on pc-release only (Debug tools draw text).
+- **Stage 6.** The bench times the calls with `time::now()` (as spec 037's), not profile scopes, and logs the sizes.
+  The radio page restarts its conversation on Y, so the script's frames count from a press; the script waits out the
+  fades' in phases (the scene and its bound mode don't update then) and expects one line per frame.
+
+## Part A results
+
+Built 2026-12-07 on the PC (T7.2's independent review and `final` Linux pass come next; the console checks, stage 8,
+wait for the maintainer):
+
+- **Tests.** 67 new unit tests (text window, `measure_lines`, `set_reveal_chars`, timing, ring, queue, events,
+  voice, scenes, the cinematic mode, its bars, the subtitle, no allocation over 600 frames); mutation check: moving a
+  window's rows by its first line fails 192 checks. `ctest --preset pc-debug`: 416/416 passed (the guards' goldens and
+  scripts of every other example unchanged). pc-release: see below.
+- **Self-check** `dialogue: PASS 30B775F9`, the same with the simulator's audio output off (ctests
+  `dialogue_self_check_{dummy,none}_pc`); `check.nnhs` and `bench.nnhs` PASS with `--pc`.
+- **Costs (pc-debug, not judged):** a queue's `update()` 0.0001 ms avg (worst 0.0011), a mode's 0.0001 ms (worst
+  0.0014), `draw_subtitle` 0.016 ms avg (worst 0.093); 1 late frame of 600 on a busy PC. Old 3DS: pending.
+- **Size.** 3ds-release `hello` `.text` 202 116 bytes, unchanged (growth 0 ≤ 32 B); `dialogue.elf` `.text` 335 040.
+  3ds-release and 3ds-dev build without a warning; `check_release_strings.sh` is clean on the `.3dsx` files.
+- **Link.** `dialogue_queue_only_links_no_drawing` (pc-release): a queue-only program has no `gfx::draw_text`,
+  `draw_text_layout`, `fill_rect`, `Cinematic`, `bar_rects` or `draw_subtitle`.
 
 ## Part B (later)
 

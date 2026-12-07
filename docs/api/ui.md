@@ -251,6 +251,13 @@ A label with `reveal_rate` ≥ 0 shows its characters a few per frame (`0.5` = o
 `set_reveal_rate`, `show_all(w)` (the confirm that skips a typewriter), `fully_shown`, `revealed` and `text_cells`
 control and read it. Up to 16 labels reveal at once (the next one is shown whole).
 
+`set_reveal` and `revealed` count drawn cells (spaces dropped at a wrap are not cells). `set_reveal_chars(w, n)` (spec
+036, D63; stable) takes the text's own unit instead: code points but `'\r'` and `'\n'`, spaces dropped at a wrap
+counted, the unit of `TextOptions::max_chars` and `DialogueQueue::visible_chars()`. It turns the count into cells
+through the label's current lines, so a label driven by a queue (`ui.set_reveal_chars(label, queue.visible_chars())`
+each frame) draws exactly the quads `gfx::draw_text` draws with the same text, width and `max_chars`. Call it again
+after a relayout.
+
 ## Styles, themes and 9-slice
 
 A `UiStyle` (in `<nnh/detail/ui_style.hpp>`) has a `UiLook` per state — a background (`None`, `Solid` with an optional

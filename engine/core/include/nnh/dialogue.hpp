@@ -1,6 +1,7 @@
 #pragma once
 /// @file nnh/dialogue.hpp
-/// Dialogue lines and cutscene presentation (spec 036, decision D62; experimental in 1.x): a queue of timed lines that
+/// Experimental in 1.x (docs/api/stability.md): names and behaviour may change in a minor release.
+/// Dialogue lines and cutscene presentation (spec 036, decision D62): a queue of timed lines that
 /// reveal letter by letter and play their voice, a cinematic mode (letterbox bars, the game's controls blocked, advance
 /// and skip), and a ready subtitle that draws a queue's line as pages. Each part works alone: a game that only queues
 /// lines links no drawing or cinematic code. See docs/api/dialogue.md and docs/guides/dialogue-and-cutscenes.md.

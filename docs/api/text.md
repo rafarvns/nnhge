@@ -51,6 +51,36 @@ splits words longer than a line. `gfx::measure_text(utf8, options)` returns the 
 options, and `gfx::measure_chars` the position of every character (cursors, typewriter effects). With every new option
 at its default, the built-in font draws exactly as before.
 
+## Drawing part of a text
+
+Spec 036 (D63; stable) adds three `TextOptions` members that draw part of a text **with the layout of the whole text**,
+so nothing moves while a text comes in or turns its pages:
+
+- `first_line`, `line_count`: a **window** of wrapped lines. Line `first_line` is drawn where line 0 would be, at
+  most `line_count` lines (0: to the end). Each line keeps the whole text's breaks and its own alignment offset. A
+  window wraps the whole text and ignores `max_lines`: no ellipsis inside a page.
+- `max_chars`: only the first `max_chars` characters (`-1`: all), each exactly where the whole text puts it. The
+  unit is the text's own code points but `'\r'` and `'\n'`; **spaces dropped at a wrap count** (they draw nothing),
+  so a count needs no layout (`DialogueQueue::visible_chars()` and `Ui::set_reveal_chars` use it too). A cut line's
+  ellipsis shows once the whole line does.
+
+Together they draw "the page that holds character K, up to K". `gfx::measure_lines(utf8, options, out, capacity)`
+returns how many lines a text wraps into (`max_lines` applied unless a window is set) and fills a `TextLine` per line:
+its first byte, its drawn bytes, the index of its first character in the unit above, and its character count. With a
+window, `measure_text(utf8, options)` measures the window's lines (a box sized for the page; `max_chars` is ignored,
+so the box doesn't grow while a line comes in); `measure_chars` stays the whole text's. Texts drawn whole take the
+same path as before: the new members cost nothing at their defaults.
+
+```cpp
+nnh::TextOptions page{.wrap_width = 200};
+page.first_line = 3;            // the second page of three lines
+page.line_count = 3;
+page.max_chars = visible;       // what has come in so far
+nnh::gfx::draw_text(nnh::Screen::Top, {100, 80}, text, page);
+```
+
+The ready subtitle of [dialogue.md](dialogue.md#the-ready-subtitle) is built from these calls.
+
 ## UI widgets
 
 Widgets ([ui.md](ui.md#text-sources-the-fonts-and-localization-seam)) measure, wrap and draw their text through the

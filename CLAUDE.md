@@ -94,6 +94,20 @@ under the debug pause; `audio::fade`/`fade_out` (no event), `audio::position` (c
 `SoundChannel` (one voice, quiet replacement with `cut_fade`); `music::play/crossfade(const Sound&)` (a memory source of
 `MusicTrack`, `music_memory.cpp`; reset stops it quietly, reload goes on at the same sample); `audio::sound_info(path |
 bytes)` (`sound_facts.cpp`, bounded, fuzz target `fuzz_sound_facts`); `kMaxSoundBytes` public; self-check `2611094F`.
+Dialogue lines and cutscenes (spec 036 part A, implemented, PC checks passed, **review, Linux pass and console checks
+pending**; D62, D63; demo `examples/dialogue`, guide [dialogue and cutscenes](docs/guides/dialogue-and-cutscenes.md)):
+`<nnh/dialogue.hpp>` (experimental) — `DialogueQueue::create(desc)` (one block, tag `dialogue`: line records + a FIFO
+text ring, `src/dialogue/text_ring.*`), `say`/`cut`/`advance` (whole, then end; `advance_ends_line`)/`clear`/
+`update` or `bind(scene)` (D30), `set_paused`, `refresh`; texts copied, borrowed or keys resolved when a line starts;
+a line's frames (`line_timing.*`): explicit, else the clip's `ceil(frames × 60 / rate)` from its sound slot + tail, else
+base + per character (no spaces) with a minimum, `FrameTime` settings rounded once (defaults 72/3.3/150/18, breath 24,
+whole 42 before the end); reveal `BeforeEnd` or `Fixed`; the voice on the block's `SoundChannel` (`queue_voice.cpp`);
+opt-in events with a tag; `Cinematic` (a value: bars on layer 13 by `cinematic::bar_rects`, the fourth D38 blocker
+`InputBlocker::Cinematic` counted over active modes, advance/skip from the raw buttons, skip a request, D30 exit ends
+it); `dialogue::draw_subtitle` (pages of the line, `subtitle.cpp`). `<nnh/gfx.hpp>` (stable): `TextOptions::first_line`/
+`line_count`/`max_chars` (D63: the whole text's layout, `src/text/text_window.hpp`; the reveal unit is code points but
+CR and LF, spaces dropped at a wrap counted), `gfx::measure_lines`; `Ui::set_reveal_chars` (`ui_reveal_chars.cpp`).
+A queue-only program links no drawing (ctest `dialogue_queue_only_links_no_drawing`, pc-release); self-check `30B775F9`.
 Collision and tilemaps (spec 012, implemented; demo
 `examples/platformer`): `<nnh/collision.hpp>` (pure, only `<nnh/math.hpp>`) — box queries, `collision::move`
 through a `Grid` the game describes (its own `Cell` array or a callback; solid and one-way cells, no tunnelling),
@@ -389,6 +403,9 @@ build/pc-debug/tools/nnh/nnh run hierarchy [--pc] --script examples/hierarchy/te
 build/pc-debug/tools/nnh/nnh run audio [--pc] --script examples/audio/tests/speech.nnhs   # speech page: ducks, channel, pause, self-check 2611094F
 build/pc-debug/tools/nnh/nnh run audio [--pc] --script examples/audio/tests/bench.nnhs    # mix, streamed formats, memory (60 Hz judged in Development)
 AUDIO_DEMO=speech NNH_EXIT_AFTER_FRAMES=60 NNH_SCREENSHOT=build/speech.png build/pc-debug/examples/audio/audio.exe   # mixer (default)|speech|check|bench
+build/pc-debug/tools/nnh/nnh run dialogue [--pc] --script examples/dialogue/tests/check.nnhs   # radio, pages, cutscene, self-check 30B775F9
+build/pc-debug/tools/nnh/nnh run dialogue [--pc] --script examples/dialogue/tests/bench.nnhs   # queue/mode update costs, 60 Hz (judged in Development)
+DIALOGUE_SHOT=pages NNH_EXIT_AFTER_FRAMES=100 NNH_SCREENSHOT=build/pages.png build/pc-debug/examples/dialogue/dialogue.exe   # radio|pages|cutscene; DIALOGUE_DEMO=check|bench
 build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/check.nnhs   # 3D: self-check A3BF4EDF, probe pixels, to_screen
 MODELS_DEMO=check NNH_EXIT_AFTER_FRAMES=70 build/pc-debug/examples/models/models.exe     # showcase (default)|check|bench|smoke
 UI_SHOT=options NNH_EXIT_AFTER_FRAMES=30 NNH_SCREENSHOT=build/ui.png build/pc-debug/examples/ui/ui.exe   # title|options|list|grid|dialog|modal|theme2

@@ -87,6 +87,11 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
   what to use instead; deprecated `nnh_add_game()` keywords print a CMake deprecation warning and still work
   ([version.md](docs/api/version.md#deprecating-an-api)).
 - The 1.x promise: what stays stable, what is experimental, what may change ([stability.md](docs/api/stability.md)).
+- Part of a text drawn with the layout of the whole text: `TextOptions::first_line` and `line_count` (a window of
+  wrapped lines, without an ellipsis), `max_chars` (only the first characters, each where the whole text puts it; spaces
+  dropped at a wrap count), `gfx::measure_lines` (a record per wrapped line), and `Ui::set_reveal_chars` for labels in
+  the same unit: typewriters and pages where no word moves ([text.md](docs/api/text.md#drawing-part-of-a-text); spec
+  [036](specs/036-dialogue-and-cutscenes/spec.md)).
 
 ### Changed
 
@@ -134,3 +139,8 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
   sound's length and size without loading it (`audio::sound_info`, also over bytes in host tests); `LimitReached` now
   names the size and `kMaxSoundBytes` ([audio.md](docs/api/audio.md); spec
   [035](specs/035-audio-speech-and-mixing/spec.md)).
+- Dialogue lines and cutscenes (`<nnh/dialogue.hpp>`): a queue of lines that lasts as long as each line's voice clip
+  or its length, reveals it letter by letter, plays its voice and can be cut, advanced and paused, with events and the
+  same frames with or without sound; a cinematic mode with letterbox bars, the game's controls blocked and advance and
+  skip buttons; a ready subtitle that draws a line as pages ([dialogue.md](docs/api/dialogue.md); guide
+  [dialogue and cutscenes](docs/guides/dialogue-and-cutscenes.md); spec [036](specs/036-dialogue-and-cutscenes/spec.md)).

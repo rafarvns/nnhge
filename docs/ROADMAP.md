@@ -435,8 +435,8 @@ spec; the order below is a proposal.
      **console checks pending** (2026-12-07: D60; [plan](../specs/035-audio-speech-and-mixing/plan.md),
      [tasks](../specs/035-audio-speech-and-mixing/tasks.md)): the `Interface` group, ducks by call and by rule, voice
      fades and position, `SoundChannel`, music from memory, `audio::sound_info` (experimental parts of
-     [audio](api/audio.md)); `examples/audio` gains a speech page, a self-check (`2611094F`) and a bench; checked on
-     the PC and Linux; pending: `speech.nnhs` and `bench.nnhs` on the Old 3DS XL (the 60 Hz verdict, the costs for
+     [audio](api/audio.md)); `examples/audio` gains a speech page, a self-check (`2611094F`) and a bench; reviewed
+     ([review](reviews/2026-12-07-spec-035.md)) and checked on the PC and Linux; pending: `speech.nnhs` and `bench.nnhs` on the Old 3DS XL (the 60 Hz verdict, the costs for
      the API page, by ear: a smooth duck, no click); part B (the build converts audio, DSP-ADPCM speech: D61) later
    - [ ] [036 Dialogue lines and cutscene presentation](../specs/036-dialogue-and-cutscenes/spec.md)
    - [ ] [040 3D presentation](../specs/040-3d-presentation/spec.md)

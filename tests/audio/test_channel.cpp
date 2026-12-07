@@ -131,6 +131,22 @@ NNH_TEST(channel_paused_starts_next_paused) {
     nnh::shutdown();
 }
 
+// Review 2026-12-07: a paused voice is silent, so a replaced one is cut at once even with a cut fade; else its fade
+// waited on its pause for ever (the channel resumes only its new voice) and the voice was never freed.
+NNH_TEST(channel_paused_with_cut_fade_frees_the_replaced_voice) {
+    Sounds s = start();
+    auto sub = count_finished();
+    SoundChannel radio({.cut_fade = secs(4)});
+    const Voice one = radio.play(s.line);
+    radio.set_paused(true);
+    const Voice two = radio.play(s.line);
+    CHECK(!audio::playing(one) && audio::playing(two));
+    radio.set_paused(false);
+    frames(8);
+    CHECK(!audio::playing(one) && audio::playing(two) && g_finished == 0);
+    nnh::shutdown();
+}
+
 NNH_TEST(channel_uses_its_group_and_priority) {
     Sounds s = start(true, {.audio = {.voices = 1}});
     SoundChannel ui({.group = AudioGroup::Interface, .priority = 7});

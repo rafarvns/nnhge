@@ -105,8 +105,9 @@ void commit(const ReloadItem&, void* state) {
             VoiceState& v = a.voices.at(i);
             if (v.sound_slot != n.slot) return;
             const Voice handle{static_cast<std::uint16_t>(i), v.generation};
+            const bool quiet = v.quiet; // a voice a channel replaced (spec 035 FR-6): it already ended for the game
             end_voice(i);
-            events::publish(SoundFinished{handle});
+            if (!quiet) events::publish(SoundFinished{handle});
         });
         SoundSlot& s = a.sounds[n.slot];
         if (s.sample != 0 && g_retired_count < kMaxRetired) g_retired[g_retired_count++] = s.sample;

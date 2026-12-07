@@ -69,3 +69,22 @@ NNH_TEST(negative_and_nan_time_assert_or_are_0) {
     }
     nnh::shutdown();
 }
+
+namespace {
+const nnh::Sound* g_cut_line = nullptr;
+nnh::SoundChannel g_radio;
+} // namespace
+
+// Review 2026-12-07: a channel's cut fade is a time too (FR-11): negative or NaN asserts, else counts as 0 (a cut).
+NNH_TEST(channel_negative_cut_fade_asserts_or_cuts) {
+    Sounds s = start();
+    g_cut_line = &s.line;
+    for (float bad : {-0.5f, std::nanf("")}) {
+        g_radio = nnh::SoundChannel({.cut_fade = bad});
+        g_voice = g_radio.play(s.line);
+        CHECK(asserts_or_is_ignored([] { g_radio.play(*g_cut_line); }));
+        if constexpr (!nnh::build::kAssertsEnabled) CHECK(!audio::playing(g_voice) && g_radio.playing());
+        g_radio.stop();
+    }
+    nnh::shutdown();
+}

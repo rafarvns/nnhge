@@ -181,7 +181,7 @@ public:
 
     /// Plays `sound` with `options` (its group and priority are the channel's), replacing the voice it plays (no
     /// SoundFinished for that one; with a cut fade its handle stays live until the fade ends). On a paused channel
-    /// the new voice starts paused. @return the voice, or {} if it was dropped (every voice busy).
+    /// the new voice starts paused and the replaced one is cut at once (it is silent: no fade). @return the voice, or {} if it was dropped (every voice busy).
     Voice play(const Sound& sound, PlayOptions options = {});
     void stop();
     void set_paused(bool paused);

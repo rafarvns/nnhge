@@ -62,6 +62,36 @@ NNH_TEST(sound_reload_same_handle_new_samples_and_voices_stopped) {
     nnh::shutdown();
 }
 
+// Review 2026-12-07: a voice a SoundChannel replaced (fading out quietly) publishes nothing when its Sound is reloaded;
+// the channel's live voice does (spec 035 FR-6 with spec 031 Q7).
+NNH_TEST(sound_reload_keeps_a_replaced_channel_voice_quiet) {
+    RELOAD_DEV_ONLY();
+    char index[64];
+    start_sounds(index, sizeof index);
+    {
+        nnh::Sound blip = std::move(nnh::load_sound("sfx/blip").value());
+        nnh::SoundChannel radio({.cut_fade = 1.0f});
+        const nnh::Voice first = radio.play(blip);
+        const nnh::Voice second = radio.play(blip); // `first` fades out over a second, quietly
+        CHECK(nnh::audio::playing(first) && nnh::audio::playing(second));
+        struct Seen {
+            int finished = 0;
+            nnh::Voice last;
+        } seen;
+        auto sub = nnh::events::subscribe<nnh::SoundFinished>([&seen](const nnh::SoundFinished& e) {
+            ++seen.finished;
+            seen.last = e.voice;
+        });
+        const Put batch[] = {Put{"sfx/blip.wav", g_long, g_long_size}};
+        reload_test::send_batch(1, batch, 1);
+        for (int i = 0; i < 5 && nnh::assets::reload_count() == 0; ++i) CHECK(nnh::frame());
+        CHECK(nnh::assets::reload_count() == 1);
+        CHECK(!nnh::audio::playing(first) && !nnh::audio::playing(second));
+        CHECK(seen.finished == 1 && seen.last == second);
+    }
+    nnh::shutdown();
+}
+
 namespace {
 
 std::uint8_t g_new[64 + 16000 * 2];

@@ -31,6 +31,9 @@ std::size_t fixture(const char* dir, const char* name) {
     return size < sizeof g_file ? size : 0;
 }
 
+/// A result's error code, or None when it succeeded (so a wrong success fails a CHECK instead of crashing the run).
+ErrorCode code_of(const nnh::Result<SoundInfo>& r) { return r ? ErrorCode::None : r.error().code; }
+
 /// A byte source over g_file that counts the bytes it was asked for.
 struct Counting {
     std::size_t size = 0;
@@ -102,7 +105,7 @@ NNH_TEST(facts_truncated_is_corrupted) {
     for (const char* name : {"truncated.wav", "truncated.ogg"}) {
         const std::size_t size = fixture("audio", name);
         CHECK(size > 0);
-        CHECK(audio::sound_info(g_file, size).error().code == ErrorCode::Corrupted);
+        CHECK(code_of(audio::sound_info(g_file, size)) == ErrorCode::Corrupted);
     }
     const std::size_t size = fixture("sounds", "sweep_stereo_32k_loop.ogg");
     for (std::size_t cut : {std::size_t{3}, std::size_t{20}, std::size_t{60}, size - 1}) {
@@ -114,18 +117,18 @@ NNH_TEST(facts_bad_crc_is_corrupted) {
     for (const char* name : {"bad_crc_first.ogg", "bad_crc_last.ogg"}) {
         const std::size_t size = fixture("audio", name);
         CHECK(size > 0);
-        CHECK(audio::sound_info(g_file, size).error().code == ErrorCode::Corrupted);
+        CHECK(code_of(audio::sound_info(g_file, size)) == ErrorCode::Corrupted);
     }
 }
 
 NNH_TEST(facts_unknown_format_is_unsupported) {
     std::size_t size = fixture("audio", "unknown.bin");
-    CHECK(size > 0 && audio::sound_info(g_file, size).error().code == ErrorCode::Unsupported);
+    CHECK(size > 0 && code_of(audio::sound_info(g_file, size)) == ErrorCode::Unsupported);
     size = fixture("sounds", "bad_not_ogg.ogg");
-    CHECK(audio::sound_info(g_file, size).error().code == ErrorCode::Unsupported);
+    CHECK(code_of(audio::sound_info(g_file, size)) == ErrorCode::Unsupported);
     for (const char* name : {"bad_24bit.wav", "bad_3ch.wav", "bad_96k.wav"}) {
         size = fixture("sounds", name);
-        CHECK(audio::sound_info(g_file, size).error().code == ErrorCode::Unsupported); // what load_sound refuses
+        CHECK(code_of(audio::sound_info(g_file, size)) == ErrorCode::Unsupported); // what load_sound refuses
     }
     CHECK(audio::sound_info(g_file, 0).error().code == ErrorCode::Unsupported);
     CHECK(audio::sound_info(nullptr, 5).error().code == ErrorCode::InvalidArgument);

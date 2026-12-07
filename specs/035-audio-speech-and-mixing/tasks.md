@@ -1,6 +1,6 @@
 # Tasks 035: Audio for speech and mixing
 
-Status: approved 2026-12-07 (with plan.md, under the maintainer's delegation); part A stages 0-8.1 done 2026-12-07 (T8.2 review and final Linux pass, then stage 9 on the console: pending)
+Status: approved 2026-12-07 (with plan.md, under the maintainer's delegation); part A stages 0-8 done 2026-12-07 (review and final Linux pass included): **implemented, console checks pending** (stage 9, with the maintainer)
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
 Each task is one or a few TDD loops (test first, then code). `[P]` = can be done in parallel with the previous task.
@@ -139,9 +139,12 @@ tests unchanged and green; `python -I scripts/docs_tool.py check`.
   (Unreleased); `CLAUDE.md`'s audio paragraph; `docs/ROADMAP.md` ("implemented, console checks pending");
   `specs/README.md`; the hot-reload section of `docs/api/assets.md` (Q10) — test: `python -I scripts/docs_tool.py check`
   — covers VIII, AC-13
-- [ ] **T8.2** One independent review (`nnh-reviewer`, against the branch's base) and the `final` Linux pass
+- [x] **T8.2** One independent review (`nnh-reviewer`, against the branch's base) and the `final` Linux pass
   together (`FUZZ="tests/fuzz_sound_facts" scripts/vm_check.sh final`); fixes re-checked with `fast` — files:
-  `docs/reviews/2026-12-07-spec-035.md`, plan.md ("Part A results") — covers X, the guards
+  `docs/reviews/2026-12-07-spec-035.md`, plan.md ("Part A results") — covers X, the guards. Done 2026-12-07: two
+  important and two should-fix findings fixed test-first (`channel_paused_with_cut_fade_frees_the_replaced_voice`,
+  `sound_reload_keeps_a_replaced_channel_voice_quiet`, `channel_negative_cut_fade_asserts_or_cuts`, `code_of` in the
+  facts tests); four nits left for the maintainer
 
 ## Stage 9 — console checks (pending, with the maintainer)
 

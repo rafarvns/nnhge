@@ -8,7 +8,9 @@ namespace nnh {
 
 Voice SoundChannel::play(const Sound& sound, PlayOptions options) {
     if (audio::playing(voice_)) {
-        if (options_.cut_fade > 0.0f) {
+        // A paused voice is silent (nothing to click) and its fade would wait on its pause for ever: cut it at once.
+        // Any time but 0 goes through the fade, so a negative or NaN one asserts (FR-11) and counts as 0 in Release.
+        if (options_.cut_fade != 0.0f && !paused_) {
             detail::voice_fade_out_quietly(voice_, options_.cut_fade);
         } else {
             audio::stop(voice_);

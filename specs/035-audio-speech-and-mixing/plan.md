@@ -379,7 +379,16 @@ the new facts test loads a 21 KB one). Fixed (the source lives for the whole fun
 `an_ogg_larger_than_the_decoders_input_loads_whole`. **Checks:** `ctest` pc-debug and pc-release green (412 and 364),
 `3ds-release` and `3ds-dev` without a warning, Release strings clean (`audio`/`hello` `.3dsx` and `.exe`), Linux `fast`
 (GCC 13, ASan/UBSan: 4298 tests, 0 failures; `fuzz_sound_facts` 2 min, 4.8 M runs). The independent review and the
-`final` Linux pass (T8.2) are the next step.
+`final` Linux pass (T8.2) followed: see "Part A results" below.
+
+**Part A results (T8.2, 2026-12-07).** The independent [review](../../docs/reviews/2026-12-07-spec-035.md) found no
+blocker; two important findings (a paused channel with a cut fade leaked the replaced voice; a hot reload announced a
+replaced channel voice with `SoundFinished`) and two smaller ones (`cut_fade` escaped FR-11's time rule; a facts test
+crashed the run instead of failing a check) were fixed test-first; four nits are left for the maintainer, among them
+the removed-rule envelope above. Seven key lines mutated by hand were each caught. `ctest` pc-debug 412/412 and
+pc-release 364/364, `3ds-release` and `3ds-dev` without a warning; Linux `final`: GCC 13 full ctest (one run of spec
+028's `ui_check_script_pc` raced its first line, 5 reruns passed), GCC 14 and 32-bit 4301 tests, ASan/UBSan clean,
+`fuzz_sound_facts` 10 min (26.2 M runs) clean. Stage 9 (the console) is next.
 
 **Numbers (PC simulator, Debug, 2026-12-07; `bench.nnhs`, not judged in Debug):** `mix` scope 3.2 µs per frame (ducks
 moving, three voices); `"audio music"` per frame: streamed Ogg 32 kHz 120 µs, WAV 32 kHz 22 µs, Ogg 16 kHz 58 µs, the

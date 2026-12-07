@@ -221,7 +221,9 @@ radio.play(line2);                             // line1 fades out over 30 ms, qu
 | `playing()`, `voice()`, `position()` | its voice is live (paused counts); the voice or `{}`; `audio::position(voice())` |
 
 - A replaced voice publishes no `SoundFinished` (with a cut fade, not even if it reaches its end during the fade; its
-  handle stays live until the fade ends). A voice that plays to its end publishes `SoundFinished` as usual: playing
+  handle stays live until the fade ends). On a paused channel the replaced voice is cut at once: it is silent, so
+  there is nothing to fade. `cut_fade` is a time like any other: negative or NaN asserts in Debug/Development and
+  cuts at once in Release. A voice that plays to its end publishes `SoundFinished` as usual: playing
   lines one after the other is "on `SoundFinished` for the line's voice, play the next".
 - Destroying the channel doesn't stop its voice. ("Channel" here is never a file's mono/stereo channel count.)
 

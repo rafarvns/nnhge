@@ -1,8 +1,10 @@
 # Spec 035: Audio for speech and mixing
 
-Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open
-questions); the twelve open questions decided the same day, with the [plan](plan.md) (D60, D61) and the
-[tasks](tasks.md): part A (the mixer at run time) is built first, part B (the build side) later
+Status: **part A implemented, console checks pending** (2026-12-07: built, independently
+[reviewed](../../docs/reviews/2026-12-07-spec-035.md) and checked on the PC and Linux; the console runs of stage 9 wait
+for the maintainer); part B (the build side) later. Approved 2026-12-07 (the maintainer approved specs 035–042 together
+and delegated the order and the open questions); the twelve open questions decided the same day, with the
+[plan](plan.md) (D60, D61) and the [tasks](tasks.md)
 Author: NNHGE maintainers · Date: 2026-12-07
 Depends on: [spec 008](../008-audio/spec.md) (sounds, voices, groups, streamed music, the silent fallback),
 [spec 007](../007-assets-and-romfs/spec.md) (the assets folder and the build's checks),

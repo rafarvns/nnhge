@@ -1,7 +1,9 @@
 # Spec 037: Deterministic game-logic kit
 
-Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open
-questions; the nine are decided below, each with its reason); [plan](plan.md) and [tasks](tasks.md) written the same
+Status: **part A implemented 2026-12-07** on the PC and Linux; **console checks pending**; part B later (see
+[tasks](tasks.md)). **Q1's measured fallback applied: the simulator's default is `keep`** (three unit tests differ with
+the mode on: [plan, AC-8 report](plan.md#ac-8-report)). Approved 2026-12-07 (the maintainer approved specs 035–042
+together and delegated the order and the open questions; the nine are decided below, each with its reason); [plan](plan.md) and [tasks](tasks.md) written the same
 day (D58, D59; part A is built first, part B and the console checks are listed there)
 Author: NNHGE maintainers · Date: 2026-12-07
 Depends on: [spec 002](../002-core-foundation/spec.md) (time, the platform contract, build flavors),
@@ -268,7 +270,11 @@ in [plan.md](plan.md); the answers he may want to revisit are gathered under "Fo
 Decisions taken for you that you may want to look at again (each is cheap to change while the headers are
 experimental):
 
-1. **The simulator flushes subnormals by default, in Release too** (Q1). Opt-out: `NNH_SIM_SUBNORMALS=keep`.
+1. **The simulator was to flush subnormals by default, in Release too** (Q1). **It does not yet**: AC-8's measurement
+   found three engine unit tests whose results change with the mode on (they feed subnormal values on purpose; no
+   example golden moves), so by Q1's own rule the default is `keep` and the mode is asked for with
+   `NNH_SIM_SUBNORMALS=flush`. The warning (Q6) is on by default either way. **Your call**: the list and a
+   recommendation are in the [plan's AC-8 report](plan.md#ac-8-report); flipping it is two constants and three tests.
 2. **No `.nnhs` command for subnormals** (Q6): scripts use `expect-value` on a watch. Say so if you want
    `fail-on-subnormal` after all; its spelling is then final for 1.x.
 3. **PCG32** as the generator and **FNV-1a 32** as the checksum (Q4, Q5).
@@ -281,3 +287,8 @@ experimental):
 7. **Six new headers** instead of additions to `math.hpp` and `time.hpp` (Q3); `time::FixedStep` unchanged (Q9).
 8. **Pending on the console** (you only press Y): `check.nnhs` (the sums equal the PC's, the two benches of AC-10)
    and `probe.nnhs` (the three fine points of Q2).
+9. **Added while building** (each in the plan's "Refinements"): `Random::range` takes `int` (on the 3DS
+   `std::int32_t` is `long`, which made `range(1, 6)` ambiguous); the 3DS reads its status flags for
+   `take_subnormal()` already, unverified until the probe runs; the watch counts the game's code only (the engine's
+   drawing and paused ticks are left out); the example counts its frames from a button press, because a script does
+   not attach on the same frame every run.

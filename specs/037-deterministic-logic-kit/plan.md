@@ -1,7 +1,9 @@
 # Plan 037: Deterministic game-logic kit
 
-Status: approved 2026-12-07 (written under the maintainer's delegation with the spec's nine answers; D58 and D59
-proposed for his review); not implemented yet
+Status: **part A implemented 2026-12-07** on the PC and Linux (results at the end; console checks pending, part B
+later). Approved 2026-12-07 (written under the maintainer's delegation with the spec's nine answers; D58 and D59
+proposed for his review). **The simulator's default is `keep`, not flush**: the AC-8 measurement found three unit tests
+that differ ([report](#ac-8-report))
 Spec: [spec.md](spec.md)
 
 Branch `feat/037-deterministic-logic-kit` (worktree `nnhge-wt-gaps`), first of the chain 037 → 035 → 036 → 040 → 041
@@ -309,7 +311,119 @@ callable **before** `platform::init()` (they touch only the CPU's control word);
 
 ### AC-8 report
 
-*(filled by T6.1: the list of differences between the two runs, or "none".)*
+Measured 2026-12-07 on Windows (WinLibs GCC, `pc-debug` and `pc-release`) and on the Linux VM (GCC 13, clang 18
+ASan/UBSan). "Before" is the tree without this spec; "keep" and "flush" are the tree with it, without the mode and
+with `NNH_SIM_SUBNORMALS=flush`.
+
+| Run | Result |
+|-----|--------|
+| before, `pc-debug`: full `ctest` and the check script of every example (25) | 402 of 402 passed; the scripts' result lines kept |
+| keep, `pc-debug`: the same, plus this spec's tests | 412 of 412 passed; **every script line identical** to before |
+| flush, `pc-debug`: the same (without the `consumer` labels, which build other trees) | **`unit` and `unit_reverse` fail** (three tests, below); every other test passes; **every script line identical** to before: no example golden moves |
+| keep / flush, `pc-release` (without the `consumer` labels) | 352 of 352 / the same two fail (two tests: the save dump is Debug/Development only) |
+| Linux VM, GCC 13 and ASan/UBSan: `nnh_tests` keep / flush | 4214 tests, 0 failures / the same three tests fail (32 checks) |
+| Linux VM: the example's `check.nnhs` keep and flush, `probe.nnhs` and `subnormals.nnhs` flush | `nnh: PASS`, the PC's sums |
+
+**The differences (flush only), all in unit tests that feed subnormal values on purpose:**
+
+1. `order_keys_order_finite_floats_as_the_floats_compare` (`tests/collision/test_box_keys.cpp`): its value list holds
+   ±1.4e-45. With the mode on a float comparison reads them as zero (`-tiny < 0` is false) while the integer order
+   key still orders them, so "the key orders as the floats compare" is false for those pairs. On the console the
+   comparison behaves the same way: the test states a PC-only fact for subnormals (the page already says boxes of
+   subnormal size are not guaranteed identical).
+2. `bit_tests_match_finite_and_greater_than_zero` (the same file): the same list against `> 0` computed by the FPU.
+3. `save_golden_files_dump_to_their_committed_text` (`tests/saves/test_golden.cpp`, Debug/Development): the dump's
+   text of a golden save that holds a subnormal float differs when the float is read with the mode on.
+
+**So, by the rule decided in Q1, the default is `keep`** (the constant `kFlushByDefault` in
+`engine/platforms/pc/src/float_env_pc.cpp`, and its twin for the test runner in `tests/framework/float_mode.cpp`),
+and the mode is asked for with `NNH_SIM_SUBNORMALS=flush`. The warning of FR-15 is on by default in either mode, so
+the bug the spec exists for is still reported without anyone asking. Recommendation for the maintainer: change the
+three tests to state what holds on the console (skip subnormals in the two collision lists, or run them under
+`FlushScope{false}`; decide what the save dump should print for a subnormal), then flip the two constants and the
+test `simulator_default_keeps_for_now`.
+
+**Other findings of the runs:**
+
+- `examples/hierarchy`'s check script now shows the warning at frame 1544, in both modes, during its bench's keep-world
+  reparenting phase: something there computes a value too small for a float. Its sums and verdicts are unchanged.
+  Not looked into here (a non-goal: the engine's float math is not changed by this spec).
+- `nnh run --pc --script` does not start on the same frame every run (frame 4 or 5 here): sum lines counted from the
+  program's start differed by a frame between runs. The example counts frames from a button press (`tap A`); the
+  guide says so.
+- When a script fails while inputs sent ahead are still pending, `nnh` printed `FAIL` and then did not exit, with the
+  simulator still running (seen twice, both with a failing `expect` early in `check.nnhs`; a failure at the script's
+  end exits as it should). Not looked into here.
+
+## Part A results (2026-12-07)
+
+### Stage 0 (baseline)
+
+- `ctest` `pc-debug`: 402 of 402 (2,559 s with the `consumer-full` builds). `3ds-release` `hello.3dsx`: 247,404 bytes,
+  SHA-256 `3e8ecc56bfcafb4f6ae3bc3a5dde649a31e2a1c03d7e5baee984e67d5c92312d`. `pc-release` `hello.exe`: 285,373 bytes
+  (text 134,588), 3,001 symbols. The full `pc-release` `ctest` was run after the change only (keep and flush), not
+  before: the Debug run is the "before" of AC-8, and Release logs no result lines.
+- Include cost (T0.2; best of five `g++ -O2 -c` of an empty file plus one include, measured while another job ran,
+  about ±20 ms): nothing 490 ms, `<cstdint>` 485, `nnh/math.hpp` 487, `<type_traits>` 515, `<bit>` 543. So
+  `checksum.hpp` reads float bits with `__builtin_bit_cast` (GCC, clang and MSVC have it) and does not include `<bit>`.
+  The kit's headers: `random.hpp` 510, `checksum.hpp` 561, `smooth.hpp` 490, `step_clock.hpp` 507, `floats.hpp` 484,
+  `logic3d.hpp` 557.
+
+### Refinements found while building
+
+- **`Random::range(int, int)`**, not `std::int32_t`: on the 3DS `std::int32_t` is `long`, and `rng.range(1, 6)` was
+  ambiguous with the float form (found by the 3DS build; `int` is 32 bits on every target, checked by a
+  `static_assert`).
+- PCG32's reference values (42, 54) quoted in this plan are right: the implementation written from the algorithm's
+  description gives them, at compile time and at run time; seed 0, stream 0 gives `E4C14788 379C6516`. The other
+  goldens of `Random` and `hash` were computed by a second implementation (Python) before being written into the tests.
+- `step_clock.hpp` includes `<nnh/assert.hpp>` (a bad rate asserts, constitution X) besides `<cstdint>` and `math.hpp`;
+  `StepClock::max_steps()` added. Most helpers are `constexpr` (the plan's block shows some without it).
+- **The watch is finer than one take per frame**: `subnormal_watch_frame` (start of `nnh::frame()`: the game's code of
+  the frame that ended), `_drop` (after the engine's drawing, and after the platform's work and paused ticks),
+  `_keep` (after scene changes). Four calls in `app.cpp`, all in Debug/Development branches. So a warning means the
+  game's own arithmetic, not SDL's or the engine's drawing. `take_subnormal()` and the frame count share the flags
+  without hiding anything from each other.
+- With `NNH_SIM_SUBNORMAL_WARN=off` nothing is counted either (the contract's `Off`).
+- Two warning texts: `... a float result was too small for the 3DS and became 0 ...` (flushing) and `... a float was
+  too small for the 3DS, which reads it as 0 (a subnormal; ...)` (not flushing, or a subnormal operand).
+- **3DS**: `float_flags_take()` reads and clears FPSCR's cumulative bits UFC and IDC (inline `vmrs`/`vmsr`), with the
+  warning policy `Off`: only `take_subnormal()` sees them, and the probe's line `probe: flags seen` answers part B's
+  question. Unverified until the console run.
+- The fake platform's policy is `Off` after `reset()` (the engine's other tests log nothing new); tests set it, add
+  flags (`add_float_flags`) and simulate the platform's own arithmetic (`set_float_flags_per_begin_frame`).
+- The test runner's mode is registered by `tests/framework/float_mode.cpp`, listed in the executables that link a
+  platform (`nnh_tests`, the conformance tests): `nnh_test_framework` is also linked by tools that have no platform.
+  The summary line ends with `(subnormals kept)` or `(subnormals flushed)`.
+- The probe logs one line per frame (a script's `expect` window starts after the previous match's frame) and gained
+  three lines: an exactly representable tiny product, a tiny `double` product, and `flags seen`. Its "rounds up to
+  the smallest normal" operands are `0x3F000001 × 0x00FFFFFE` (the first choice, `0x00FFFFFF × 0.5`, is exact: no
+  rounding).
+- The simulator's answers to the probe (x86, flush): tiny product `00000000`; tiny negative product `80000000`; rounds
+  up to the smallest normal `00800000`; subnormal operands `00000000`; `0/0` `FFC00000`; NaN payload + 1 `7FC01234`;
+  flags seen 1.
+- The example: A starts a new run (the sums count frames from the press); `DETERMINISM_DEMO=walk` runs the raw walk,
+  then the smooth one. The raw walk is warned about at **frame 384**; it ends on bits `01874D98` when flushing (the
+  step became zero, the value stands) and on `00000002` when not: the divergence FB-020 described, now visible on a PC.
+- `scripts/check_release_strings.sh` knows the watch's texts and symbol.
+- Not done as planned: T8.6's `vm_check.sh final` and T8.7's independent review belong to the next step of the chain;
+  `vm_check.sh fast` was run instead (GCC 13, clang ASan/UBSan), plus the example's scripts and the flush run there.
+
+### Goldens and numbers
+
+| Thing | Value |
+|-------|-------|
+| The example's self-check (100,000 operations) | `56A3FAFD` (Windows GCC Debug and Release, Linux GCC 13, clang ASan; flushed and kept) |
+| The smoothing sequences' sum (`tests/smooth/test_smooth_flags.cpp`) | `E6E513E9`, flushed and kept; the CPU's flags stay clear over 100,000+ calls in both modes |
+| `check.nnhs` sums (frames 60, 120, 180, 240 of a run) | `A8298A1B`, `88874A74`, `3FA0352A`, `5114D01C` (Windows and Linux, flushed and kept) |
+| `smooth(0.65 → 0, 0.2)` | lands on frame 60 |
+| Every earlier golden (particles `C5EF1A84`, camera `5201E6CF`, queries, prefabs, hierarchy, pathfinding, transitions, ui, live, models, stereo, saves, localization, the platformer replay) | unchanged, in both modes |
+| `3ds-release` `hello.3dsx` | byte-identical to stage 0 (the same SHA-256) |
+| `pc-release` `hello.exe` | 288,670 bytes (+3,297; text +1,032): the platform's float mode, 13 functions; nothing of core |
+| `determinism.3dsx` | 294,996 bytes (`3ds-release`), 371,356 (`3ds-dev`) |
+| 3DS builds | `3ds-release` and `3ds-dev`, every example, no warning |
+| PC bench (`pc-debug`, not judged): 1,000 calls | `Random::next` 0.009 ms, `smooth` 0.019 ms, `Checksum::add(float)` 0.029 ms, `StepClock::advance` 0.021 ms |
+| Sizes | `Random` 16 B, `Checksum` 4 B, `StepClock` 16 B |
 
 ## Risks and alternatives
 

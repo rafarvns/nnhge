@@ -1,0 +1,193 @@
+# Spec 040: 3D presentation: billboards, overlays, fades and blend modes
+
+Status: draft
+Author: NNHGE maintainers · Date: 2026-12-07
+Depends on: [spec 026](../026-3d-foundation/spec.md) (meshes, materials, the 3D pass, stereo, the CPU rasteriser of
+the simulator, pixel probes). Works with spec 041 (stereo comfort uses the near fade) and
+[spec 024](../024-particles/spec.md) (2D particles; see the non-goals) without needing them.
+Source: the game-gaps study,
+[S6](../../docs/plans/2026-12-07-game-gaps.md#s6-3d-presentation-billboards-overlays-fades-and-blend-modes) (entries
+G-18 – G-22, G-24, G-25; the first game's feedback entries FB-011, FB-016, FB-024, FB-045, FB-054 and the fades of
+FB-033). Optional for games (constitution XI); on only when 3D is on.
+
+## Problem and goal
+
+Spec 026 draws lit and unlit meshes, opaque, cut-out or blended. A 3D game also needs a handful of small things to
+make its world *look* right, and today each is a workaround. The first game on the engine, a rail shooter, shows
+the list. Its reticle, halos and sparks are quads it builds itself and turns to the camera by hand each frame
+(FB-016); one of them was 2D first and sat at the wrong depth in stereo. Its reticle is pushed 1.25 radii towards
+the camera because nothing can be drawn over a model (FB-045): unpushed, it showed whole at 35 units, half at 22
+and not at all at 16. Its scenery grows from nothing over the last 90 m because there is no fog (FB-024). Things
+that pass the camera shrink before the near plane, because the plane cuts them into slices. Its lights darken
+bright backgrounds because there is no additive blending. Its sky is an inverted sphere of scale 900 that follows
+the camera inside a far plane of 1,000 (FB-011). And for a grey world in slow motion it ships grey copies of 8
+textures and 16 models, 2.58 MB, because a draw's colour can only be multiplied (FB-054). After this spec each of
+these is an option of a draw, a material or the screen's lighting.
+
+## User stories
+
+- As a game developer, I want to draw a texture at a point of the 3D world, facing the camera, with one call, so
+  that markers, halos, sparks and pickups need no mesh and no rotation maths, and sit at the right depth in stereo.
+- As a game developer, I want many small billboards of one texture to cost about what one draw costs, so that
+  bullets and sparks do not eat the draw budget.
+- As a game developer, I want lights, jets and explosions to add their colour to what is behind them, so that they
+  glow over a bright planet instead of dimming it.
+- As a game developer, I want a marker that nothing hides, at its real depth, so that a lock-on reticle is always
+  visible and still correct in 3D.
+- As a game developer, I want far things to fade into the background colour instead of popping in, so that I can
+  keep the far plane close on a slow console.
+- As a game developer, I want things that come at the camera to fade out instead of being sliced by the near
+  plane, so that close passes look intended.
+- As a game developer, I want to drain the colour from the world for an effect while my ship keeps its colours,
+  so that slow motion or a memory scene needs no second set of assets.
+- As a game developer, I want a sky that stays behind everything and never comes closer, so that I draw it once
+  without sizing it against the far plane.
+
+## Functional requirements
+
+### Billboards
+
+- **FR-1 A quad primitive.** `make_quad` makes a one-sided or two-sided textured rectangle facing the viewer (in
+  the mesh's own space), with a texture region, beside today's `make_plane`.
+- **FR-2 A billboard draw.** One call records a camera-facing quad at a world position: a texture (or a material)
+  and a region of it, a size in world units, a tint, a rotation about the view axis and a pivot. It is an ordinary
+  3D draw: sorted, culled, counted and limited like the others, in the group its material's alpha mode puts it.
+  The game creates no mesh for it.
+- **FR-3 Facing modes.** *Screen-aligned* (parallel to the picture: markers, halos, sparks) and *axis-locked* (it
+  turns only about a given world axis: flames, trees, beams). In stereo both eyes use the centre camera's
+  orientation, so a billboard is flat at the depth of its position.
+- **FR-4 A size in pixels.** Optionally the size is given in screen pixels: the billboard keeps that size on the
+  screen at any distance, while its depth (and so its stereo parallax and its place in the depth order) stays that
+  of its world position.
+- **FR-5 Batches.** Consecutive billboards with the same material are submitted to the GPU together, so that N of
+  them cost far less than N separate draws. The stats report the submissions.
+
+### Blending and depth
+
+- **FR-6 Additive blending.** A material can add its colour (scaled by its alpha) to what is behind it. Additive
+  draws are drawn with the blended group, depth tested, not depth written.
+- **FR-7 Over everything.** A per-draw option makes a draw ignore the depth test: it is drawn after the rest of
+  the 3D pass, in call order among such draws, and is hidden by nothing in 3D. It keeps its world position, so
+  its size, perspective and stereo parallax are unchanged. 2D layers above the world layer still cover it.
+
+### Fades
+
+- **FR-8 Fog.** A screen's 3D settings gain a fog: a colour and a start and end distance from the camera. Surfaces
+  between the two are mixed towards the fog colour, fully fogged at the end, for lit and unlit materials, without
+  making an opaque material blended (so no sorting cost). A material can opt out (a sky, a marker). Off by default.
+- **FR-9 Fading out by distance.** A draw with a blended or additive material can fade its alpha between two
+  distances from the camera, so that the far end of a repeating effect (streaks, rain) disappears instead of
+  popping.
+- **FR-10 Fading out near the camera.** A draw can fade out over a distance range in front of the near plane
+  instead of being cut by it. How an opaque surface fades without becoming a sorted blended draw is open question
+  Q4; the requirement is that a piece of a large opaque mesh that reaches the near range fades where it is close
+  and stays solid elsewhere.
+
+### Colour
+
+- **FR-11 Saturation.** A draw has a saturation factor from 0 to 1: 1 leaves its colours, 0 gives greys of the
+  same brightness, values between mix the two, after lighting. A screen-wide factor with a per-draw override
+  gives "the world grey, the ship in colour" in two lines.
+
+### Background
+
+- **FR-12 At infinity.** A draw can be marked as background: it is drawn before the rest of the 3D pass, follows
+  the camera's position (only the camera's rotation moves it on the screen), is never cut by the far plane, never
+  hides another 3D draw and, in stereo, sits at the parallax of infinity. The mesh is the game's (a sphere, a box,
+  a few quads).
+
+### All of it
+
+- **FR-13 The same picture.** Each feature is drawn by the simulator's rasteriser and by the 3DS backend, and the
+  two agree at probed pixels within a documented tolerance. Everything a game can read back (`to_screen`, stats)
+  gives the same bits on both.
+- **FR-14 Off costs nothing.** With none of the options used, a frame records, submits and draws exactly as today:
+  the goldens of `examples/models` (`A3BF4EDF`, stereo `B3550D40`) do not change.
+- **FR-15 Checked.** Invalid values (a negative size, a fog whose end is not past its start, a non-finite factor)
+  assert in Debug and Development and are ignored in Release, like the existing 3D calls. Nothing allocates in a
+  frame.
+- **FR-16 Measured.** The cost of each feature on the Old 3DS (fog on a full screen, a batch of billboards, an
+  additive full-screen quad, saturation on every draw, a background sphere) is measured and written in the 3D
+  page's "Costs".
+
+## Acceptance criteria
+
+- **AC-1** (FR-1 – FR-4) Unit tests on the recorded draw list: for a set of camera rotations a screen-aligned
+  billboard's normal points at the camera's view axis and an axis-locked one keeps its axis; a billboard of
+  16 pixels measures 16 pixels through `to_screen` at three distances; its per-eye `to_screen` equals that of a
+  point at its position.
+- **AC-2** (FR-5) A test draws 16 billboards of one material and 16 of alternating materials: the stats report 1
+  and 16 submissions.
+- **AC-3** (FR-6) A simulator pixel test: an additive red quad over a blue one gives magenta where they overlap,
+  whichever is drawn first; a blended red one gives red.
+- **AC-4** (FR-7) A pixel test: a small marker at the centre of a larger opaque sphere is visible with the option
+  and hidden without; in stereo its two eye pictures differ by the parallax of its world depth.
+- **AC-5** (FR-8 – FR-10) Pixel tests probe a flat surface at three distances: before the fog's start its own
+  colour, at the middle the mix, past the end the fog colour; a blended streak is invisible past its fade's end;
+  a plane crossing the near range is transparent at its near edge and solid at its far edge.
+- **AC-6** (FR-11) A pixel test: a pure blue lit surface at saturation 0 is a grey of blue's brightness; at 1 it is
+  unchanged; with the screen factor 0 and one draw overriding to 1, that draw keeps its colour.
+- **AC-7** (FR-12) Tests: moving the camera without turning it leaves the background's `to_screen` unchanged; a
+  background sphere of radius 1 is not cut with a far plane of 100; an object in front is drawn over it.
+- **AC-8** (FR-13, FR-14) `examples/models` gains a "presentation" page and `tests/presentation.nnhs`: probe pixels
+  for each feature pass in the simulator and on the console within the tolerance; the existing check and stereo
+  scripts still give `A3BF4EDF` and `B3550D40`.
+- **AC-9** Screenshots `MODELS_SHOT=billboards|additive|overlay|fog|nearfade|grey|sky` in the simulator; the
+  maintainer judges the same pages on the console, mono and stereo, yes or no.
+- **AC-10** (console, FR-16) On the Old 3DS XL in stereo, as targets to be replaced by budgets from the run: 64
+  billboards of one texture cost under 0.5 ms (the first game measured 16 separate small draws at 1.00 ms and the
+  same 16 in two meshes at 0.25 ms); fog on a full-screen scene adds under 0.3 ms; a background sphere costs no
+  more than the same sphere drawn normally; 60 Hz holds on the page that uses everything.
+- **AC-11** `docs/api/gfx3d.md` and `mesh.md` document each option with its cost; `docs/guides/models.md` gains
+  the patterns (a reticle, a halo, a sky, fog matched to the clear colour).
+
+## Non-goals
+
+- **Particles in the 3D pass.** The first game measured the 2D emitter for its speed dust and built one mesh
+  instead. Batched billboards (FR-5) are the piece a 3D emitter would stand on; the emitter itself is not proposed
+  yet (one game's need so far).
+- Cube-map skyboxes, environment maps, shadows, decals, custom shaders.
+- Post-processing of the whole picture (bloom, blur, colour grading), and saturation for 2D draws.
+- Blend modes beyond additive (open question Q6), per-pixel fog shapes (height fog), depth bias.
+- 3D on the bottom screen.
+- Stereo comfort limits and 2D at a depth: spec 041.
+
+## Constraints
+
+- **I**: one API on the PC and the 3DS, no platform `#ifdef` in public headers; every feature is implemented by
+  both the simulator's rasteriser and the 3DS backend before it is done.
+- **II**: the evidence is from an Old 3DS XL in stereo. A small draw costs about 0.06 ms, so 16 one-draw bullets
+  cost 1.00 ms and the same 16 in two meshes 0.25 ms; the sky workaround costs 2 draws and 752 triangles; fill
+  dominates the frame (a planet filling the screen 1.50 ms in one draw, the second eye 3.50 ms), so features that
+  add pixels (additive quads, fades that keep more on screen) must be measured there. The grey copies cost 2.58 MB
+  of the 32 MB linear heap. In the boss fight, 120 to 135 of 3,388 frames would have shown a slice at the near
+  plane without the game's shrink.
+- **III**: no new include in the 3D headers; the 3DS shader changes keep the clean build inside its budget.
+- **V**: no exceptions, no RTTI, no heap allocation per frame, no `virtual` per draw; options are plain members
+  with defaults.
+- **VI**: orientation, sizes, order and batching are pure logic over the draw list, tested first; pixels are
+  verified by simulator pixel tests, console probes and the maintainer's eye.
+- **VIII**: header comments, the API pages, the guide and the example page ship with the code.
+- **XI**: each option is independent and off by default; a 2D game still links no 3D code.
+- **XII (stability)**: everything lands in `<nnh/gfx3d.hpp>` and `<nnh/mesh.hpp>`, which are **experimental**; the
+  additions are experimental too and are listed under `### Experimental` in the changelog. No stable header
+  changes.
+
+## Open questions
+
+- [ ] **Q1 Billboards: a draw call, a helper, or both.** `draw_billboard` with an engine-owned quad (FR-2), only
+  `make_quad` plus a "rotation that faces the camera" helper, or both? Recommendation: both.
+- [ ] **Q2 Batching (FR-5)** in this spec, or after a console measurement shows what it saves?
+- [ ] **Q3 Fog on the console.** The GPU's own fog or a per-vertex factor in the shader; where the setting lives
+  (with the lights, or its own call); and the tolerance between the simulator and the console.
+- [ ] **Q4 The near fade for opaque surfaces.** A dither pattern that drops pixels (no sorting, visible pattern),
+  switching the draw to blended while it is in the near range, or only a per-object factor the game applies (what
+  the first game did by shrinking)? Needs a console spike; the stereo spec depends on the answer.
+- [ ] **Q5 Saturation.** Per draw, per screen with a per-draw override, or both; and is "mix towards a colour" (a
+  white flash on a hit) wanted as a sibling option while the same shader stage is open?
+- [ ] **Q6 Blend modes.** Additive only, or also multiply (shadows, tinted glass)?
+- [ ] **Q7 The background.** A flag on a draw (FR-12), or a per-screen "background mesh" setting?
+- [ ] **Q8 The overlay's order** against blended draws and whether "over everything" also needs "over everything
+  but closer overlays" (several markers).
+- [ ] **Q9 One part or two.** Part A (billboards, additive, overlay: draw-list work) and part B (fog, near fade,
+  saturation, background: shader work on the 3DS), each with its console run?

@@ -1,6 +1,6 @@
 # Spec 038: Measuring a frame
 
-Status: draft
+Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions: each is decided, with its reason, when this spec's plan is written)
 Author: NNHGE maintainers · Date: 2026-12-07
 Depends on: [spec 002](../002-core-foundation/spec.md) (profile scopes, memory regions and stats, the debug
 overlay, build flavors), [spec 013](../013-console-remote/spec.md) (`.nnhs` scripts and the log connection),

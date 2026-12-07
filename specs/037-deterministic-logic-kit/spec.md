@@ -1,6 +1,8 @@
 # Spec 037: Deterministic game-logic kit
 
-Status: draft
+Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open
+questions; the nine are decided below, each with its reason); [plan](plan.md) and [tasks](tasks.md) written the same
+day (D58, D59; part A is built first, part B and the console checks are listed there)
 Author: NNHGE maintainers · Date: 2026-12-07
 Depends on: [spec 002](../002-core-foundation/spec.md) (time, the platform contract, build flavors),
 [spec 015](../015-tweens-and-timers/spec.md) (the frame clock and `Frames`). Works with
@@ -72,7 +74,8 @@ everywhere.
 
 - **FR-7 Folding values.** A checksum value takes integers, bools, floats (by their bits), `Vec2`, `Vec3`, `Quat`
   and byte ranges, in order, and gives a 32-bit result. Feeding a struct with padding is refused at compile time
-  (members are fed one by one). `-0.0f` and `0.0f` are different inputs; the page says so.
+  (members are fed one by one). `-0.0f` and `0.0f` are different inputs; the page says so. Every NaN is folded as
+  the same value (added by Q2's answer: a NaN's bits differ between the PC and the console).
 - **FR-8 Printing.** A helper formats the result as the eight upper-case hex digits the engine's examples print
   (`sum 6056F862`), so a `.nnhs` script's `expect` line can be copied from a PC run.
 
@@ -100,7 +103,7 @@ everywhere.
 
 - **FR-13 Flush to zero in the simulator.** The PC platform can run the game with subnormal results and operands
   treated as zero, as the 3DS's floating-point unit does, for the game's update and draw and the engine's own
-  frame work. Whether this is on by default is open question Q1.
+  frame work. It is on by default in every PC preset (Q1, decided below).
 - **FR-14 The same mode in a game's host tests.** A game's unit tests that run logic without `nnh::init()` can
   turn the same mode on for a scope, so that "no subnormal on the way" tests mean on the host what they mean on
   the console. The same call compiles for every system; where subnormals are always flushed it changes nothing.
@@ -187,26 +190,94 @@ everywhere.
 
 ## Open questions
 
-- [ ] **Q1 Is flush-to-zero on by default in the simulator, and when?** On by default before `v1.0.0` (with an
+All nine were decided on 2026-12-07: the maintainer delegated them with the approval. Each answer is the spec's own
+recommendation where it had one, else the smallest choice that satisfies the requirements. The design behind them is
+in [plan.md](plan.md); the answers he may want to revisit are gathered under "For the maintainer" below.
+
+- [x] **Q1 Is flush-to-zero on by default in the simulator, and when?** On by default before `v1.0.0` (with an
   opt-out for a release or two), on by default only in Debug and Development, or opt-in? Recommendation: on by
   default in every PC preset, decided before the 1.0 tag, after AC-8's measurement.
-- [ ] **Q2 What exactly the 3DS does.** The docs say the console flushes subnormals; the plan must confirm the
+  **Decided (2026-12-07, delegated by the maintainer):** on by default in every PC preset (Debug, Development and
+  Release) and in the engine's own test runner; `NNH_SIM_SUBNORMALS=keep` turns it off for a run. Why: a divergence
+  that only a console shows is the bug this spec exists for, and before `v1.0.0` the change is free (XII). The
+  measured fallback: AC-8 runs everything both ways first; if a golden or a test differs, the list goes into the
+  plan's report and the default stays `keep` (one constant) until the maintainer has seen it.
+- [x] **Q2 What exactly the 3DS does.** The docs say the console flushes subnormals; the plan must confirm the
   exact floating-point mode homebrew runs in (flush-to-zero, default NaN) and that every thread has it, and the
   simulator copies that and nothing more.
-- [ ] **Q3 Where the code lives.** New headers (`<nnh/random.hpp>`, `<nnh/checksum.hpp>`, a step-clock header) or
+  **Decided (2026-12-07, delegated by the maintainer):** confirmed from the installed libctru (disassembly of
+  `__system_initSyscalls` and `initThreadVars`): FPSCR = `0x03000000` on the main thread and on every thread libctru
+  creates, which is flush-to-zero and default NaN on, round to nearest, no trapped exceptions. The simulator copies
+  the flush (results and operands). It cannot copy default NaN on x86, so **the bits of a NaN are outside the
+  promise** and the checksum folds every NaN as one value (FR-7 gained that sentence). Why: this is the hardware
+  mode, read from the code that sets it. Three fine points need the console and are a pending check with its script
+  (`examples/determinism/tests/probe.nnhs`): the sign of a flushed result, a result that rounds up to the smallest
+  normal number (ARM decides "too small" before rounding, x86 after), and whether the status flags can be read
+  there. The kit is correct either way: its helpers never get near those values (FR-6), and the guide lists them.
+- [x] **Q3 Where the code lives.** New headers (`<nnh/random.hpp>`, `<nnh/checksum.hpp>`, a step-clock header) or
   additions to `<nnh/math.hpp>` and `<nnh/time.hpp>`, which are stable? Recommendation: new headers, so the stable
   ones are not marked "with experimental parts".
-- [ ] **Q4 The generator.** Which algorithm (the engine already has an integer mix inside the core), and is its
+  **Decided (2026-12-07, delegated by the maintainer):** six new experimental headers, one per tool:
+  `<nnh/random.hpp>`, `<nnh/checksum.hpp>`, `<nnh/smooth.hpp>`, `<nnh/step_clock.hpp>`, `<nnh/floats.hpp>` and
+  `<nnh/logic3d.hpp>` (the `Vec3`, `Quat` and `Transform3D` forms of the others; the only one that includes the 3D
+  math header). Why: the recommendation; each tool stands alone (XI) and no stable header changes.
+- [x] **Q4 The generator.** Which algorithm (the engine already has an integer mix inside the core), and is its
   sequence promised for all of 1.x once stable?
-- [ ] **Q5 The checksum's algorithm**, and whether the engine's examples move to it. Moving changes their goldens
+  **Decided (2026-12-07, delegated by the maintainer):** PCG32 (XSH-RR 64/32, with a stream number) for the
+  generator: 16 bytes, one 64-bit multiply per number, and published reference values the tests compare with. The
+  stateless hash is built from the integer finalizer the core already uses (its constants copied into the public
+  header; the core's private streams are not touched, FR-4). The sequences may still change while the headers are
+  experimental; they are frozen for 1.x by the changelog entry that declares the header stable. Why: a known,
+  tested generator beats one of our own, and a promise made while experimental could not be taken back.
+- [x] **Q5 The checksum's algorithm**, and whether the engine's examples move to it. Moving changes their goldens
   once; not moving leaves several private copies.
-- [ ] **Q6 The subnormal warning (FR-15)**: on by default in Debug and Development, or asked for by an environment
+  **Decided (2026-12-07, delegated by the maintainer):** FNV-1a 32 over each value's little-endian bytes, which is
+  what every example's private sum already is, so a later move need not change a golden. The examples are not moved
+  in this spec (a non-goal protects their goldens; moving them one by one, each golden shown unchanged, is part B).
+  Why: it is the format the scripts and the docs already show, at four multiplies per 32-bit value on the console.
+- [x] **Q6 The subnormal warning (FR-15)**: on by default in Debug and Development, or asked for by an environment
   variable? And is a script command (`fail-on-subnormal`) wanted? A `.nnhs` command is part of the stable script
   language from the release that ships it (the stability page has no experimental class for commands; see spec
   035's Q12), so its spelling would be final for 1.x.
-- [ ] **Q7 The snap threshold of `smooth`**: absolute (the first game used 1e-6), relative to the values, or a
+  **Decided (2026-12-07, delegated by the maintainer):** the warning is on by default in Debug and Development,
+  once per run; `NNH_SIM_SUBNORMAL_WARN=all` warns on every such frame and `=off` never. **No new script command:**
+  a script checks the count with the commands it has (`expect-value` on a watch the game declares from the query,
+  or `expect` on a line the game logs). Why: a warning nobody had to ask for is what catches the bug; a script
+  command would be frozen for 1.x before one game has used it.
+- [x] **Q7 The snap threshold of `smooth`**: absolute (the first game used 1e-6), relative to the values, or a
   parameter with a default?
-- [ ] **Q8 Hosts other than x86-64.** Is the mode required on ARM64 hosts (a Mac, Windows on ARM) for 1.0, or best
+  **Decided (2026-12-07, delegated by the maintainer):** a parameter with the absolute default 1e-6 (the value the
+  first game's 23,679-frame replay ran with), plus one rule that makes large values land too: when a step no longer
+  changes the value (the remaining distance is below what a float can add at that size), the result is the target.
+  Why: an absolute threshold alone never lands near 1,000, where a float's step is 6e-5.
+- [x] **Q8 Hosts other than x86-64.** Is the mode required on ARM64 hosts (a Mac, Windows on ARM) for 1.0, or best
   effort with a doctor warning?
-- [ ] **Q9 `time::FixedStep`.** It is driven by the wall clock and is not deterministic. Should its page point to
+  **Decided (2026-12-07, delegated by the maintainer):** required on x86 hosts (64-bit, and 32-bit built with SSE
+  math as the Linux check builds it); on any other host the simulator runs without the mode, says so once in the
+  log of Debug and Development builds, and `floats::flush_supported()` answers false. ARM64 hosts and the
+  `nnh doctor` line are part B. Why: the project has no ARM64 host to test on, and untested float-mode code is
+  worse than a clear "not on this host".
+- [x] **Q9 `time::FixedStep`.** It is driven by the wall clock and is not deterministic. Should its page point to
   the step clock, or should it gain a frame-driven mode instead of a new type?
+  **Decided (2026-12-07, delegated by the maintainer):** `FixedStep` stays as it is (stable, wall clock); its page
+  and header comment point to the step clock for anything that must replay. Why: a second mode would change a
+  stable type's meaning, and the two answer different questions.
+
+## For the maintainer
+
+Decisions taken for you that you may want to look at again (each is cheap to change while the headers are
+experimental):
+
+1. **The simulator flushes subnormals by default, in Release too** (Q1). Opt-out: `NNH_SIM_SUBNORMALS=keep`.
+2. **No `.nnhs` command for subnormals** (Q6): scripts use `expect-value` on a watch. Say so if you want
+   `fail-on-subnormal` after all; its spelling is then final for 1.x.
+3. **PCG32** as the generator and **FNV-1a 32** as the checksum (Q4, Q5).
+4. **The checksum folds every NaN as one value** (Q2): an addition to FR-7, because the console's default-NaN
+   mode cannot be copied on a PC.
+5. **`smooth` for `Vec2` and `Vec3` works per coordinate** ([plan](plan.md#smoothing)): each coordinate lands on
+   its own, with no square root and no tiny squares. `approach` moves along the straight line by at most the step
+   (one square root, exact on every system).
+6. **ARM64 hosts (Apple silicon) get no flush mode yet** (Q8), only a log line; part B.
+7. **Six new headers** instead of additions to `math.hpp` and `time.hpp` (Q3); `time::FixedStep` unchanged (Q9).
+8. **Pending on the console** (you only press Y): `check.nnhs` (the sums equal the PC's, the two benches of AC-10)
+   and `probe.nnhs` (the three fine points of Q2).

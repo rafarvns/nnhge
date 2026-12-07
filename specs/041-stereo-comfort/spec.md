@@ -1,6 +1,6 @@
 # Spec 041: Stereo comfort and depth for 2D
 
-Status: draft
+Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions: each is decided, with its reason, when this spec's plan is written)
 Author: NNHGE maintainers · Date: 2026-12-07
 Depends on: [spec 026](../026-3d-foundation/spec.md) part b (stereo: the slider, per-eye drawing, `StereoSettings`,
 the per-eye `to_screen`, eye screenshots), [spec 004](../004-2d-graphics/spec.md) (2D layers),

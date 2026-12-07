@@ -1,6 +1,6 @@
 # Spec 040: 3D presentation: billboards, overlays, fades and blend modes
 
-Status: draft
+Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions: each is decided, with its reason, when this spec's plan is written)
 Author: NNHGE maintainers · Date: 2026-12-07
 Depends on: [spec 026](../026-3d-foundation/spec.md) (meshes, materials, the 3D pass, stereo, the CPU rasteriser of
 the simulator, pixel probes). Works with [spec 041](../041-stereo-comfort/spec.md) (stereo comfort uses the near

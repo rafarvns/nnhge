@@ -1,6 +1,6 @@
 # Spec 042: 3D motion and collision
 
-Status: draft
+Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions: each is decided, with its reason, when this spec's plan is written)
 Author: NNHGE maintainers · Date: 2026-12-07
 Depends on: [spec 026](../026-3d-foundation/spec.md) (`Vec3`, `Quat`, `Ray3`, `Sphere`, `Aabb3`, meshes),
 [spec 015](../015-tweens-and-timers/spec.md) (tween sets, the frame clock), [spec 014](../014-data-assets/spec.md)

@@ -423,7 +423,18 @@ spec; the order below is a proposal.
    it from scratch (`nnh new`, the docs, the release download), as a test of the whole path a newcomer takes; what
    it finds becomes fixes and docs. The first game built on a release candidate (a 3D rail shooter) was studied on
    2026-12-07: [what it built that belongs in the engine](plans/2026-12-07-game-gaps.md) maps its generic code and
-   its feedback log into eight proposed specs and a batch of fixes (a study; the specs are drafts until approved).
+   its feedback log into eight proposed specs and a batch of fixes. The maintainer approved the eight on 2026-12-07
+   and delegated their order and open questions; they are built one at a time, each on the one before:
+   - [ ] [037 Deterministic game-logic kit](../specs/037-deterministic-logic-kit/spec.md): questions decided, plan and
+     tasks written 2026-12-07 (D58, D59); implementation next; **console checks pending** (the sums and benches on
+     the Old 3DS XL, and a probe of how the console flushes tiny floats)
+   - [ ] [035 Audio for speech and mixing](../specs/035-audio-speech-and-mixing/spec.md)
+   - [ ] [036 Dialogue lines and cutscene presentation](../specs/036-dialogue-and-cutscenes/spec.md)
+   - [ ] [040 3D presentation](../specs/040-3d-presentation/spec.md)
+   - [ ] [041 Stereo comfort and depth for 2D](../specs/041-stereo-comfort/spec.md)
+   - [ ] [039 Cached text and textures that change](../specs/039-cached-text-and-dynamic-textures/spec.md)
+   - [ ] [038 Measuring a frame](../specs/038-measuring-a-frame/spec.md)
+   - [ ] [042 3D motion and collision](../specs/042-3d-motion-and-collision/spec.md)
 2. **M9 — 3DS hardware features.** Interfaces that cover every 3DS feature a homebrew game can use. Each one follows
    the usual path (spec → plan → tests → PC simulator stand-in → console check) and is exposed through
    `nnh::system::has(Capability::...)` so games can test for it:

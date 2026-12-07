@@ -1,6 +1,6 @@
 # Spec 039: Cheap static 2D: cached text and textures that change
 
-Status: draft
+Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions: each is decided, with its reason, when this spec's plan is written)
 Author: NNHGE maintainers · Date: 2026-12-07
 Depends on: [spec 004](../004-2d-graphics/spec.md) (textures, the draw list),
 [spec 005](../005-text-and-builtin-font/spec.md) and [spec 029](../029-game-fonts-and-localization/spec.md) (text,

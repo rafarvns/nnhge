@@ -25,8 +25,10 @@ NNHGE is a **portable core** plus **one library per system** that plugs into it.
   math. It never includes a system SDK header.
 - **Platform contract**: small headers (`nnh/platform/video.hpp`, `input.hpp`, `time.hpp`, `fs.hpp`,
   `log.hpp`, `crash.hpp`, `system.hpp`, `remote.hpp` (spec 013, Debug/Development only: bytes to and from the PC
-  that started the game, and reading the screens back), ...) declaring the functions a system library must provide,
-  each documented with its exact behaviour.
+  that started the game, and reading the screens back), `float_env.hpp` (spec 037, D59: whether floats too small to be
+  normal are treated as zero, as the 3DS does, and the CPU's flags that say it happened; **the one area callable before
+  `init()`**: it touches only the calling thread's float control word), ...) declaring the functions a system library
+  must provide, each documented with its exact behaviour.
 - **`nnh::platform_<system>`**: a static library implementing the whole contract for one system, with its
   own folder, CMake target, README, extension headers and notes.
 
@@ -83,7 +85,8 @@ engine/platforms/<system>/src/<area>_<system>.cpp
 engine/platforms/<system>/include/nnh/<system>/...   extension headers (optional)
 engine/platforms/<system>/README.md            requirements, limits, capabilities, setup
 engine/platforms/shared/                       code reused by several platforms (e.g. stdio_fs.cpp: the fs
-                                               contract on C stdio, used by pc and 3ds)
+                                               contract on C stdio, used by pc and 3ds; float_env_host.cpp: the
+                                               host CPU's float mode, used by pc and fake)
 ```
 
 ## Adding a new system (e.g. Switch)

@@ -88,6 +88,14 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
   ([version.md](docs/api/version.md#deprecating-an-api)).
 - The 1.x promise: what stays stable, what is experimental, what may change ([stability.md](docs/api/stability.md)).
 
+### Changed
+
+- The PC simulator warns, in Debug and Development builds, the first time a frame of the game computes or reads a float
+  too small to be normal ("subnormal", below about 1.2e-38): the 3DS treats such floats as zero, so the result may
+  differ on the console. `NNH_SIM_SUBNORMALS=flush` makes a run treat them as zero too, in every preset
+  ([simulator.md](docs/api/simulator.md#subnormal-floats), [determinism](docs/guides/determinism.md); spec
+  [037](specs/037-deterministic-logic-kit/spec.md)).
+
 ### Fixed
 
 - 3DS: after a 3D pass whose last draw was an opaque or cut-out material, the 2D drawn later on both screens (text,
@@ -108,3 +116,11 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
   [030](specs/030-live-values/spec.md)).
 - Hot reload of assets under `nnh run`, and the queries that tell a game what was reloaded
   ([assets.md](docs/api/assets.md#hot-reload); spec [031](specs/031-hot-reload-assets/spec.md)).
+- A deterministic game-logic kit: seeded random numbers and a stateless hash (`<nnh/random.hpp>`), a checksum of game
+  state printed like the examples' sums (`<nnh/checksum.hpp>`), `approach` and `smooth` that land on their target
+  (`<nnh/smooth.hpp>`), step clocks for slow motion and hit-stop with blended drawing (`<nnh/step_clock.hpp>`), their 3D
+  forms (`<nnh/logic3d.hpp>`), and the console's float mode for host tests with a count of the frames that met a
+  subnormal (`<nnh/floats.hpp>`): the same results on the PC and the 3DS ([random.md](docs/api/random.md),
+  [checksum.md](docs/api/checksum.md), [smooth.md](docs/api/smooth.md), [step-clock.md](docs/api/step-clock.md),
+  [logic3d.md](docs/api/logic3d.md), [floats.md](docs/api/floats.md); guide
+  [determinism](docs/guides/determinism.md); spec [037](specs/037-deterministic-logic-kit/spec.md)).

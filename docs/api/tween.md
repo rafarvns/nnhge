@@ -185,9 +185,10 @@ dearest) and 1–4 interpolations. A scene with nothing bound pays one pointer a
 1024 tweens and 4096 steps per set, 64 steps per sequence, 1 hour per time, callback captures 16 B, finish events
 32 B, callback depth 8.
 
-**Determinism notes.** The 3DS and an x86-64 PC both round floats to nearest (libctru sets the FPU so); the 3DS
-flushes subnormals to zero, the PC doesn't. The curves never produce subnormals, but values you tween to
-magnitudes below 2⁻¹²⁶ are not guaranteed bit-identical. Your own easing functions and setters are your code.
+**Determinism notes.** The curves never produce subnormals, but values you tween to magnitudes below 2⁻¹²⁶ are not
+guaranteed bit-identical; rounding and subnormals on the two systems are explained in
+[determinism](../guides/determinism.md). Your own easing functions and setters are your code. To run a set in slow
+motion, update it from a [step clock](step-clock.md#driving-the-engines-frame-driven-modules).
 
 ## Example
 

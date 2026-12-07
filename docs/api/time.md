@@ -51,7 +51,10 @@ Sources: 3DS `svcGetSystemTick` (ARM11 clock, ~268 MHz); PC `SDL_GetTicksNS`; te
 
 ## FixedStep
 
-Runs game logic at a fixed rate, independent of frame hiccups.
+Runs game logic at a fixed rate, independent of frame hiccups. It is driven by the **wall clock**, so two runs never
+take exactly the same steps on the same frames: it does not replay. For logic that must give the same result in the
+simulator and on the console (replays, checksum scripts, slow motion that replays), use the frame-driven
+[`nnh::StepClock`](step-clock.md) instead; see the guide [Determinism](../guides/determinism.md).
 
 ```cpp
 nnh::time::FixedStep logic(60);          // 60 logic steps per second

@@ -63,7 +63,8 @@ Pitfall: `normalize` is overloaded for `Vec3` and `Quat`, so a braced argument i
 - Exact: identities; rotations by the engine's quarter-turn constants (`kQuarterTurn`, `kHalfTurn`,
   `kThreeQuarterTurn`) and their products map axes to axes; a translation-only transform adds once per axis.
 - Same bits on PC (every host compiler) and 3DS for inputs whose magnitudes are 0 or within 2⁻⁶⁰…2⁶⁰. Lengths, norms
-  and determinants below 2⁻¹⁰⁰ are "zero" (an exponent test, so the 3DS's flush-to-zero never changes a result).
+  and determinants below 2⁻¹⁰⁰ are "zero" (an exponent test, so no result depends on subnormals: see
+  [determinism](../guides/determinism.md)).
 - Measured against `double` (tests/math3d/test_math3d_accuracy.cpp): unit quaternions 8.7·10⁻⁷, rotated directions
   1.4·10⁻⁶ (bound 2⁻¹⁸ = 3.8·10⁻⁶); points through chains of 8 transforms with coordinates up to 4096: 3.5·10⁻⁶ of the
   magnitude (bound 2⁻¹⁶); slerp 1.2·10⁻⁷.

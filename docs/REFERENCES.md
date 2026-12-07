@@ -314,3 +314,24 @@ Written from the published designs, no code copied:
 - **Godot** remote debugging with "Synchronize Scene Changes" / resource changes pushed to the running game.
 - Saving through a temporary file and a rename (why the watcher waits for a quiet period instead of reacting to the first
   change event): editors such as Vim and many image editors replace a file instead of writing it in place.
+
+## Deterministic game-logic kit (spec 037)
+
+Written from the published descriptions, no code copied:
+
+- **PCG32** (XSH-RR 64/32), Melissa E. O'Neill, *PCG: A Family of Simple Fast Space-Efficient Statistically Good
+  Algorithms for Random Number Generation* (2014): <https://www.pcg-random.org/> — `nnh::Random`. Its reference
+  implementation's demo output for seed 42, stream 54 (`pcg-c-basic`, Apache-2.0: values only) is a test.
+- Daniel Lemire, *Fast Random Integer Generation in an Interval* (2019): <https://arxiv.org/abs/1805.10941> — the
+  multiply-shift method with rejection behind `Random::below`.
+- **FNV-1a** (Fowler, Noll, Vo; public domain): <http://www.isthe.com/chongo/tech/comp/fnv/> — `nnh::Checksum`, the
+  sum the examples already print.
+- Chris Wellons, *Prospecting for Hash Functions* (the `lowbias32` family of integer finalizers; public domain):
+  <https://nullprogram.com/blog/2018/07/31/> — the mix inside `nnh::hash` (the constants the core already uses).
+- Glenn Fiedler, *Fix Your Timestep!*: <https://gafferongames.com/post/fix_your_timestep/> — drawing between two
+  logic steps (`Stepped<T>`, `StepClock::alpha`); the clock here counts frames, not seconds.
+- ARM, *ARM1176JZF-S Technical Reference Manual*, VFP11 flush-to-zero and default NaN modes (FPSCR bits 24 and 25);
+  Intel, *Software Developer's Manual*, MXCSR flush-to-zero and denormals-are-zero — the float mode the simulator
+  copies. libctru's FPSCR value was read from the installed library's disassembly (plan 037).
+- Design references, no code: **Godot** `lerp`/`move_toward`, `Engine.time_scale`; **Unity** `Mathf.MoveTowards`,
+  `SmoothDamp`, `Time.timeScale` (considered: a float time scale; not chosen, it does not replay).

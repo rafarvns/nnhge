@@ -330,7 +330,7 @@ Every query gives the same bits on every system (PC compilers and the 3DS): deci
 products in `double` of differences of the float inputs; exact for coordinates on a 1/256 px lattice within ±2^17 px,
 plain IEEE arithmetic beyond), results are rounded once to `float`, nothing is fused (`-ffp-contract=off`), and the
 distance uses the IEEE square root, correctly rounded by the standard (one instruction, no `errno`). Inputs of
-subnormal size are not guaranteed identical (the 3DS flushes them). `examples/queries` checks it with a self-check of
+subnormal size are not guaranteed identical (see [determinism](../guides/determinism.md)). `examples/queries` checks it with a self-check of
 4096 rays and 512 box casts whose checksum must be the simulator's on the console.
 
 ## Misuse

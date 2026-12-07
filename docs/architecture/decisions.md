@@ -419,3 +419,16 @@ never through `#ifdef` in game code.
   maintainer's delegation of specs 035–042 (approved together on 2026-12-07, order and open questions delegated). The
   contract gains the area `nnh/platform/float_env.hpp`. D52 noted (not changed): paused ticks are left out of the
   watch. Not implemented yet; the console probe of the 3DS's flush edge cases is pending.
+- 2026-12-07: D58 and D59 **implemented, part A** (PC and Linux; console checks pending). What building it changed in
+  D59: (a) **the default is `keep`, not flush, for now**: the measurement D59 itself required (spec 037 FR-16) found
+  three engine unit tests whose results change with the mode on (collision's `order_key` and bit tests fed subnormal
+  inputs, and the dump of the save goldens), and no example golden; by the rule written into the decision the default
+  falls back and waits for the maintainer (one constant for the simulator, one for the test runner;
+  `NNH_SIM_SUBNORMALS=flush` asks for the mode; the warning is on by default in either mode); (b) the watch is finer
+  than "take the flags at the start of a frame": the flags taken there belong to the game's code of the frame that
+  ended, the engine's drawing and the platform's work inside `nnh::frame()` are dropped, scene changes are kept, so a
+  warning means the game's own arithmetic; (c) the 3DS platform reads FPSCR's cumulative bits for
+  `take_subnormal()` (unconfirmed until the console probe; its warning policy stays Off); (d) `step_clock.hpp` also
+  includes `<nnh/assert.hpp>` (a bad rate asserts). A finding for a later look: `examples/hierarchy`'s bench (its
+  keep-world reparenting phase) is warned about at frame 1544 of its check script, in both modes; its sums are
+  unchanged. See [plan 037](../../specs/037-deterministic-logic-kit/plan.md#ac-8-report).

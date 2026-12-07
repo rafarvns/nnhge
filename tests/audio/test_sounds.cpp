@@ -129,6 +129,17 @@ NNH_TEST(sound_errors_are_reported) {
     CHECK(nnh::load_sound("sfx/jump").error().code == ErrorCode::Unsupported); // before init
 }
 
+NNH_TEST(load_sound_limit_message_names_both_sizes) { // spec 035 FR-10
+    start();
+    auto huge = nnh::load_sound("sfx/huge");
+    CHECK(huge.error().code == ErrorCode::LimitReached);
+    CHECK(std::strstr(huge.error().message, "4194308") != nullptr); // 2 M + 2 frames, 16-bit mono
+    CHECK(std::strstr(huge.error().message, "4194304") != nullptr); // kMaxSoundBytes
+    auto facts = nnh::audio::sound_info("sfx/huge"); // what a loading screen asks first
+    CHECK(facts.ok() && facts.value().bytes == 4194308 && !facts.value().fits());
+    nnh::shutdown();
+}
+
 NNH_TEST(the_sound_table_has_a_limit) {
     start({.audio = {.max_sounds = 2}});
     auto a = nnh::load_sound("sfx/jump");

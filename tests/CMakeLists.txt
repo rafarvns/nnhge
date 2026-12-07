@@ -85,14 +85,6 @@ add_executable(nnh_tests
     audio/test_sounds.cpp
     audio/test_voice_table.cpp
     audio/test_wav_reader.cpp
-    audio/test_ramp.cpp
-    audio/test_duck.cpp
-    audio/test_groups.cpp
-    audio/test_duck_rules.cpp
-    audio/test_voice_fade.cpp
-    audio/test_voice_position.cpp
-    audio/test_channel.cpp
-    audio/test_music_memory.cpp
     build/test_flavor.cpp
     camera/test_camera_apply.cpp
     camera/test_camera_convert.cpp
@@ -1775,3 +1767,4 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/determinism.cmake) # spec 037: the determini
 include(${CMAKE_CURRENT_SOURCE_DIR}/consumer.cmake) # spec 032: the consumer game project (labels consumer, consumer-full)
 include(${CMAKE_CURRENT_SOURCE_DIR}/version.cmake) # spec 034: the engine's version and the deprecation rules
 include(${CMAKE_CURRENT_SOURCE_DIR}/release.cmake) # spec 034: the docs tool and the release scripts
+include(${CMAKE_CURRENT_SOURCE_DIR}/audio_mixer.cmake) # spec 035: audio for speech and mixing

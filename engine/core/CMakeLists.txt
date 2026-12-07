@@ -68,6 +68,8 @@ add_library(nnh_core_objects OBJECT
     src/audio/mix_frame.cpp
     src/audio/voice_fade.cpp
     src/audio/channel.cpp
+    src/audio/sound_facts.cpp
+    src/audio/sound_info.cpp
     src/audio/music.cpp
     src/audio/music_slots.cpp
     src/audio/music_memory.cpp

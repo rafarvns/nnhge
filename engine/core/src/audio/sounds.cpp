@@ -28,6 +28,16 @@ Error refuse(ErrorCode code, const char* path, const char* what) {
     return Error::make(code, "\"%s\": %s", path, what);
 }
 
+/// LimitReached for a sound over kMaxSoundBytes (spec 035 FR-10): the size and the limit come first in the message (the
+/// result's text is short), the path last; the log line has it all.
+Error refuse_size(const char* path, std::uint64_t bytes, const char* where) {
+    const auto size = static_cast<unsigned long long>(bytes);
+    const auto limit = static_cast<unsigned long long>(detail::kMaxSoundBytes);
+    NNH_LOG_WARN(audio, "\"%s\": %llu bytes %s, over the limit of %llu (kMaxSoundBytes): play it as music", path, size,
+                 where, limit);
+    return Error::make(ErrorCode::LimitReached, "%llu B > limit %llu B: \"%s\"", size, limit, path);
+}
+
 int free_slot() {
     detail::AudioState& a = audio_state();
     for (int i = 0; i < a.max_sounds; ++i) {
@@ -82,10 +92,9 @@ Result<void> detail::decode_sound(const char* path, const AssetData& file, bool 
         mem::free(arena);
         return result;
     };
-    const std::size_t pcm_bytes = static_cast<std::size_t>(slot.frames) * static_cast<std::size_t>(slot.channels) * 2;
-    if (slot.frames == 0 || pcm_bytes > detail::kMaxSoundBytes) {
-        return finish(refuse(ErrorCode::LimitReached, path, "empty or over 4 MB decoded: play it as music"));
-    }
+    const std::uint64_t pcm_bytes = std::uint64_t{slot.frames} * static_cast<std::uint64_t>(slot.channels) * 2;
+    if (slot.frames == 0) return finish(refuse(ErrorCode::LimitReached, path, "no samples"));
+    if (pcm_bytes > detail::kMaxSoundBytes) return finish(refuse_size(path, pcm_bytes, "decoded"));
     platform::SampleInfo info;
     if (audio_state().available && !platform::sample_create(slot.frames, slot.channels, info)) {
         return finish(refuse(ErrorCode::OutOfMemory, path, "no audio memory left"));
@@ -190,9 +199,7 @@ Result<Sound> load_sound(const char* path) {
     const bool ogg = found.value();
     if (!ogg) { // a WAV's samples are its size: refuse a huge one before reading it
         auto size = assets::size(asset);
-        if (size && size.value() > detail::kMaxSoundBytes + 64 * 1024) {
-            return refuse(ErrorCode::LimitReached, path, "over 4 MB decoded: play it as music");
-        }
+        if (size && size.value() > detail::kMaxSoundBytes + 64 * 1024) return refuse_size(path, size.value(), "in the file");
     }
     auto file = assets::load(asset);
     if (!file) return file.error();

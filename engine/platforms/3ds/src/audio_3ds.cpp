@@ -143,6 +143,8 @@ void voice_stop(int voice) {
 
 bool voice_playing(int voice) { return g_voice_active[voice] && queued(g_voice_buffers[voice]); }
 
+std::uint32_t voice_position(int voice) { return voice_playing(voice) ? ndspChnGetSamplePos(voice) : 0; }
+
 void stream_start(int stream, int channels, const VoiceParams& params) {
     stream_stop(stream);
     g_streams[stream].channels = channels;

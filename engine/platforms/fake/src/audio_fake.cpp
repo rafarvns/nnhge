@@ -37,6 +37,7 @@ void set_audio_available(bool available) { controls().audio_unavailable = !avail
 void set_sample_create_fails(bool fails) { controls().sample_create_fails = fails; }
 
 void finish_voice(int voice) { voice_at(voice)->playing = false; }
+void set_voice_position(int voice, std::uint32_t frame) { voice_at(voice)->position = frame; }
 
 const std::int16_t* sample_frames(platform::SampleHandle sample) {
     FakeSample* s = sample_of(sample);
@@ -106,6 +107,7 @@ void voice_start(int voice, SampleHandle sample, std::uint32_t count, int channe
     v->count = count;
     v->channels = channels;
     v->params = params;
+    v->position = 0;
     ++v->starts;
 }
 
@@ -121,5 +123,10 @@ void voice_stop(int voice) {
 }
 
 bool voice_playing(int voice) { return voice_at(voice)->playing; }
+
+std::uint32_t voice_position(int voice) {
+    const platform_fake::FakeVoice* v = voice_at(voice);
+    return v->playing ? v->position : 0;
+}
 
 } // namespace nnh::platform

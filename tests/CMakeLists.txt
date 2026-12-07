@@ -89,6 +89,9 @@ add_executable(nnh_tests
     audio/test_duck.cpp
     audio/test_groups.cpp
     audio/test_duck_rules.cpp
+    audio/test_voice_fade.cpp
+    audio/test_voice_position.cpp
+    audio/test_channel.cpp
     build/test_flavor.cpp
     camera/test_camera_apply.cpp
     camera/test_camera_convert.cpp

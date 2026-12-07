@@ -66,6 +66,8 @@ add_library(nnh_core_objects OBJECT
     src/audio/duck.cpp
     src/audio/duck_api.cpp
     src/audio/mix_frame.cpp
+    src/audio/voice_fade.cpp
+    src/audio/channel.cpp
     src/audio/music.cpp
     src/audio/music_slots.cpp
     src/audio/music_track.cpp

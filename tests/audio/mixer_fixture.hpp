@@ -51,7 +51,10 @@ inline Sounds start(bool output = true, nnh::AppConfig config = {}) {
     fake::add_asset("music/a.wav", g_track_a, a);
     fake::add_asset("music/b.wav", g_track_b, b);
     CHECK(nnh::init(config));
-    return Sounds{load("sfx/beep"), load("sfx/line")};
+    Sounds sounds{load("sfx/beep"), load("sfx/line")};
+    fake::advance_time(nnh::Duration{16'666'667});
+    CHECK(nnh::frame()); // the clock's first frame has no delta: from here on every frame() is 1/60 s
+    return sounds;
 }
 
 /// One nnh::frame() of 1/60 s.

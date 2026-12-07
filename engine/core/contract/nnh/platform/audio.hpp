@@ -25,7 +25,9 @@ struct VoiceParams {
 /// Memory for a sample, for core to fill.
 struct SampleInfo {
     SampleHandle handle = 0;
-    std::int16_t* frames = nullptr; ///< `count × channels` interleaved values to write
+    /// `count × channels` interleaved values to write; core may read them back (music from memory, spec 035) until
+    /// sample_destroy(), so they stay valid and unmoved until then.
+    std::int16_t* frames = nullptr;
     std::size_t bytes = 0;          ///< memory it uses (core accounts it in the Linear region)
 };
 
@@ -52,6 +54,9 @@ void voice_stop(int voice);
 /// True from voice_start() until a non-looping voice played its last frame or voice_stop(); a paused
 /// voice is playing.
 bool voice_playing(int voice);
+/// The sample frame a voice plays now (0..count-1; a looping voice wraps; 0 for a stopped voice). For presentation
+/// only (spec 035 FR-7): it follows the audio hardware, so it may differ between systems by a few frames.
+std::uint32_t voice_position(int voice);
 
 // Streams (music): PCM the core decodes while the game runs, queued in fixed buffers the platform owns
 // (allocated by audio_init(): kStreams x kStreamBuffers x kStreamBufferFrames stereo frames, counted by

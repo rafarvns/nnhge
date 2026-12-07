@@ -67,6 +67,9 @@ void mixing_register();
 /// Re-sends a voice's gains and rate to the platform (voice_api.cpp).
 void send_voice_params(int index);
 
+/// Fades a voice out and ends it without SoundFinished (voice_fade.cpp; a SoundChannel's cut fade).
+void voice_fade_out_quietly(Voice voice, float seconds);
+
 struct AudioState {
     bool ready = false;
     bool available = false; ///< the platform has audio output

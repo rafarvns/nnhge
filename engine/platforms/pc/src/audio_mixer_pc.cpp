@@ -37,6 +37,13 @@ void PcMixer::voice_stop(int voice) { voices_[voice] = Voice{}; }
 
 bool PcMixer::voice_playing(int voice) const { return voices_[voice].playing; }
 
+std::uint32_t PcMixer::voice_position(int voice) const {
+    const Voice& v = voices_[voice];
+    if (!v.playing || v.sample == nullptr || v.position < 0) return 0;
+    const auto at = static_cast<std::uint32_t>(v.position);
+    return at < v.sample->count ? at : (v.sample->count > 0 ? v.sample->count - 1 : 0);
+}
+
 bool PcMixer::sample_in_use(const PcSample* sample) const {
     for (const Voice& v : voices_) {
         if (v.playing && v.sample == sample) return true;

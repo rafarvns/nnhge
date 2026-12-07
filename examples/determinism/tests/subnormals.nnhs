@@ -1,0 +1,18 @@
+# Spec 037 AC-7: the simulator says when a frame's arithmetic was too small for the 3DS, and stays quiet for code
+# that uses nnh::smooth. Simulator only (the watch is not on the console yet: part B of spec 037):
+#   nnh run determinism --pc --script examples/determinism/tests/subnormals.nnhs
+fail-on "] E "
+wait 30
+tap DOWN                 # the walk with nnh::smooth: 0.65 -> 0 with factor 0.2, 600 frames
+expect "walk: smooth end bits 00000000 landed 60" 700
+wait 10
+expect-value fp/subnormals == 0
+wait 10
+tap UP                   # the raw walk: x += (0 - x) * 0.2f never lands; its step underflows after ~390 frames
+expect "too small for the 3DS" 700
+wait 10
+expect "walk: raw end bits" 700
+wait 10
+expect-value fp/subnormals > 0
+wait 10
+end

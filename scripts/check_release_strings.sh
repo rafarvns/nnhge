@@ -46,6 +46,8 @@ forbidden="$forbidden"'|player/jump|colors/sky|spawn/alive|frame/count'
 forbidden="$forbidden"'|reloaded %d [(]frame|reload refused|was removed: what was loaded|[.]nnh_reload'
 forbidden="$forbidden"'|rebuild and restart|chunk at the wrong offset|reload_receiver|reload_overlay|apply_batch'
 
+# The subnormal watch (spec 037 FR-15, AC-7): the warnings and the watch's symbols (Release watches nothing).
+forbidden="$forbidden"'|too small for the 3DS|cannot treat tiny floats|subnormal_watch'
 if grep -aEq "$forbidden" "$binary"; then
     echo "FAIL: $binary contains debug-only strings:"
     grep -aEo "$forbidden" "$binary" | sort -u

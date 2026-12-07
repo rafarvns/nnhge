@@ -643,6 +643,17 @@ set(_nnh_reload_sources
     src/remote/remote_reload.cpp
 )
 target_sources(nnh_core_objects PRIVATE ${_nnh_reload_pure_sources} ${_nnh_reload_sources})
+# The deterministic game-logic kit (spec 037, D58, D59). Its headers are inline; these are the blends that need other
+# headers (no fused multiply-add: the same bits everywhere), the float mode's public scope over the contract, and the
+# subnormal watch (reached only from Debug/Development branches). A game that uses none of it links none of it.
+set(_nnh_logic_sources
+    src/logic/blend3d.cpp
+    src/logic/blend_values.cpp
+)
+target_sources(nnh_core_objects PRIVATE ${_nnh_logic_sources} src/floats/float_scope.cpp src/floats/subnormal_watch.cpp)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    set_source_files_properties(${_nnh_logic_sources} PROPERTIES COMPILE_OPTIONS "-ffp-contract=off;-fno-math-errno")
+endif()
 target_include_directories(nnh_core_objects PUBLIC include PRIVATE src)
 # FR-3 (spec 034): what CMake read from <nnh/version.hpp>, on version_check.cpp only (a version bump recompiles it alone).
 target_sources(nnh_core_objects PRIVATE src/core/version_check.cpp)

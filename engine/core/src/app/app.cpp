@@ -13,6 +13,7 @@
 #include "debug/dev_tools.hpp"
 #include "debug/live_hook.hpp"
 #include "events/events_internal.hpp"
+#include "floats/subnormal_watch.hpp"
 #include "scene/scenes_internal.hpp"
 #include "nnh/input.hpp"
 #include "nnh/platform/system.hpp"
@@ -121,13 +122,19 @@ bool init(const AppConfig& config) {
     // spec 034 FR-4: which engine ran, and its flavour (said once: the line below no longer repeats it)
     NNH_LOG_INFO(app, "NNHGE %s (%s)", version_string(), build::flavor_name());
     NNH_LOG_INFO(app, "started \"%s\", data in %s", config.title, platform::fs_root());
+    if constexpr (build::kDevToolsEnabled) detail::subnormal_watch_reset(); // spec 037: init's own arithmetic dropped
     return true;
 }
 
 bool frame() {
     if (!g_initialized) return false;
+    // Spec 037 (D59): the CPU's float flags since the last frame() belong to the game's code of the frame that ended;
+    // the engine's drawing below is not the game's, scene changes are.
+    if constexpr (build::kDevToolsEnabled) detail::subnormal_watch_frame(g_frame_count);
     close_frame();
+    if constexpr (build::kDevToolsEnabled) detail::subnormal_watch_drop();
     detail::scenes_apply_pending(); // changes requested during the frame that just ended
+    if constexpr (build::kDevToolsEnabled) detail::subnormal_watch_keep();
     if (!platform::poll_events()) return false;
     detail::time_frame_started(platform::ticks_ns());
     platform::InputSample input_sample;
@@ -165,6 +172,7 @@ bool frame() {
             if (g_reload_frame) detail::g_live_ops->reload_snapshot(); // FR-23: what the panel set, before the game runs
         }
     }
+    if constexpr (build::kDevToolsEnabled) detail::subnormal_watch_drop(); // the platform's work and paused ticks
     detail::input_publish_events();
     if (detail::g_run_input_hooks != nullptr) detail::g_run_input_hooks(); // D32: input actions, before dispatch
     detail::audio_frame(time::delta()); // ended voices -> SoundFinished

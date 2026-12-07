@@ -421,7 +421,9 @@ spec; the order below is a proposal.
 
 1. **First release and a small sample game.** Cut a release right after 1.0, then build one simple, complete game with
    it from scratch (`nnh new`, the docs, the release download), as a test of the whole path a newcomer takes; what
-   it finds becomes fixes and docs.
+   it finds becomes fixes and docs. The first game built on a release candidate (a 3D rail shooter) was studied on
+   2026-12-07: [what it built that belongs in the engine](plans/2026-12-07-game-gaps.md) maps its generic code and
+   its feedback log into eight proposed specs and a batch of fixes (a study; the specs are drafts until approved).
 2. **M9 — 3DS hardware features.** Interfaces that cover every 3DS feature a homebrew game can use. Each one follows
    the usual path (spec → plan → tests → PC simulator stand-in → console check) and is exposed through
    `nnh::system::has(Capability::...)` so games can test for it:

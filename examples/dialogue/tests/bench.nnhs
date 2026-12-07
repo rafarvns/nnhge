@@ -1,0 +1,14 @@
+# Spec 036 AC-9: the bench (eight queues, eight cinematic modes, a subtitle, 600 frames). Judged in Development builds
+# (3ds-dev on the console: 60 Hz, and a queue's and a mode's update under 0.02 ms each; the budgets come from the first
+# console run); Debug builds report "not judged".
+#   nnh run dialogue [--pc] --script examples/dialogue/tests/bench.nnhs
+fail-on "] E "
+fail-on "dialogue bench: FAIL"
+
+wait 30
+tap R
+expect "dialogue bench: start" 10
+expect "dialogue bench: 60 Hz" 700   # the costs are logged on the same frame, just before it
+wait 2
+screenshot bench
+end

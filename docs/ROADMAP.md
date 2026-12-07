@@ -431,7 +431,10 @@ spec; the order below is a proposal.
      and Linux; pending: the sums and benches on the Old 3DS XL, and a probe of how the console flushes tiny floats). The simulator's
      flush mode is asked for (`NNH_SIM_SUBNORMALS=flush`), not the default, until the maintainer has seen three unit
      tests that differ with it ([plan](../specs/037-deterministic-logic-kit/plan.md#ac-8-report)); part B later
-   - [ ] [035 Audio for speech and mixing](../specs/035-audio-speech-and-mixing/spec.md)
+   - [ ] [035 Audio for speech and mixing](../specs/035-audio-speech-and-mixing/spec.md): open questions decided,
+     [plan](../specs/035-audio-speech-and-mixing/plan.md) and [tasks](../specs/035-audio-speech-and-mixing/tasks.md)
+     written (2026-12-07: D60, D61); part A (ducks, fades, a one-at-a-time channel, music from memory, a sound's
+     facts) next, part B (the build side) later
    - [ ] [036 Dialogue lines and cutscene presentation](../specs/036-dialogue-and-cutscenes/spec.md)
    - [ ] [040 3D presentation](../specs/040-3d-presentation/spec.md)
    - [ ] [041 Stereo comfort and depth for 2D](../specs/041-stereo-comfort/spec.md)

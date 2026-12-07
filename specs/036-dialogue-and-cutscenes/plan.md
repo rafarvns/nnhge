@@ -390,6 +390,9 @@ wait for the maintainer):
   0.0014), `draw_subtitle` 0.016 ms avg (worst 0.093); 1 late frame of 600 on a busy PC. Old 3DS: pending.
 - **Size.** 3ds-release `hello` `.text` 202 116 bytes, unchanged (growth 0 ≤ 32 B); `dialogue.elf` `.text` 335 040.
   3ds-release and 3ds-dev build without a warning; `check_release_strings.sh` is clean on the `.3dsx` files.
+- **Linux (`vm_check.sh fast`, GCC 13 and clang 18 ASan/UBSan):** `nnh_tests` 4368 tests, 0 failures in both;
+  `nnh_assetc_tests` 333 and `nnh_tool_tests` 403, 0 failures. No new fuzz target. The self-check on Linux comes with
+  T7.2's `final` pass (full ctest).
 - **Link.** `dialogue_queue_only_links_no_drawing` (pc-release): a queue-only program has no `gfx::draw_text`,
   `draw_text_layout`, `fill_rect`, `Cinematic`, `bar_rects` or `draw_subtitle`.
 

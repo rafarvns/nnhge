@@ -6,6 +6,7 @@
 
 #include <cstdint>
 
+#include "audio/ramp.hpp"
 #include "nnh/audio.hpp"
 
 namespace nnh::detail {
@@ -24,6 +25,12 @@ struct VoiceState {
     bool paused = false;
     bool loop = false;
     double silent_left = 0;       ///< without audio output: seconds of play left (ends the voice)
+    // Spec 035: a fade of the voice's own volume, stepped once per frame by mix_frame.cpp.
+    bool fading = false;
+    bool fade_stops = false;      ///< fade_out(): stop the voice (no event) when the fade ends
+    bool quiet = false;           ///< ends without SoundFinished (a voice a channel replaced with a cut fade)
+    Ramp fade{};
+    double silent_frames = 0;     ///< without audio output: frames played (position(), wrapped for loops)
 };
 
 class VoiceTable {

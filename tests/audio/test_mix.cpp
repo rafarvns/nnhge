@@ -41,6 +41,18 @@ NNH_TEST(mix_multiplies_voice_group_and_master) {
     CHECK(near(m.group_volume(AudioGroup::Music), 0.5f) && near(m.master(), 0.5f));
 }
 
+NNH_TEST(mix_gain_is_voice_group_duck_master) { // spec 035 FR-1
+    Mixer m;
+    m.set_group_volume(AudioGroup::Dialogue, 0.5f);
+    m.set_master(0.8f);
+    m.set_duck(AudioGroup::Dialogue, 0.25f);
+    CHECK(near(m.params(0.5f, 0.0f, 1.0f, 16000, AudioGroup::Dialogue).gain_left, 0.5f * 0.5f * 0.25f * 0.8f));
+    CHECK(near(m.group_volume(AudioGroup::Dialogue), 0.5f) && near(m.duck(AudioGroup::Dialogue), 0.25f));
+    CHECK(near(m.params(1.0f, 0.0f, 1.0f, 16000, AudioGroup::Interface).gain_left, 0.8f)); // its own group
+    m.set_duck(AudioGroup::Interface, 3.0f);
+    CHECK(near(m.duck(AudioGroup::Interface), 1.0f)); // clamped
+}
+
 NNH_TEST(mix_pitch_scales_the_rate) {
     Mixer m;
     CHECK(near(m.params(1, 0, 2.0f, 16000, AudioGroup::Effects).rate, 32000.0f));

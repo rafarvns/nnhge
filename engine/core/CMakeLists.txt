@@ -63,7 +63,11 @@ add_library(nnh_core_objects OBJECT
     src/assets/asset_index.cpp
     src/audio/audio.cpp
     src/audio/mix.cpp
+    src/audio/duck.cpp
+    src/audio/duck_api.cpp
+    src/audio/mix_frame.cpp
     src/audio/music.cpp
+    src/audio/music_slots.cpp
     src/audio/music_track.cpp
     src/audio/ogg_pages.cpp
     src/audio/ogg_reader.cpp

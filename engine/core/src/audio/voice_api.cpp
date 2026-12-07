@@ -5,6 +5,17 @@
 #include "log/engine_channels.hpp"
 #include "nnh/log.hpp"
 
+namespace nnh {
+
+void detail::send_voice_params(int index) {
+    AudioState& a = audio_state();
+    if (!a.available) return;
+    const VoiceState& v = a.voices.at(index);
+    platform::voice_update(index, a.mixer.params(v.volume, v.pan, v.pitch, a.sounds[v.sound_slot].rate, v.group));
+}
+
+} // namespace nnh
+
 namespace nnh::audio {
 
 namespace {
@@ -17,12 +28,7 @@ double play_seconds(const detail::SoundSlot& sound, float pitch) {
     return static_cast<double>(sound.frames) / (static_cast<double>(sound.rate) * detail::clamp_pitch(pitch));
 }
 
-void apply_params(int index) {
-    detail::AudioState& a = audio_state();
-    if (!a.available) return;
-    const VoiceState& v = a.voices.at(index);
-    platform::voice_update(index, a.mixer.params(v.volume, v.pan, v.pitch, a.sounds[v.sound_slot].rate, v.group));
-}
+void apply_params(int index) { detail::send_voice_params(index); }
 
 void apply_pause(int index) {
     detail::AudioState& a = audio_state();
@@ -85,6 +91,7 @@ void set_paused(Voice voice, bool paused) {
 void set_volume(Voice voice, float volume) {
     if (VoiceState* v = live(voice)) {
         v->volume = detail::clamp_volume(volume);
+        v->fading = v->fade_stops = false; // replaces a fade (spec 035 FR-4)
         apply_params(voice.index);
     }
 }

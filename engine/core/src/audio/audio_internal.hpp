@@ -30,8 +30,8 @@ struct SoundAccess {
 
 namespace detail {
 
-/// Decoded sounds are limited to this many bytes (longer audio is music, streamed).
-inline constexpr std::size_t kMaxSoundBytes = 4u * 1024 * 1024;
+/// Decoded sounds are limited to this many bytes (longer audio is music, streamed): the public constant.
+inline constexpr std::size_t kMaxSoundBytes = nnh::kMaxSoundBytes;
 /// The 3DS DSP has 24 channels; 2 are kept for music.
 inline constexpr int kMaxVoices = 22;
 
@@ -54,6 +54,19 @@ struct MusicHooks {
     void (*mix_changed)(); ///< group volume or pause changed: re-send the streams' gains and pause
 };
 
+/// The spec 035 mixer step (mix_frame.cpp): voice fades, duck rules and envelopes, re-sends. Registered the first time
+/// a game ducks, fades or uses a SoundChannel, so a game that never does links none of it (FR-12).
+struct MixHooks {
+    void (*frame)(); ///< steps 2 to 5 of audio_frame (plan 035, "Behaviour, frame by frame")
+    void (*reset)(); ///< init/shutdown: every duck and rule forgotten
+};
+
+/// Registers the mixer step (mix_frame.cpp); duck_api, voice_fade and channel call it on first use.
+void mixing_register();
+
+/// Re-sends a voice's gains and rate to the platform (voice_api.cpp).
+void send_voice_params(int index);
+
 struct AudioState {
     bool ready = false;
     bool available = false; ///< the platform has audio output
@@ -63,6 +76,7 @@ struct AudioState {
     int max_sounds = 0;
     Mixer mixer;
     const MusicHooks* music = nullptr; ///< set by music.cpp on first use
+    const MixHooks* mixing = nullptr;  ///< set by mixing_register() on first use (spec 035)
 };
 
 AudioState& audio_state();

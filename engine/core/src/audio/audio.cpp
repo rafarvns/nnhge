@@ -56,6 +56,7 @@ bool audio_init(const AudioConfig& config) {
     g_audio.voices.reset(g_audio.voice_storage, voices);
     g_audio.max_sounds = sounds;
     g_audio.mixer = Mixer{};
+    if (g_audio.mixing != nullptr) g_audio.mixing->reset();
     g_audio.available = platform::audio_init(voices);
     if (!g_audio.available) NNH_LOG_WARN(audio, "no audio output, running silently: %s", platform::last_error());
     if (g_audio.available) mem_account(MemRegion::Linear, NNH_MEM_TAG_REF(audio), platform::kStreamBytes, true);
@@ -74,6 +75,7 @@ void audio_shutdown() {
         s = SoundSlot{};
     }
     if (g_audio.music != nullptr) g_audio.music->shutdown();
+    if (g_audio.mixing != nullptr) g_audio.mixing->reset();
     if (g_audio.available) mem_account(MemRegion::Linear, NNH_MEM_TAG_REF(audio), platform::kStreamBytes, false);
     platform::audio_shutdown();
     free_tables();
@@ -90,15 +92,21 @@ void audio_frame(Duration delta) {
         bool ended = false;
         if (g_audio.available) {
             ended = !platform::voice_playing(i);
-        } else if (!v.loop && !g_audio.mixer.paused(v.paused, v.group)) {
-            v.silent_left -= seconds;
-            ended = v.silent_left <= 0;
+        } else if (!g_audio.mixer.paused(v.paused, v.group)) {
+            const SoundSlot& s = g_audio.sounds[v.sound_slot];
+            v.silent_frames += seconds * static_cast<double>(s.rate) * static_cast<double>(v.pitch); // position()
+            if (!v.loop) {
+                v.silent_left -= seconds;
+                ended = v.silent_left <= 0;
+            }
         }
         if (!ended) return;
         const Voice handle{static_cast<std::uint16_t>(i), v.generation};
+        const bool quiet = v.quiet; // a voice a channel replaced (spec 035): no event
         g_audio.voices.release(i);
-        events::publish(SoundFinished{handle});
+        if (!quiet) events::publish(SoundFinished{handle});
     });
+    if (g_audio.mixing != nullptr) g_audio.mixing->frame(); // spec 035: fades, rules, ducks
     if (g_audio.music != nullptr) g_audio.music->frame(delta);
 }
 

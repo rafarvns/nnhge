@@ -572,11 +572,15 @@ target_sources(nnh_core_objects PRIVATE ${_nnh_text_sources})
 # Dialogue lines and cutscene presentation (spec 036, D62): the queue (timing, text ring, frame step, voice, scene
 # binding), the cinematic mode and the ready subtitle, each in its own files so a game links only what it calls.
 set(_nnh_dialogue_sources
+    src/dialogue/cinematic.cpp
+    src/dialogue/cinematic_bars.cpp
+    src/dialogue/cinematic_scene.cpp
     src/dialogue/line_timing.cpp
     src/dialogue/queue.cpp
     src/dialogue/queue_scene.cpp
     src/dialogue/queue_update.cpp
     src/dialogue/queue_voice.cpp
+    src/dialogue/subtitle.cpp
     src/dialogue/text_ring.cpp
 )
 target_sources(nnh_core_objects PRIVATE ${_nnh_dialogue_sources})

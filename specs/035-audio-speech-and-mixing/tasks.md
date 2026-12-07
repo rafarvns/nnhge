@@ -1,6 +1,6 @@
 # Tasks 035: Audio for speech and mixing
 
-Status: approved 2026-12-07 (with plan.md, under the maintainer's delegation); not started
+Status: approved 2026-12-07 (with plan.md, under the maintainer's delegation); part A stages 0-8.1 done 2026-12-07 (T8.2 review and final Linux pass, then stage 9 on the console: pending)
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
 Each task is one or a few TDD loops (test first, then code). `[P]` = can be done in parallel with the previous task.
@@ -20,35 +20,35 @@ tests unchanged and green; `python -I scripts/docs_tool.py check`.
 
 ## Stage 0 — baseline
 
-- [ ] **T0.1** Record the baseline — files: plan.md ("Stage 0 results") — test: `ctest` pc-debug and pc-release
+- [x] **T0.1** Record the baseline — files: plan.md ("Stage 0 results") — test: `ctest` pc-debug and pc-release
   green; the `examples/audio` screenshot (`NNH_EXIT_AFTER_FRAMES=60`) kept as `build/logs/035-audio-before.png`;
   `nm -C` of `pc-release` `hello` (no audio symbol beyond today's) — covers the guards, FR-12
-- [ ] **T0.2** Split `music.cpp`: the slot table, open, close and fill move unchanged to `music_slots.hpp/.cpp`;
+- [x] **T0.2** Split `music.cpp`: the slot table, open, close and fill move unchanged to `music_slots.hpp/.cpp`;
   `music.cpp` keeps the public calls — files: `src/audio/music.cpp`, `music_slots.hpp`, `music_slots.cpp`, core
   `CMakeLists.txt` — test: every `music_` and `music_reload_` test green before and after, no test changed —
   covers VII
 
 ## Stage 1 — ramps and the group duck
 
-- [ ] **T1.1** `Ramp` and `frames_from_seconds` — files: `src/audio/ramp.hpp`, `tests/audio/test_ramp.cpp`,
+- [x] **T1.1** `Ramp` and `frames_from_seconds` — files: `src/audio/ramp.hpp`, `tests/audio/test_ramp.cpp`,
   `tests/CMakeLists.txt` — test: `ramp_lands_exactly_on_its_last_frame`, `ramp_never_overshoots`,
   `ramp_zero_frames_is_at_target`, `frames_from_seconds_rounds_to_60hz`, `frames_from_seconds_clamps_an_hour` —
   covers FR-2, FR-4 (whole frames, Q7)
-- [ ] **T1.2** `DuckEnvelope` (idle, down, holding, up) — files: `src/audio/duck.hpp`, `duck.cpp`,
+- [x] **T1.2** `DuckEnvelope` (idle, down, holding, up) — files: `src/audio/duck.hpp`, `duck.cpp`,
   `tests/audio/test_duck.cpp` — test: `duck_reaches_level_on_attack_frame`, `duck_release_hold_50_release_40_is_1_on_frame_90`,
   `duck_new_request_starts_from_current`, `duck_attack_goes_on_during_hold` — covers FR-2
-- [ ] **T1.3** Four groups (`Interface` appended) and the duck factor in `Mixer::params` — files:
+- [x] **T1.3** Four groups (`Interface` appended) and the duck factor in `Mixer::params` — files:
   `include/nnh/audio.hpp`, `src/audio/mix.hpp`, `mix.cpp`, `tests/audio/test_mix.cpp`, `tests/audio/test_groups.cpp`
   — test: `mix_gain_is_voice_group_duck_master`, `groups_old_values_unchanged`, AC-4's
   `groups_effects_paused_interface_and_dialogue_play` — covers FR-1, FR-5
-- [ ] **T1.4** The frame step and the manual duck API (`duck`, `release_duck`, `duck_level`) — files:
+- [x] **T1.4** The frame step and the manual duck API (`duck`, `release_duck`, `duck_level`) — files:
   `src/audio/mix_frame.cpp`, `duck_api.cpp`, `audio.cpp`, `audio_internal.hpp`, `include/nnh/audio.hpp`,
   `tests/audio/test_duck.cpp` — test: AC-1 on the fake platform (`duck_reads_0_3_on_frame_12_and_volume_unchanged`,
   `duck_fake_gain_follows_every_frame`, `duck_moves_streamed_music`) — covers FR-1, FR-2
 
 ## Stage 2 — duck rules
 
-- [ ] **T2.1** The rule table in `Ducker`: `duck_while`, `stop_ducking`, sounding from the voices, lowest level wins
+- [x] **T2.1** The rule table in `Ducker`: `duck_while`, `stop_ducking`, sounding from the voices, lowest level wins
   — files: `src/audio/duck.hpp`, `duck.cpp`, `duck_api.cpp`, `mix_frame.cpp`, `tests/audio/test_duck_rules.cpp` —
   test: AC-2 (`rules_two_lines_30_frames_apart_never_raise_music`, `rules_back_to_1_hold_plus_release_after_the_last`,
   `rules_paused_voice_releases`), `rules_lowest_level_wins`, `rules_fifth_is_limit_reached`,
@@ -56,14 +56,14 @@ tests unchanged and green; `python -I scripts/docs_tool.py check`.
 
 ## Stage 3 — voice fades and position
 
-- [ ] **T3.1** `fade`, `fade_out`; fades wait while paused; quiet stop — files: `src/audio/voice_table.hpp`,
+- [x] **T3.1** `fade`, `fade_out`; fades wait while paused; quiet stop — files: `src/audio/voice_table.hpp`,
   `voice_fade.cpp`, `mix_frame.cpp`, `tests/audio/test_voice_fade.cpp` — test: `fade_reaches_target_in_frames`,
   `fade_out_stops_without_event`, `fade_waits_while_voice_or_group_paused`, `fade_stale_handle_does_nothing`,
   `fade_replaced_by_set_volume` — covers FR-4
-- [ ] **T3.2** Fades through a transition and the debug pause — files: `tests/audio/test_voice_fade.cpp` — test:
+- [x] **T3.2** Fades through a transition and the debug pause — files: `tests/audio/test_voice_fade.cpp` — test:
   AC-3 (`fade_out_runs_during_transition_out` with a spec 023 transition of 20 frames and no scene update;
   `fade_and_duck_hold_under_dev_pause_100_frames`) — covers FR-2, FR-4, Q11
-- [ ] **T3.3** `voice_position()` in the contract and three platforms; `audio::position` — files:
+- [x] **T3.3** `voice_position()` in the contract and three platforms; `audio::position` — files:
   `contract/nnh/platform/audio.hpp`, `engine/platforms/{pc,3ds,fake}/...`, `platform_fake.hpp`, `voice_fade.cpp`,
   `tests/audio/test_voice_position.cpp`, `tests/platform_conformance/` (the new function) — test:
   `position_from_platform`, `position_wraps_a_loop`, `position_silent_clock_with_pitch`, `position_stale_is_0` —
@@ -71,22 +71,22 @@ tests unchanged and green; `python -I scripts/docs_tool.py check`.
 
 ## Stage 4 — the channel
 
-- [ ] **T4.1** `SoundChannel` — files: `include/nnh/audio.hpp`, `src/audio/channel.cpp`, `tests/audio/test_channel.cpp`
+- [x] **T4.1** `SoundChannel` — files: `include/nnh/audio.hpp`, `src/audio/channel.cpp`, `tests/audio/test_channel.cpp`
   — test: AC-5 (`channel_three_plays_one_voice_one_event`, `channel_position_grows_and_holds_while_paused`,
   `channel_cut_fade_reaches_0_and_publishes_nothing`, `channel_cut_fade_voice_ending_is_quiet`,
   `channel_paused_starts_next_paused`, `channel_uses_its_group_and_priority`) — covers FR-6, FR-7
 
 ## Stage 5 — music from memory
 
-- [ ] **T5.1** The memory source of `MusicTrack`; `SoundSlot::pcm` and `loop_start` kept by `load_sound` — files:
+- [x] **T5.1** The memory source of `MusicTrack`; `SoundSlot::pcm` and `loop_start` kept by `load_sound` — files:
   `src/audio/music_track.hpp`, `music_track.cpp`, `sounds.cpp`, `audio_internal.hpp`,
   `contract/nnh/platform/audio.hpp` (the `frames` lifetime), `tests/audio/test_music_track.cpp` — test:
   `track_memory_reads_and_loops_at_loop_point`, `track_memory_position_at`, `sound_keeps_loopstart_tag` — covers FR-8
-- [ ] **T5.2** `music::play(Sound)`, `music::crossfade(Sound)`; `test_music.cpp`'s bodies for both sources — files:
+- [x] **T5.2** `music::play(Sound)`, `music::crossfade(Sound)`; `test_music.cpp`'s bodies for both sources — files:
   `src/audio/music.cpp`, `music_slots.*`, `tests/audio/test_music.cpp`, `test_music_memory.cpp` — test: AC-6 (every
   body twice: `..._streamed` and `..._memory`; crossfade memory → streamed and streamed → memory); no file opened
   while it plays (the fake's `open_asset_streams`) — covers FR-8
-- [ ] **T5.3** `Sound::reset()` stops its music; a reloaded `Sound` goes on at the same sample — files:
+- [x] **T5.3** `Sound::reset()` stops its music; a reloaded `Sound` goes on at the same sample — files:
   `sounds.cpp`, `sound_reload.cpp`, `music_slots.cpp`, `audio_internal.hpp` (`MusicHooks::sound_gone`,
   `sound_reloaded`), `tests/audio/test_music_memory.cpp`, `test_sound_reload.cpp` — test:
   `music_memory_reset_stops_without_event`, `music_memory_reload_goes_on_at_same_sample`,
@@ -94,29 +94,29 @@ tests unchanged and green; `python -I scripts/docs_tool.py check`.
 
 ## Stage 6 — facts and the limit
 
-- [ ] **T6.1** The facts reader and its fixtures — files: `src/audio/sound_facts.hpp`, `sound_facts.cpp`,
+- [x] **T6.1** The facts reader and its fixtures — files: `src/audio/sound_facts.hpp`, `sound_facts.cpp`,
   `tests/audio/test_sound_facts.cpp`, `tests/data/audio/` (truncated, corrupted, big `LIST` chunk, Ogg with
   `LOOPSTART`, made by a script kept beside them) — test: `facts_equal_load_sound_for_every_fixture`,
   `facts_truncated_is_corrupted`, `facts_bad_crc_is_corrupted`, `facts_unknown_format_is_unsupported`,
   `facts_reads_a_bounded_part` (the byte source counts what it was asked for) — covers FR-9
-- [ ] **T6.2** `audio::sound_info` by path and by bytes; `kMaxSoundBytes` public; the `LimitReached` message — files:
+- [x] **T6.2** `audio::sound_info` by path and by bytes; `kMaxSoundBytes` public; the `LimitReached` message — files:
   `include/nnh/audio.hpp`, `src/audio/sound_info.cpp`, `sounds.cpp`, `audio_internal.hpp`,
   `tests/audio/test_sound_facts.cpp`, `test_sounds.cpp` — test: `sound_info_path_and_bytes_agree`,
   `sound_info_without_init` (bytes form), `sound_info_without_audio_output`, `sound_info_fits`,
   `load_sound_limit_message_names_both_sizes` — covers FR-9, FR-10, FR-16
-- [ ] **T6.3** `[P]` The fuzz target — files: `tests/fuzz/fuzz_targets.cpp` (+ header), `tests/fuzz/libfuzzer_sound_facts.cpp`,
+- [x] **T6.3** `[P]` The fuzz target — files: `tests/fuzz/fuzz_targets.cpp` (+ header), `tests/fuzz/libfuzzer_sound_facts.cpp`,
   `tests/CMakeLists.txt` — test: the mini-fuzz run in `nnh_tests`; libFuzzer 2 minutes on the VM (stage 8) —
   covers X, AC-7
 
 ## Stage 7 — silence, misuse, allocation, the example
 
-- [ ] **T7.1** Silence and misuse — files: `tests/audio/test_audio_misuse.cpp` (AC-1 to AC-5's bodies shared with
+- [x] **T7.1** Silence and misuse — files: `tests/audio/test_audio_misuse.cpp` (AC-1 to AC-5's bodies shared with
   the files above through small functions, run with `fake::set_audio_available(false)`) — test:
   `silent_ducks_fades_channels_work`, `clamps_level_and_target`, `negative_and_nan_time_assert_or_are_0` — covers FR-11
-- [ ] **T7.2** No allocation — files: `tests/audio/test_mixer_alloc.cpp` — test: `mixer_makes_no_allocation` (600
+- [x] **T7.2** No allocation — files: `tests/audio/test_mixer_alloc.cpp` — test: `mixer_makes_no_allocation` (600
   frames of ducks, fades, rule changes, channel plays, music from memory: 0 `operator new`, `nnh::mem` unchanged) —
   covers FR-12
-- [ ] **T7.3** The example: the mixer page becomes a scene with no change of behaviour (the screenshot equals
+- [x] **T7.3** The example: the mixer page becomes a scene with no change of behaviour (the screenshot equals
   T0.1's); a speech page: a looping track from memory (`sound_info` shown first), an ambience loop on a voice, three
   lines on a `SoundChannel` played one after the other on `SoundFinished`, rules Dialogue → Music 0.3 and Dialogue →
   Effects 0.5, a pause that holds the channel, a transition to the mixer page that fades the loop out (`fade_out`)
@@ -124,7 +124,7 @@ tests unchanged and green; `python -I scripts/docs_tool.py check`.
   `examples/audio/main.cpp`, `mixer_scene.*`, `speech_scene.*`, `make_sounds.py`, `assets/speech/`,
   `assets/music/memory.ogg`, `assets/ambience/`, `CMakeLists.txt` — test: screenshots of both pages read as PNGs —
   covers AC-11
-- [ ] **T7.4** The scripts — files: `examples/audio/tests/speech.nnhs` (the duck values and channel states through
+- [x] **T7.4** The scripts — files: `examples/audio/tests/speech.nnhs` (the duck values and channel states through
   log lines; `nnh: PASS` in the simulator), `examples/audio/tests/bench.nnhs` (`AUDIO_DEMO=bench`: the `"audio mix"`
   scope with three voices and both ducks moving, then streamed music per format: Ogg 32 kHz, WAV 32 kHz, Ogg 16 kHz,
   and from memory, each 600 frames with the 60 Hz verdict; the bench tracks are 6 s loops made by `make_sounds.py`)
@@ -132,7 +132,7 @@ tests unchanged and green; `python -I scripts/docs_tool.py check`.
 
 ## Stage 8 — docs, Linux, review
 
-- [ ] **T8.1** `docs/api/audio.md`: groups (Interface), ducking and rules, fades, the channel, position, music from
+- [x] **T8.1** `docs/api/audio.md`: groups (Interface), ducking and rules, fades, the channel, position, music from
   memory, facts, the limit in bytes and in seconds at common rates, a "Costs" section (each number with its bench
   case and date; the console numbers pending); the stability page lists the experimental parts and `<nnh/audio.hpp>`
   becomes "stable with experimental parts"; `docs/architecture/decisions.md` (D60 implemented); `CHANGELOG.md`

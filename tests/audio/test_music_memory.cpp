@@ -30,13 +30,18 @@ const nnh::detail::SoundSlot& slot_of(const nnh::Sound& s) {
     return nnh::detail::audio_state().sounds[nnh::SoundAccess::slot(s)];
 }
 
-} // namespace
-
-NNH_TEST(track_memory_reads_and_loops_at_loop_point) {
+/// 1000 stereo frames: frame i holds (i, -i).
+void fill_pcm() {
     for (int i = 0; i < 1000; ++i) {
         g_pcm[2 * i] = static_cast<std::int16_t>(i);
         g_pcm[2 * i + 1] = static_cast<std::int16_t>(-i);
     }
+}
+
+} // namespace
+
+NNH_TEST(track_memory_reads_and_loops_at_loop_point) {
+    fill_pcm();
     MusicTrack t;
     CHECK(t.open_memory(g_pcm, 1000, 2, 22050, 0, 300, true).ok()); // 0: the tag's 300
     CHECK(t.channels() == 2 && t.rate() == 22050 && t.length() == 1000 && t.loop_start() == 300 && t.loops());
@@ -55,6 +60,7 @@ NNH_TEST(track_memory_reads_and_loops_at_loop_point) {
 }
 
 NNH_TEST(track_memory_position_at) {
+    fill_pcm();
     MusicTrack t;
     CHECK(t.open_memory(g_pcm, 1000, 2, 22050, 400, 0, true).ok());
     CHECK(t.position_at(999) == 999 && t.position_at(1000) == 400 && t.position_at(1700) == 500);

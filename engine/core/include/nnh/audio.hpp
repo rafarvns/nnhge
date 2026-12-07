@@ -9,6 +9,9 @@
 /// nnh::Sound sound = std::move(jump.value());
 /// nnh::audio::play(sound, {.volume = 0.8f, .pan = -0.5f});
 /// @endcode
+///
+/// Experimental in 1.x (docs/api/stability.md): spec 035's additions — the Interface group, ducks and duck rules,
+/// voice fades and position, SoundChannel, music from memory, sound_info/SoundInfo/kMaxSoundBytes. The rest is stable.
 
 #include <cstddef>
 #include <cstdint>

@@ -124,3 +124,10 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
   [checksum.md](docs/api/checksum.md), [smooth.md](docs/api/smooth.md), [step-clock.md](docs/api/step-clock.md),
   [logic3d.md](docs/api/logic3d.md), [floats.md](docs/api/floats.md); guide
   [determinism](docs/guides/determinism.md); spec [037](specs/037-deterministic-logic-kit/spec.md)).
+- Audio for speech and mixing: an `Interface` group (`kAudioGroupCount` is now 4), ducks that lower a group apart from
+  the player's volumes (by call, or by rule while another group sounds, with attack, hold and release in whole
+  frames), voice fades that run during scene transitions, a voice's position, `SoundChannel` (one voice at a time, a
+  new line replacing the old quietly), music from memory with the streamed music's loop points and crossfades, and a
+  sound's length and size without loading it (`audio::sound_info`, also over bytes in host tests); `LimitReached` now
+  names the size and `kMaxSoundBytes` ([audio.md](docs/api/audio.md); spec
+  [035](specs/035-audio-speech-and-mixing/spec.md)).

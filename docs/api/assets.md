@@ -149,8 +149,8 @@ with the build's own steps and reloads it in the running game at the start of a 
   the new size (Debug/Development read the texture's slot; Release returns the size cached at load). A tilemap's tileset
   and UI images keep using the same texture slot, so they follow. A `Font` (and every `FontRef`) shows the new glyphs and
   metrics; a `Sound` plays its new samples (voices playing it stop, each with its `SoundFinished`, in the batch's frame);
-  a `Mesh` from `load_mesh` shows the new model; music playing a reloaded file goes on at the same sample
-  ([audio.md](audio.md#hot-reload-spec-031)); a `SpriteLibrary` from `load_sprite_library` answers from the new content and
+  a `Mesh` from `load_mesh` shows the new model; music playing a reloaded file goes on at the same sample, and so does a
+  `Sound` playing as music from memory (spec 035: music's rule, no event) ([audio.md](audio.md#hot-reload-spec-031)); a `SpriteLibrary` from `load_sprite_library` answers from the new content and
   its animators rebind ([animation.md](animation.md#hot-reload-spec-031)); the current language's string chain is read again (`loc::serial()` bumped; `tr` pointers from before are invalid, as
   after a language switch; a manifest with another language list is refused: rebuild and restart). A UI updated in the
   batch's frame resolves and measures its texts again.

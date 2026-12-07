@@ -31,7 +31,18 @@ bool step_fade(int i) {
     return true;
 }
 
+/// Whether the step has anything to do this frame: a duck or rule, or a voice fading.
+bool has_work() {
+    if (g_ducker.busy()) return true;
+    AudioState& a = audio_state();
+    for (int i = 0; i < a.voices.count(); ++i) {
+        if (a.voices.at(i).active && a.voices.at(i).fading) return true;
+    }
+    return false;
+}
+
 void mix_frame() {
+    if (!has_work()) return; // idle: no scope either (a game's profile shows only real work)
     NNH_PROFILE_SCOPE("audio mix");
     AudioState& a = audio_state();
     bool moved[kMaxVoices] = {};

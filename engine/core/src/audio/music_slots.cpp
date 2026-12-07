@@ -203,6 +203,8 @@ void music_mix_changed() {
 }
 
 void music_frame(Duration delta) {
+    if (!g_slots[0].active && !g_slots[1].active) return; // no music: no scope either
+    static_assert(platform::kStreams == 2);
     NNH_PROFILE_SCOPE("audio music"); // spec 035 AC-13: what streaming (or copying) costs per frame
     const double seconds = delta.seconds();
     for (int i = 0; i < platform::kStreams; ++i) {

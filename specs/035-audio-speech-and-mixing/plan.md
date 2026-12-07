@@ -339,6 +339,44 @@ Goldens: no example golden changes. The mixer page of `examples/audio` keeps its
 - **Splitting `music.cpp`** could disturb the reload code; mitigated by moving code unchanged in its own task with
   spec 008 and 031's tests green before and after.
 
+## Part A: implementation notes (2026-12-07)
+
+**Stage 0 results.** `ctest` pc-debug green before any change (114 audio tests). The mixer page's screenshot
+(`NNH_EXIT_AFTER_FRAMES=60`, `build/logs/035-audio-before.png`) is **byte-identical** after the page became a scene.
+`nm -C` of `pc-release` `hello`: no core symbol of the spec (ducks, fades, rules, channel, facts, music from memory);
+the only new symbols are the platform's `voice_position()` and the PC mixer's, which live in the platform's audio file
+(linked with any audio). `music.cpp` was split first with every music test green before and after.
+
+**Refinements found while building:**
+
+- *Removed rules* (`stop_ducking`): the rule's envelope releases into one "removed" envelope per target group; when two
+  removed rules overlap, the group keeps the lower one (the higher is hidden by the minimum anyway). Bounded: 4 manual,
+  4 rule and 4 removed envelopes.
+- *The frame a rule sees.* A rule's source that stops sounding releases in the step of the frame its last voice ended
+  (that frame counts as the first of the hold), so the duck is back to 1 on the (hold + release)-th frame counted from
+  it, exactly as a `release_duck()` made before that frame. The speech page logs it: "60 frames after the last line".
+- *The mixer step registers on first use* (`MixHooks`, like music's hooks), so a game that never ducks, fades or uses a
+  channel runs no step and links none of it (FR-12). Voice clocks without output gained `silent_frames` (position).
+- *Music from memory* lives in `music_memory.cpp`; `music.cpp` and it share `slot_for_new`/`take_over`, and the reload
+  path of spec 031 became `resume_reopened(slot, reopen)` for a file or a Sound's samples. A memory slot is never
+  reopened as a file by music's reload kind (`music_reload_active` excludes it). New profile scope `"audio music"`.
+- *Sound facts*: an Ogg file's last page must carry the end-of-stream flag and the first page's serial, so a cut-off
+  file is `Corrupted` (load_sound would still play the part it has); a format load_sound refuses is `Unsupported`.
+  `read_wav_fmt` is shared with `parse_wav`.
+- *`LimitReached`'s message*: `nnh::Error` keeps 64 characters, so the numbers come first (`4194308 B > limit 4194304 B:
+  "path"`); the log line has the full sentence.
+- *AC-3's debug pause*: the fake platform queues at most 64 requests, so the test holds two pauses of 60 ticks (120
+  held ticks) inside the fade and the duck instead of one of 100.
+- *The example's self-check* reads the Interface and Dialogue ducks only (no rule targets them, so the sum doesn't
+  depend on when the hardware ends a voice): golden `2611094F` (pc-debug, 2026-12-07).
+- *The spec's tests* are listed in `tests/audio_mixer.cmake`.
+- TDD note: the duck rules (T2.1) and the facts reader (T6.1) were written in the same sitting as their tests; their
+  red was the build failing on the missing code, not a failing assertion.
+
+**Numbers (PC simulator, Debug, 2026-12-07; `bench.nnhs`, not judged in Debug):** `mix` scope 3.2 µs per frame (ducks
+moving, three voices); `"audio music"` per frame: streamed Ogg 32 kHz 120 µs, WAV 32 kHz 22 µs, Ogg 16 kHz 58 µs, the
+track from memory 2–3 µs. The console numbers are stage 9 (pending).
+
 ## Constitution Check (after design)
 
 No change from the check before design. Two points were looked at again: the contract gains one function

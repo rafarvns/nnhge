@@ -67,28 +67,35 @@ blocked input and the skip and advance controls in one call. What a cutscene *do
   come in at a constant pace such that the whole text is visible a set time before the line ends; a fixed pace in
   characters per frame is the alternative. A line can also be shown whole from its first frame.
 - **FR-5 Advancing.** `advance` on a line not yet fully visible shows it whole; on a fully visible line it ends the
-  line (the breath still applies before the next). A setting makes it end the line in one step.
+  line (the breath still applies before the next). A setting makes it end the line in one step (which of the two
+  is the default: open question Q3).
 - **FR-6 Voice.** A line with a clip plays it on a spec 035 channel when it starts; `cut`, `advance` (ending the
   line) and `clear` stop it; pausing the queue pauses it. The group, volume and priority are settings. Ducking is
   not the queue's work: spec 035's rules do it for the group. A game whose lines have no clips needs no sound loaded.
 - **FR-7 Update and pause.** The queue advances by `update()` once per frame, or bound to a scene (D30: updated
   before the scene, cleared after `on_exit`). `set_paused(true)` freezes its time, its reveal and its voice. It
-  does not advance while the engine's debug pause holds the game.
+  does not advance while the engine's debug pause (spec 030) holds the game; the audio holds there too, so the
+  voice and the subtitle stay together (spec 035 FR-4 and its Q11).
 - **FR-8 Queries and events.** Queries: the current line (id, text, speaker), `just_started`, `idle`, how many
   wait, the line's elapsed and total frames, the visible characters. Opt-in bus events, small and trivially
   copyable: a line started (id), a line ended (id and why: finished, advanced, cut, cleared), the queue became idle.
+  Each event also carries a number the game gave the queue, so a subscriber tells two queues apart.
 
 ### Text drawn in part
 
 - **FR-9 Some lines of a wrapped text.** `gfx::draw_text` can draw only lines N to M of a text wrapped at
-  `wrap_width`, positioned as if line N were the first, with the breaks of the whole text. A query answers how many
-  lines a text wraps into and which line holds a given character. The `max_lines` ellipsis is not applied inside a
-  window (the page ends at a line end).
+  `wrap_width`, positioned as if line N were the first, with the breaks of the whole text. How many lines a text
+  wraps into and which line holds a given character can be asked: today `measure_text(utf8, options)` gives the
+  wrapped height and `measure_chars` gives each character's line (`TextCaret::line`); the plan says whether those
+  are enough or a cheaper direct query is added. The `max_lines` ellipsis is not applied inside a window (the page
+  ends at a line end). The line range is spelled the same way here and for cached text
+  ([spec 039](../039-cached-text-and-dynamic-textures/spec.md) FR-9).
 - **FR-10 Only the first K characters.** `gfx::draw_text` can draw only the first K characters (code points) of a
   text, each exactly where it would be if the whole text were drawn: no word moves to another line as K grows.
   Combined with FR-9 it draws "the page that holds character K, up to K".
 - **FR-11 One layout everywhere.** For the same text, font, width and count, FR-9 and FR-10 draw the pixels spec
-  028's label draws while revealing; the label can be driven by a queue (its reveal set from FR-4's count). Built-in
+  028's label draws while revealing; the label can be driven by a queue (its reveal set from FR-4's count: the
+  queue's count, K and the label's reveal are one unit, code points as `measure_chars` counts them). Built-in
   font and game fonts, Latin and CJK line breaking, all scales.
 - **FR-12 A ready subtitle (optional helper).** One call draws a queue's current line as pages in a rectangle
   (speaker, text, a "more" mark) with a small style value, through the public gfx calls. Games that want another
@@ -98,17 +105,19 @@ blocked input and the skip and advance controls in one call. What a cutscene *do
 
 - **FR-13 Bars.** `begin` brings two opaque bars in from the top and bottom edges of the top screen over a number of
   frames with an easing; `end` takes them out. Height, colour, frames and whether the bottom screen is covered are
-  options. The bars are drawn above the game's 2D and 3D and below a scene transition. A pure function gives the
-  bars' rectangles for a progress value.
+  options. The bars are drawn above the game's 2D and 3D and below a scene transition (the layer, and where a UI
+  sits against them: open question Q6). A pure function gives the bars' rectangles for a progress value.
 - **FR-14 Controls.** While the mode is on, game input reads idle through the engine's blocking (held controls wait
   for their release when it ends, as `input::set_blocked` documents), with a blocker of its own that neither lifts
   nor is lifted by the game's or a transition's. The mode itself reads two controls, configurable, with defaults:
-  **advance** (calls `advance` on the queue it was given) and **skip**.
+  **advance** (calls `advance` on the queue it was given) and **skip**. Whether a control may be an input action
+  of spec 017, which the block also silences, is open question Q10.
 - **FR-15 Skip is a request.** A skip press (or a hold for N frames, with a progress query for a prompt on screen)
   sets a query and publishes one event; the game decides what skipping means. The mode offers nothing that changes
   game state. Scripted input (`.nnhs`) reaches both controls like any button.
-- **FR-16 State.** Queries: active, the bars' progress, skip requested. Events: started, ended. Ending the scene
-  that began the mode ends it (D30).
+- **FR-16 State.** Queries: active, the bars' progress, skip requested. Events: started, ended. Like the queue
+  (FR-7), the mode can be bound to a scene (D30): the scene's exit then ends it at once (no bars left, the block
+  lifted, "ended" published). Unbound, it lasts until `end`.
 
 ### All parts
 
@@ -121,26 +130,36 @@ blocked input and the skip and advance controls in one call. What a cutscene *do
 
 - **AC-1** (FR-1 – FR-3) Unit tests: three lines said in one frame are shown one after the other with the breath
   between them; a line with a 90-frame clip and a 20-frame tail ends on frame 110; a line without a clip lasts base
-  plus per-character frames; `cut` on frame 40 ends line 1 and starts the cut line on frame 40; a full queue
-  refuses `say` and keeps its lines.
+  plus per-character frames; a line with a clip and an explicit duration lasts the explicit duration; `cut` on
+  frame 40 ends line 1 and starts the cut line on frame 40; a full queue refuses `say` and keeps its lines; a line
+  given by key shows the text the resolver answers on the frame it starts, not on the frame it was said; two
+  queues run side by side without touching each other.
 - **AC-2** (FR-4, FR-5) Tests: the visible count is monotonic, reaches the text's length the set time before the
   end, and is the same sequence on every run; the first `advance` shows the line whole, the second ends it; with
   the one-step setting the first ends it.
 - **AC-3** (FR-6, FR-7) Tests on the fake platform: the channel plays the clip on the line's first frame, stops on
-  `cut`, pauses with the queue; a paused queue keeps the same elapsed frames for 100 frames.
+  `cut`, pauses with the queue; a paused queue keeps the same elapsed frames for 100 frames. The start and end
+  frames of AC-1's lines are the same with the fake platform's audio output off (FR-3). A queue bound to a scene
+  advances without a call from the scene and is empty after the scene's `on_exit`.
 - **AC-4** (FR-8) A test records the events of a scripted conversation (say ×3, advance, cut, clear) and compares
   the sequence of (frame, event, id, reason) with a golden list.
 - **AC-5** (FR-9 – FR-11) Tests on recorded draws: drawing lines 2–3 of a wrapped text gives the glyph quads of the
   whole text's lines 2–3 moved up by one line height; drawing K characters gives the first K glyph quads of the
   whole text, unchanged, for every K; a label with the same text, width and reveal records the same quads. Run for
-  the built-in font, a baked game font and a CJK string.
+  the built-in font, a baked game font and a CJK string. A window of lines 1–2 of a five-line text with
+  `max_lines = 2` records no ellipsis; the line count and the line of each character agree with the recorded
+  quads' rows.
 - **AC-6** (FR-13 – FR-16) Tests: the bars' rectangles at progress 0, 0.5 and 1; during the mode a game query reads
   no button while the advance and skip controls reach the mode; a button held when the mode ends reads released
-  until it is released; a hold-to-skip publishes one event after N frames and none after N − 1.
+  until it is released; a hold-to-skip publishes one event after N frames and none after N − 1; `begin` and `end`
+  publish "started" and "ended" once each; a mode bound to a scene is over on the frame that scene exits (not
+  active, no bars drawn, game input no longer blocked by it) and has published "ended".
 - **AC-7** (FR-12, FR-17) A new `examples/dialogue`: a radio conversation over a moving scene, a paged text drawn by
   the ready subtitle, a cutscene with bars, advance and skip. A self-check mode prints one checksum of every count
   and event over a scripted run, the same on the PC, the Linux VM and the 3DS; the tests' allocation counter reads
-  0 while lines play. Screenshots by `DIALOGUE_SHOT=radio|pages|cutscene`.
+  0 while lines play. Screenshots by `DIALOGUE_SHOT=radio|pages|cutscene`. A program that uses only the queue
+  links none of the text-drawing or cinematic code (the plan names the check; the linker's map file serves), and
+  a text drawn whole records the draws it records today.
 - **AC-8** `examples/dialogue/tests/check.nnhs` passes in the simulator and on the console: lines appear by `expect`
   on their start lines, an advance tap ends one early, a skip tap ends the cutscene, the self-check sum matches.
 - **AC-9** (console) On the Old 3DS XL the example holds 60 Hz; a queue's `update` costs under 0.02 ms and the
@@ -168,6 +187,8 @@ blocked input and the skip and advance controls in one call. What a cutscene *do
   005, 029 and 035 already have.
 - **II**: a queue of 16 lines with borrowed texts is a few hundred bytes; the evidence for the shape is the first
   game's queue (fixed capacity, no allocation) used for 38 lines through a whole stage on an Old 3DS XL.
+- **III**: `<nnh/gfx.hpp>` is included by every game: FR-9 and FR-10 add two plain members and no include to it;
+  the new header stays light.
 - **IV**: modules talk through public APIs and the bus: the queue calls spec 035's channel, the cinematic mode
   calls the queue; neither reaches into text, UI or audio internals. Events are small and trivially copyable.
 - **V**: no exceptions, no RTTI, no heap allocation per frame, no `virtual` per line.
@@ -193,10 +214,15 @@ blocked input and the skip and advance controls in one call. What a cutscene *do
 - [ ] **Q4 Does this wait for spec 035?** Lines without voice need nothing from it. Recommendation: part A (queue,
   text, cinematic mode, no voice) can be built first; the voice hook is a small part B after 035.
 - [ ] **Q5 The ready subtitle (FR-12).** In the engine, or only in the example as code to copy?
-- [ ] **Q6 The bars' layer** (UI draws on 14, transitions on 15) and whether the bottom screen may be covered.
+- [ ] **Q6 The bars' layer** (UI draws on 14, transitions on 15) and whether the bottom screen may be covered. In
+  stereo the bars are 2D at screen depth: if [spec 041](../041-stereo-comfort/spec.md) is built, do they take a
+  depth of their own, since opaque bars over things that stand in front of the screen are what that spec is about?
 - [ ] **Q7 Voice per language.** Leave the mapping to the game, or a convention such as `voice/<language>/<key>`
   resolved with the localization module when a line is keyed?
 - [ ] **Q8 Lines from data.** Should the spec define a data-asset shape for a line (text key, voice reference,
   duration, speaker), or leave it to each game's own types? Recommendation: an example type in the guide only.
 - [ ] **Q9 Skip.** Only a request (FR-15), or should the mode also offer a standard "fade to black and back" through
   spec 023's `cover`?
+- [ ] **Q10 Advance and skip as input actions.** Buttons only, or may a control be an action of spec 017 (so a
+  remapped "confirm" also advances)? `input::set_blocked` silences action events too, so the mode would have to
+  read the action below the block, and the spec must then not require spec 017 (constitution XI).

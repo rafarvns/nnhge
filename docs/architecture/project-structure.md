@@ -59,6 +59,7 @@ examples/<name>/                             one small program per feature (main
 docs/
   api/<module>.md                            reference for each public module
   architecture/  process/  tech/  guides/
+  plans/  reviews/                           dated studies and spec analyses for the maintainer (not in the wiki)
 specs/NNN-<slug>/                            spec.md, plan.md, tasks.md per feature
 link/                                        nnh_link (spec 011, D24): sockets, SHA-256/HMAC, messages, frames,
   include/nnh_link/  src/  tests/(fuzz/)     discovery, pairing, server/client sessions; built for PC and 3DS,

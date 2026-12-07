@@ -56,23 +56,28 @@ lets **the build resample, mix down and size-check** its audio.
 - **FR-2 Ducks move over time.** The game asks a group to duck to a level over an **attack** time and to release
   over a **release** time; a **hold** time keeps the duck down after the release is asked (so the breath between two
   lines of a conversation does not pump the music). The engine moves the factor once per `nnh::frame()`, in whole
-  frames, with no call from the game in between. A new request starts from the current factor (no jump).
+  frames, with no call from the game in between. A new request starts from the current factor (no jump). Under
+  spec 030's pause a duck holds with the audio, like a fade (FR-4).
 - **FR-3 Ducking while a group sounds.** A game can state a rule once: "while any voice plays in group S, duck group
   T to level L" with attack, hold and release. The engine applies it from then on; several rules may target one
   group (the lowest level wins). Paused voices do not count as sounding. Rules can be removed. The number of rules
   is fixed and small (open question Q3).
 - **FR-4 Fades on a voice.** `fade(voice, volume, time)` moves a voice's own volume to a target, and a variant stops
   the voice when the fade ends (no `SoundFinished`, like `stop()`). The engine advances fades once per
-  `nnh::frame()`, **also during a scene transition**, while the debug pause holds the game, and while no scene
-  updates. A paused voice's fade waits with it. A stale voice handle does nothing.
+  `nnh::frame()`, **also during a scene transition** and while no scene updates. A paused voice's fade waits with
+  it; so do all fades and ducks while spec 030's pause holds the frame, because the audio holds there
+  ([live.md](../../docs/api/live.md)), and they go on from the same value when it resumes (open question Q11). A
+  stale voice handle does nothing.
 - **FR-5 More groups.** A game can put interface sounds, speech and gameplay effects in different groups, each with
-  its own volume, pause and duck. At least two groups are added to today's three; whether they are fixed names or
-  game-defined is open question Q1. Existing groups keep their values and behaviour.
+  its own volume, pause and duck. Today's three are `Effects`, `Music` and `Dialogue`, so speech has its group; at
+  least a group for interface sounds is added. How many more, and whether they are fixed names or game-defined, is
+  open question Q1. Existing groups keep their values and behaviour.
 - **FR-6 A one-at-a-time channel.** A **channel** is a small value the game owns that plays at most one voice:
   `play(sound, options)` on a channel that is sounding replaces that voice (optionally after a very short fade, so
   the cut does not click); `stop`, `set_paused`, `playing` and `voice()` act on the current one. A channel belongs to
   a group and has a priority, as a voice has. A replaced voice publishes no `SoundFinished`; one that plays to its
-  end does.
+  end does. ("Channel" here is never a file's mono or stereo channel, which this spec writes as "channel count";
+  the type's name is the plan's.)
 - **FR-7 Where a voice is.** The game can ask how many seconds of a voice have played (looping voices wrap). The
   answer is for presentation (a subtitle, a meter): it follows the audio output, so it is documented as **not** part
   of the "same bits on PC and 3DS" promise.
@@ -106,8 +111,9 @@ lets **the build resample, mix down and size-check** its audio.
   format the console's sound hardware plays directly, so that long speech costs a fraction of its 16-bit size. The
   game's code does not change (`load_sound`, voices, channels, FR-9's facts all work); the simulator plays the same
   clips. The format and the ratio are open question Q4.
-- **FR-16 Lengths for data and tests.** The lengths the build knows (FR-14) reach the game's data without a
-  hand-kept table: FR-9 answers them at run time, and whether the build also writes them where data assets or
+- **FR-16 Lengths for data and tests.** A game needs no hand-kept table of clip lengths: code that runs in the
+  game, and a host test that runs without audio output, both get a clip's length from its asset path (FR-9), and
+  the number equals the one the build prints (FR-14). Whether the build also writes lengths where data assets or
   generated code can read them is open question Q5.
 
 ## Acceptance criteria
@@ -120,13 +126,15 @@ lets **the build resample, mix down and size-check** its audio.
   apart with a 50-frame hold, and checks that the music's duck never rises between them and is back to 1 a fixed
   number of frames after the second ends; pausing the speech voice releases the duck.
 - **AC-3** (FR-4) A test fades a looping voice over 16 frames while a spec 023 transition with a 20-frame *out* runs
-  and no scene updates: the voice's volume is 0 and the voice stopped before the covered frame. The same test with
-  the debug pause held shows the fade still ends.
+  and no scene updates: the voice's volume is 0 and the voice stopped before the covered frame. With spec 030's
+  pause held for 100 frames in the middle of a fade and of a duck, both read the same value for those frames and
+  end the same number of frames after the resume as without the pause; a fade on a paused voice waits likewise.
 - **AC-4** (FR-5) A test pauses the effects group and checks that a voice in the interface group and one in the
   speech group keep playing, each following its own volume.
 - **AC-5** (FR-6, FR-7) A test plays three sounds on one channel in three frames: one voice is live, the first two
   handles are stale, exactly one `SoundFinished` arrives (for the third), and `position` grows while it plays and
-  stands still while it is paused.
+  stands still while the channel is paused. With the short fade asked for, the replaced voice's volume reaches 0
+  over those frames before it stops, and still publishes nothing.
 - **AC-6** (FR-8) Tests: a `Sound` played through the music interface loops at its loop point, crossfades with a
   streamed track in both directions, reports `position()` and publishes `MusicFinished` exactly as the streamed
   tests of spec 008 do (the same test bodies run for both sources).
@@ -135,23 +143,34 @@ lets **the build resample, mix down and size-check** its audio.
   (constitution X). `docs/api/audio.md` states the limit in bytes.
 - **AC-8** (FR-11, FR-12) The tests of AC-1 to AC-6 pass with the fake platform's audio output switched off; the
   tests' allocation counter reads 0 across 600 frames of ducks, fades and channel plays; spec 008's existing tests
-  and `examples/audio`'s current behaviour are unchanged. (FR-16) A host test without audio output reads the
-  facts of FR-9.
+  and `examples/audio`'s current behaviour are unchanged. A duck level of 1.5 and a fade target of −1 are clamped
+  to 1 and 0; a negative and a NaN time assert in a Debug test and act as 0 in a Release one. (FR-16) A host test
+  without audio output reads the facts of FR-9, and they equal the lines the build prints for the same fixtures
+  (AC-9).
 - **AC-9** (FR-13, FR-14) `nnh-assetc` tests with fixtures in `tests/data/`: a 44.1 kHz stereo Ogg and WAV become
   mono at 32 kHz with the expected length (± 1 sample frame) and loop point; a file over the limit fails with
-  `file: reason` naming both sizes; the output bytes are equal on Windows and on the Linux build VM.
+  `file: reason` naming both sizes; a file above its folder's declared maximum rate is reported by name; the
+  printed line of a fixture carries its rate, channel count, length and decoded bytes; the output bytes are equal
+  on Windows and on the Linux build VM. The converter reads its inputs through the bounded WAV and Ogg readers
+  the fuzz targets already cover, and those targets run clean with its new paths (constitution X).
 - **AC-10** (FR-15) With a speech folder marked compressed, `examples/audio` plays the same lines in the simulator
-  and on the console, and the example logs the memory the clips take: at most the fraction Q4 fixes.
-- **AC-11** `examples/audio` gains a speech page: a looping track from memory, three queued voice lines on a
-  channel, the music and effects ducking under them, a pause that holds the voice, and a scene transition that fades
-  the track. A script `examples/audio/tests/speech.nnhs` checks the duck values and the channel's state through log
-  lines, in the simulator and on the console (`nnh: PASS`).
+  and on the console, and the example logs the memory the clips take: at most the fraction Q4 fixes. On the fake
+  platform a compressed clip answers the same facts (FR-9) and plays through voices and channels like a 16-bit
+  one (AC-5's test body runs for both).
+- **AC-11** `examples/audio` gains a speech page: a looping track from memory, three voice lines on a channel that
+  the example itself plays one after the other (each when the one before publishes `SoundFinished`; a queue is
+  spec 036's), the music and effects ducking under them, a pause that holds the voice, and a scene transition that
+  fades the track. A script `examples/audio/tests/speech.nnhs` checks the duck values and the channel's state
+  through log lines, in the simulator and on the console (`nnh: PASS`).
 - **AC-12** (console) On the Old 3DS XL, the example's 60 Hz verdict passes with the in-memory track, three voices
   and both ducks moving; the ducks, fades and channels together cost under 0.05 ms per frame (a target; the budget
   is set from the console run). The maintainer judges by ear, yes or no: the duck is smooth, the cut between two
   lines does not click.
 - **AC-13** `docs/api/audio.md` documents all of it, and gains the measured cost of streamed music on the Old 3DS
-  per format beside the memory it saves (the numbers under Evidence, re-measured with the example).
+  per format beside the memory it saves (the numbers under constraint II, re-measured with the example). Each
+  number names the example's bench case that gives it, runnable with one `nnh run ... --script` line, and its
+  date (the rule of [spec 038](../038-measuring-a-frame/spec.md) FR-16, kept here whether or not that spec is
+  built first).
 
 ## Non-goals
 
@@ -185,15 +204,20 @@ lets **the build resample, mix down and size-check** its audio.
 - **X**: FR-9's reader and the converter are bounded and fuzz-tested.
 - **XI**: every part is optional; a game that calls none of it links none of the new converter behaviour.
 - **XII (stability)**: `<nnh/audio.hpp>` is a stable header. Everything here is **additive** (new functions, new
-  enumerators, trailing members with defaults, new `nnh_add_game()` keywords) and is **born experimental**: the
-  header becomes "stable with experimental parts" on the stability page until a minor release promotes it.
+  enumerators, trailing members with defaults, new `nnh_add_game()` keywords). The header's additions are **born
+  experimental**: the header becomes "stable with experimental parts" on the stability page until a minor release
+  promotes it. A new group changes the value of the public constant `kAudioGroupCount`. Part B's keywords are
+  another matter: the stability page has an experimental class for parts of headers only, so a new
+  `nnh_add_game()` keyword is stable from the release that ships it (open question Q12).
 
 ## Open questions
 
-- [ ] **Q1 Groups.** Two more fixed groups (for example `Voice` and `Interface`), or a small number of game-defined
-  groups (for example 8, named by the game's own enum)? Recommendation: fixed names; simpler to document and to
-  save in options. Note that the first game put its menu sounds in `Dialogue` because effects were paused and
-  ducked.
+- [ ] **Q1 Groups.** One or two more fixed groups (`Interface`, and perhaps one for ambience), or a small number of
+  game-defined groups (for example 8, named by the game's own enum)? Recommendation: fixed names; simpler to
+  document and to save in options. Note that the first game put its menu sounds in `Dialogue` because effects were
+  paused and ducked. Two limits on the names: `Dialogue` already is the speech group, and `Voice` is the type of
+  a playing instance, so a group cannot be called that. A game that sized an array by `kAudioGroupCount` gets the
+  new size when it is rebuilt.
 - [ ] **Q2 One spec or two.** Part B (the build side) is separable and touches `nnh-assetc` and `nnh_add_game()`,
   not the mixer. Keep it here, or move it to its own spec after this one? Recommendation: one spec, two parts with
   their own console runs, as spec 026 did.
@@ -211,3 +235,13 @@ lets **the build resample, mix down and size-check** its audio.
 - [ ] **Q8 Music from memory: the shape.** An overload that takes a `Sound`, or an option on `music::play(path)`
   that loads the whole track and owns it? The second is simpler for the game; the first lets it preload.
 - [ ] **Q9 When.** Before `v1.0.0` or in a 1.x minor release? Everything here is additive either way.
+- [ ] **Q10 Music from memory and hot reload.** Spec 031 stops the voices of a reloaded `Sound` (each with its
+  `SoundFinished`) and lets reloaded streamed music go on at the same sample. Which of the two does a `Sound`
+  playing as music (FR-8) follow when its file is reloaded?
+- [ ] **Q11 Fades and ducks under spec 030's pause.** FR-4 is written to agree with what spec 030 documents (the
+  audio holds, so fades and ducks hold). The other way (they run on while the frame is held) would change spec
+  030's "audio holds". Which one?
+- [ ] **Q12 The class of the build keywords.** The stability page has no experimental class for
+  `nnh_add_game()` keywords: are part B's keywords stable from their first release (their spelling is then final
+  for 1.x), or does the page gain "experimental keywords"? The same question stands in specs 038, 041 and 042 for
+  script commands, `nnh` options and data field kinds; one answer should serve all four.

@@ -49,14 +49,15 @@ names them and leaves them to later work (open question Q1).
 
 - **FR-1 A 3D curve through points.** A curve is made from the game's control points (four or more) and passes
   through every one of them without loops or cusps at uneven spacing. It is one block made at creation (or built
-  over storage the game provides); nothing is allocated afterwards. Open and closed (looping) curves.
+  over storage the game provides); nothing is allocated afterwards. Open and closed (looping) curves. (One kind of
+  curve, as written, or several behind one interface: open question Q2.)
 - **FR-2 By distance.** The curve has a total length and answers the position at a **distance** along it. Moving
   by equal distances covers equal lengths of curve within a documented error bound, which holds for uneven control
   points (a short segment between long ones). The position and the unit tangent at a raw parameter are available
   too.
 - **FR-3 A frame along the path.** At a distance the curve gives an orthonormal forward, up and right from a
   reference up direction, continuous along the path, with a documented result where the path points straight
-  along the reference.
+  along the reference. (A fixed reference, as written, or a frame carried along the path: open question Q4.)
 - **FR-4 The nearest point.** For a world point the curve answers the distance along itself of its nearest point
   (within a documented tolerance), so a game can ask "where along the rail is this?".
 - **FR-5 Bad input is refused.** Too few points, two equal consecutive points, a non-finite value or a point count
@@ -64,7 +65,10 @@ names them and leaves them to later work (open question Q1).
 - **FR-6 A follower.** A small value moves along a curve: a distance, a speed and an optional **speed profile** (a
   list of stretches, each with a start distance, a target speed and an acceleration). `advance()` moves it one
   frame of the frame clock. End behaviour: stop, loop or turn back. Queries: the distance, the current stretch,
-  whether the end was reached this frame. The follower can also be moved by a step clock or by hand.
+  whether the end was reached this frame. The follower can also be moved by a step clock or by hand. It is not
+  spec 025's `PathFollower`, which tells a 2D mover which waypoint of a found path to head for and leaves the
+  movement to the game: this one owns a distance along a curve. The two get names that cannot be mistaken for
+  each other (the plan's), and each page points to the other.
 - **FR-7 The same bits.** For the same points and calls, every result of FR-1 to FR-6 is bit-identical on every
   host compiler and on the 3DS, at every optimisation level, and no intermediate value is subnormal for inputs in
   a documented range.
@@ -72,17 +76,19 @@ names them and leaves them to later work (open question Q1).
 ### Tests between 3D shapes
 
 - **FR-8 Overlaps.** Sphere against sphere, point in sphere, sphere against box (`Aabb3`), box against box:
-  yes or no, without a square root.
+  yes or no, with a documented answer for shapes that exactly touch and the same answer on every system (squared
+  distances are compared; no square root is taken).
 - **FR-9 Rays and segments.** A ray against a sphere, a box and a plane: the nearest hit at or after the origin and
   within a maximum distance, with the distance, the point and the surface normal. A segment (a point that moved
   this frame) against a sphere and a box: the first hit and its fraction of the move. A moving sphere against a
-  sphere (a shot with a radius).
+  sphere (a shot with a radius). (Boxes and planes now, or only what the first game used: open question Q6.)
 - **FR-10 Edges are defined.** A tangent ray hits. An origin inside a shape hits at distance 0. A zero-length
   segment is a point test. A parallel or backward ray misses. These are documented and tested, and the results are
   the same bits on the PC and the 3DS.
 - **FR-11 Over the game's arrays.** One call tests a ray, a segment or a sphere against a strided view of the
   game's own spheres (as spec 019 does for boxes), with a layer mask, and returns the first hit or fills a
-  caller's array with all hits. No allocation. (Scope: open question Q6.)
+  caller's array with all hits. The mask is spec 019's: the same `Layers` bits and the same `detects` rule, not a
+  second kind of mask, so one enum of the game serves 2D and 3D. No allocation. (Scope: open question Q6.)
 
 ### Tweens
 
@@ -112,12 +118,19 @@ names them and leaves them to later work (open question Q1).
 - **AC-1** (FR-1, FR-2) Unit tests: the curve passes through each control point; on a path with a short segment
   between two long ones, 1,000 equal distance steps cover chord lengths that differ by less than the documented
   bound (target: 0.1 %, where the first game's first attempt reached 5 %); the total length matches a dense
-  numerical integration within the bound; a closed curve returns to its start.
+  numerical integration within the bound; a closed curve returns to its start. On that uneven path the unit
+  tangent never reverses between two of 10,000 neighbouring samples and the curve does not cross itself (no cusp,
+  no loop); the position and the unit tangent asked by raw parameter agree with those asked by the matching
+  distance; a curve built over
+  storage the game gave allocates nothing at all and answers the same bits as one that made its own block.
 - **AC-2** (FR-3, FR-4) Tests: forward, up and right are unit and perpendicular at 1,000 distances and never flip
-  between neighbours; the nearest-point distance of points sampled from the curve round-trips within tolerance.
+  between neighbours; the nearest-point distance of points sampled from the curve round-trips within tolerance;
+  on a path with a stretch that points straight along the reference up, the three directions are the documented
+  ones there, still unit and perpendicular, and never NaN.
 - **AC-3** (FR-5) Tests: three points, a repeated point and a NaN each fail with an error naming the point index.
 - **AC-4** (FR-6) Tests: a follower with a three-stretch profile is at golden distances on fixed frames; it stops,
-  loops or turns back as set; "reached the end" is true on exactly one frame.
+  loops or turns back as set; "reached the end" is true on exactly one frame. A follower moved by hand, one step
+  per call on the frames a 3/10 rate would step (30 of 100), is where `advance()` puts it after 30 frames.
 - **AC-5** (FR-8 – FR-10) Tests for every pair of FR-8 and FR-9, including the first game's seven cases (tangent,
   inside, parallel, behind, maximum distance, a segment that would tunnel, a zero-length segment) and a golden
   table of hit distances compared bit for bit.
@@ -139,9 +152,11 @@ names them and leaves them to later work (open question Q1).
   self-check sum, a scripted flight's position lines, a touch pick; a screenshot per `RAIL_SHOT`.
 - **AC-11** (console) On the Old 3DS XL, as targets replaced by budgets from the run: 64 position-and-frame queries
   under 0.2 ms; 1,000 sphere tests under 0.2 ms; 64 `Vec3` or `Quat` tweens cost what 64 `Vec2` tweens cost within
-  25 %; 60 Hz holds in the example.
+  25 %; 60 Hz holds in the example. The numbers written in the docs name the example's bench case and its date
+  (spec 038 FR-16's rule, kept here whether or not that spec is built first).
 - **AC-12** New API pages for the curve and the shape tests; `tween.md`, `data.md` and `math3d.md` updated; the
-  models guide gains "moving things in 3D".
+  models guide gains "moving things in 3D". (FR-15) `data.md` lists the size in bytes of every field kind, and for a
+  fixture struct the size worked out from that table is the size the build's message reports.
 
 ## Non-goals
 
@@ -173,17 +188,22 @@ names them and leaves them to later work (open question Q1).
 - **XI**: every part is optional and independent (collision without curves, curves without data assets).
 - **XII (stability)**: the curve and the shape tests arrive in **new headers, born experimental**. The tween kinds
   touch `<nnh/tween.hpp>` and the data kinds `<nnh/data.hpp>`, both stable: additive and **born experimental**
-  (those headers become "stable with experimental parts"). New data field kinds extend the **source input
-  format**: once stable, a data file using them must keep its meaning for all of 1.x, so their written form is
-  decided with care (open questions Q7, Q8).
+  (those headers become "stable with experimental parts"). That class covers the C++ side only. New data field
+  kinds extend the **source input format**, which the stability page keeps for every file a 1.x build accepted
+  and for which it has no experimental class: as the page stands, the written form of a `Vec3` field and of a mesh
+  reference is final for 1.x from the release that ships it (open question Q11), so it is decided with care
+  (open questions Q7, Q8).
 
 ## Open questions
 
-- [ ] **Q1 The camera rig and the 3D hierarchy.** Later parts of this spec, or their own specs (043, 044) after
-  this one? Recommendation: their own specs; this one stays pure math and data, with one console run.
+- [ ] **Q1 The camera rig and the 3D hierarchy.** Later parts of this spec, or their own specs after this one
+  (numbered when they are written)? Recommendation: their own specs; this one stays pure math and data, with one
+  console run.
 - [ ] **Q2 Kinds of curve.** One kind that passes through its points (what the first game used), or also Bézier
   segments and straight polylines behind the same interface?
-- [ ] **Q3 2D curves.** The same curve and follower for `Vec2` (enemy routes in a 2D shooter) in this spec?
+- [ ] **Q3 2D curves.** The same curve and follower for `Vec2` (enemy routes in a 2D shooter) in this spec? A 2D
+  follower would sit beside spec 025's `PathFollower` (waypoints from a path search, steering): the pages must
+  say which to use when, and the names must differ (FR-6).
 - [ ] **Q4 The up direction.** A fixed reference up (simple; undefined when the path points along it), or a frame
   carried along the path (no flips, but roll depends on the path's history), and is a roll per control point
   (banking) wanted?
@@ -191,11 +211,16 @@ names them and leaves them to later work (open question Q1).
   needs a measurement on the console before the plan fixes it.
 - [ ] **Q6 The shape set and the views.** Are boxes and planes needed now or only spheres, rays and segments
   (what the first game used)? Is FR-11 (queries over the game's arrays with layers) in scope, or do games loop?
-- [ ] **Q7 Rotations in data.** A `Quat` field written as four numbers, as three angles in turns, or no rotation
-  kind (games write angles as floats, as the first game does)?
+- [ ] **Q7 Rotations in data.** A `Quat` field written as four numbers, as three angles, or no rotation kind (games
+  write angles as floats, as the first game does)? If angles: the engine's API uses radians everywhere, and a
+  hand-written file may read better in degrees or turns; the unit of a file is part of this question, and once
+  shipped it is final for 1.x (Q11).
 - [ ] **Q8 References.** Only a mesh reference, or also references to sprite libraries, tilemaps and fonts while
   the converter is open?
 - [ ] **Q9 Where the shape tests live.** A new header, or `<nnh/math3d.hpp>` (stable; `Ray3` is there, while
   `Sphere` and `Aabb3` are in the experimental mesh header and would have to move)?
 - [ ] **Q10 When.** The study ranks this last: every piece has a tested workaround in the first game. After the
   other seven, or earlier because any second 3D game starts here?
+- [ ] **Q11 The class of the new data kinds.** Stable from their first release, as the stability page has it today
+  for source input formats, or experimental with a new class on that page? Shared with spec 035's Q12 and specs
+  038 and 041.

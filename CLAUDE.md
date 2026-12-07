@@ -308,7 +308,7 @@ tools/assetc/                                    nnh-assetc (specs 012, 014): Ti
 tools/data_schema/                               main() of each game's data schema program (spec 014, cmake/nnh_data.cmake)
 examples/<name>/                                 one small program per feature (tests/*.nnhs: its test scripts)
 specs/NNN-slug/                                  spec.md, plan.md, tasks.md
-docs/                                            architecture/, process/, tech/, api/, guides/
+docs/                                            architecture/, process/, tech/, api/, guides/; plans/ and reviews/ (dated studies, spec analyses)
 cmake/  scripts/                                 nnh_add_game(), engine options, SDL3 fetch, dkp.sh, docs tool
 scripts/release/                                 release scripts (spec 034): source archive, prebuilt nnh, 3DS zip, sums, notes
 tests/compat/v1/                                 the frozen 1.x compatibility check (spec 034), built with the examples

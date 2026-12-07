@@ -4,7 +4,8 @@ Status: draft
 Author: NNHGE maintainers · Date: 2026-12-07
 Depends on: [spec 026](../026-3d-foundation/spec.md) (meshes, materials, the 3D pass, stereo, the CPU rasteriser of
 the simulator, pixel probes). Works with [spec 041](../041-stereo-comfort/spec.md) (stereo comfort uses the near
-fade) and
+fade; its 2D draw at a depth is the other way to put a marker on a 3D target, see FR-7),
+[spec 038](../038-measuring-a-frame/spec.md) (the submission count, the rule for measured costs) and
 [spec 024](../024-particles/spec.md) (2D particles; see the non-goals) without needing them.
 Source: the game-gaps study,
 [S6](../../docs/plans/2026-12-07-game-gaps.md#s6-3d-presentation-billboards-overlays-fades-and-blend-modes) (entries
@@ -53,7 +54,7 @@ these is an option of a draw, a material or the screen's lighting.
 - **FR-2 A billboard draw.** One call records a camera-facing quad at a world position: a texture (or a material)
   and a region of it, a size in world units, a tint, a rotation about the view axis and a pivot. It is an ordinary
   3D draw: sorted, culled, counted and limited like the others, in the group its material's alpha mode puts it.
-  The game creates no mesh for it.
+  The game creates no mesh for it. (A draw call, a helper beside `make_quad`, or both: open question Q1.)
 - **FR-3 Facing modes.** *Screen-aligned* (parallel to the picture: markers, halos, sparks) and *axis-locked* (it
   turns only about a given world axis: flames, trees, beams). In stereo both eyes use the centre camera's
   orientation, so a billboard is flat at the depth of its position.
@@ -61,21 +62,29 @@ these is an option of a draw, a material or the screen's lighting.
   screen at any distance, while its depth (and so its stereo parallax and its place in the depth order) stays that
   of its world position.
 - **FR-5 Batches.** Consecutive billboards with the same material are submitted to the GPU together, so that N of
-  them cost far less than N separate draws. The stats report the submissions.
+  them cost far less than N separate draws. The stats report the **submissions**: what the GPU received, one per
+  batch, the same count [spec 038](../038-measuring-a-frame/spec.md) FR-10 gives one per drawn submesh (the
+  field's name is the plan's). Whether batching is in this spec or follows a measurement is open question Q2.
 
 ### Blending and depth
 
 - **FR-6 Additive blending.** A material can add its colour (scaled by its alpha) to what is behind it. Additive
-  draws are drawn with the blended group, depth tested, not depth written.
+  draws are drawn with the blended group, depth tested, not depth written. (Other blend modes: open question Q6.)
 - **FR-7 Over everything.** A per-draw option makes a draw ignore the depth test: it is drawn after the rest of
   the 3D pass, in call order among such draws, and is hidden by nothing in 3D. It keeps its world position, so
-  its size, perspective and stereo parallax are unchanged. 2D layers above the world layer still cover it.
+  its size, perspective and stereo parallax are unchanged. 2D layers above the world layer still cover it. Its
+  order against blended draws and among several markers is open question Q8. [Spec 041](../041-stereo-comfort/spec.md)
+  FR-6 offers the other way to mark a 3D target, a 2D draw at the target's depth: this one is a 3D draw (sized in
+  the world or in pixels, counted in the 3D budget, lit or tinted like a billboard), that one a 2D draw (sharp
+  pixels, the 2D budget, always over the world). Which of the two the guides teach for a reticle is that spec's
+  Q11.
 
 ### Fades
 
 - **FR-8 Fog.** A screen's 3D settings gain a fog: a colour and a start and end distance from the camera. Surfaces
   between the two are mixed towards the fog colour, fully fogged at the end, for lit and unlit materials, without
   making an opaque material blended (so no sorting cost). A material can opt out (a sky, a marker). Off by default.
+  (How the console does it, where the setting lives and the tolerance: open question Q3.)
 - **FR-9 Fading out by distance.** A draw with a blended or additive material can fade its alpha between two
   distances from the camera, so that the far end of a repeating effect (streaks, rain) disappears instead of
   popping.
@@ -88,14 +97,15 @@ these is an option of a draw, a material or the screen's lighting.
 
 - **FR-11 Saturation.** A draw has a saturation factor from 0 to 1: 1 leaves its colours, 0 gives greys of the
   same brightness, values between mix the two, after lighting. A screen-wide factor with a per-draw override
-  gives "the world grey, the ship in colour" in two lines.
+  gives "the world grey, the ship in colour" in two lines. (Per draw, per screen or both, and how the console
+  does it: open question Q5.)
 
 ### Background
 
 - **FR-12 At infinity.** A draw can be marked as background: it is drawn before the rest of the 3D pass, follows
   the camera's position (only the camera's rotation moves it on the screen), is never cut by the far plane, never
   hides another 3D draw and, in stereo, sits at the parallax of infinity. The mesh is the game's (a sphere, a box,
-  a few quads).
+  a few quads). (A flag on a draw, as written, or a per-screen setting: open question Q7.)
 
 ### All of it
 
@@ -109,27 +119,36 @@ these is an option of a draw, a material or the screen's lighting.
   frame.
 - **FR-16 Measured.** The cost of each feature on the Old 3DS (fog on a full screen, a batch of billboards, an
   additive full-screen quad, saturation on every draw, a background sphere) is measured and written in the 3D
-  page's "Costs".
+  page's "Costs", each number with the bench case of `examples/models` that gives it and its date (spec 038
+  FR-16's rule, kept here whether or not that spec is built first).
 
 ## Acceptance criteria
 
 - **AC-1** (FR-1 – FR-4) Unit tests on the recorded draw list: for a set of camera rotations a screen-aligned
   billboard's normal points at the camera's view axis and an axis-locked one keeps its axis; a billboard of
   16 pixels measures 16 pixels through `to_screen` at three distances; its per-eye `to_screen` equals that of a
-  point at its position.
+  point at its position. A `make_quad` mesh has two triangles, the texture coordinates of the region asked for,
+  and is culled from behind when one-sided and not when two-sided. A billboard outside the view is counted as
+  culled, one past `max_draws_3d` as dropped, and the recorded quad carries the region, the tint, the rotation
+  about the view axis and the pivot it was given.
 - **AC-2** (FR-5) A test draws 16 billboards of one material and 16 of alternating materials: the stats report 1
   and 16 submissions.
 - **AC-3** (FR-6) A simulator pixel test: an additive red quad over a blue one gives magenta where they overlap,
   whichever is drawn first; a blended red one gives red.
 - **AC-4** (FR-7) A pixel test: a small marker at the centre of a larger opaque sphere is visible with the option
-  and hidden without; in stereo its two eye pictures differ by the parallax of its world depth.
+  and hidden without; in stereo its two eye pictures differ by the parallax of its world depth. Of two such
+  markers that overlap, the one drawn later is on top, whichever is nearer.
 - **AC-5** (FR-8 – FR-10) Pixel tests probe a flat surface at three distances: before the fog's start its own
   colour, at the middle the mix, past the end the fog colour; a blended streak is invisible past its fade's end;
-  a plane crossing the near range is transparent at its near edge and solid at its far edge.
+  a plane crossing the near range is transparent at its near edge and solid at its far edge. A surface whose
+  material opts out keeps its own colour past the fog's end; with fog on, an opaque draw is still recorded in the
+  opaque group (the draw list's order and the blended count are those without fog).
 - **AC-6** (FR-11) A pixel test: a pure blue lit surface at saturation 0 is a grey of blue's brightness; at 1 it is
   unchanged; with the screen factor 0 and one draw overriding to 1, that draw keeps its colour.
 - **AC-7** (FR-12) Tests: moving the camera without turning it leaves the background's `to_screen` unchanged; a
-  background sphere of radius 1 is not cut with a far plane of 100; an object in front is drawn over it.
+  background sphere of radius 1 is not cut with a far plane of 100, and neither is one of radius 10,000; an
+  object 50 units away, farther than the radius-1 sphere's surface, is still drawn over it; in stereo the
+  background's two eye pictures differ by the parallax of infinity, whatever the mesh's size.
 - **AC-8** (FR-13, FR-14) `examples/models` gains a "presentation" page and `tests/presentation.nnhs`: probe pixels
   for each feature pass in the simulator and on the console within the tolerance; the existing check and stereo
   scripts still give `A3BF4EDF` and `B3550D40`.
@@ -188,10 +207,16 @@ these is an option of a draw, a material or the screen's lighting.
   switching the draw to blended while it is in the near range, or only a per-object factor the game applies (what
   the first game did by shrinking)? Needs a console spike; the stereo spec depends on the answer.
 - [ ] **Q5 Saturation.** Per draw, per screen with a per-draw override, or both; and is "mix towards a colour" (a
-  white flash on a hit) wanted as a sibling option while the same shader stage is open?
+  white flash on a hit) wanted as a sibling option while the same shader stage is open? Like Q3 and Q4 this
+  needs a console spike before the plan: the factor acts after lighting and texturing, per draw, beside fog, and
+  the plan must show the console's GPU can do all of them in one draw.
 - [ ] **Q6 Blend modes.** Additive only, or also multiply (shadows, tinted glass)?
 - [ ] **Q7 The background.** A flag on a draw (FR-12), or a per-screen "background mesh" setting?
 - [ ] **Q8 The overlay's order** against blended draws and whether "over everything" also needs "over everything
   but closer overlays" (several markers).
 - [ ] **Q9 One part or two.** Part A (billboards, additive, overlay: draw-list work) and part B (fog, near fade,
   saturation, background: shader work on the 3DS), each with its console run?
+- [ ] **Q10 How the options combine.** Each option is specified alone. The plan needs the table: is a draw "over
+  everything" fogged, faded near the camera, held by spec 041's comfort limit? Is a background draw fogged or
+  desaturated by the screen's factor? Does a billboard sized in pixels fade by distance? Proposed default: every
+  option applies unless a draw or its material opts out, and a background draw takes neither fog nor a fade.

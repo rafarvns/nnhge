@@ -55,6 +55,9 @@ measured costs** that decide a budget, so the next game measures instead of buil
 - **FR-2 The verdict.** The meter answers whether the window held 60 Hz by one documented rule (open question Q2)
   and formats one line with the counts that fits a log line. On a system whose speed says nothing about the console
   (the simulator), the default verdict is "measured only" and passes; a strict mode judges the times as they are.
+  Today's rule in `examples/platformer` differs on both counts and this requirement replaces it: there a frame
+  over 25 ms missed its slot, a Development build is judged on the console and on the PC alike, and a Debug build
+  is "not judged" on either. What becomes of the build flavour is part of open question Q10.
 - **FR-3 One copy.** `examples/platformer` and the testing guide use the meter; the example's own copy is removed.
 
 ### Headroom
@@ -63,7 +66,8 @@ measured costs** that decide a budget, so the next game measures instead of buil
   shown: it adds a calibrated busy load at one fixed point of the frame and searches for the largest load at which
   a window of frames still loses no slot. The result is in milliseconds on a stated grid, with the number of
   confirmations, or "inconclusive" when the clock itself is the limit. The difference between two probes is the
-  cost of whatever changed between them, CPU and GPU together.
+  cost of whatever changed between them, CPU and GPU together. (In the engine, or only a documented method: open
+  question Q3.)
 - **FR-5 Probing a steady frame.** The probe works while the game runs a steady scene and while spec 030's pause
   holds a frame (the held frame is drawn again each frame, so its draw cost is real). With a game's own boolean
   live values that hide parts of its scene, a script can measure each part of a real frame: pause, `set` a part
@@ -79,13 +83,17 @@ measured costs** that decide a budget, so the next game measures instead of buil
 - **FR-8 The frame's parts.** For the previous frame the engine reports, by query and on the overlay: the time in
   the game's update and draw calls, in the engine's submission, **waiting for the GPU**, and idle until the display
   refresh. Where a system cannot measure a part, a capability query says so and the part reads 0 (the simulator
-  does not model the console's GPU).
+  does not model the console's GPU). Whether the console can measure the GPU's part at all is open question Q1.
 - **FR-9 Engine scopes by name.** The profile scopes the engine records are listed in the profile page (name, what
-  each covers, in which builds), and a game can read one scope of the previous frame by name.
-- **FR-10 Submeshes in the 3D stats.** `Stats3D` reports the submeshes submitted last frame beside the draws
-  recorded, because each submesh costs what a draw costs.
+  each covers, in which builds), and a game can read one scope of the previous frame by name (whether the names
+  are promised: open question Q7).
+- **FR-10 Submissions in the 3D stats.** `Stats3D` reports the **submissions** of the last frame beside the draws
+  recorded: what the GPU received, one per drawn submesh, because each submesh costs what a draw costs. It is the
+  same count [spec 040](../040-3d-presentation/spec.md) FR-5 uses for batched billboards (a batch is one
+  submission); the field's name is the plan's.
 - **FR-11 A profiler page on the overlay.** The debug overlay gains a page with the frame's parts as a bar, lost
-  slots and stalls since the page was opened, `new` calls in the last frame, and memory per region with VRAM.
+  slots and stalls since the page was opened, `new` calls in the last frame, and memory per region with VRAM
+  (now or as a later step: open question Q6).
 
 ### What the stats miss
 
@@ -95,6 +103,7 @@ measured costs** that decide a budget, so the next game measures instead of buil
   and nothing is hooked.
 - **FR-13 VRAM that is used.** `region_stats(Vram)` includes the engine's own render targets, under an engine tag,
   so the number is the VRAM in use; the memory page says exactly what each region's stats count and do not count.
+  (Counting them, or only documenting that they are outside: open question Q5.)
 
 ### What assets cost
 
@@ -111,37 +120,61 @@ measured costs** that decide a budget, so the next game measures instead of buil
   over 3D. The 2D and text pages get their own numbers.
 - **FR-16 The numbers are reproducible.** Each number of FR-15 comes from a named case of an engine example's bench
   that anyone can run on a console with one `nnh run ... --script` line; the page names the case and the date.
+  The other draft specs that add measured costs to the docs (035, 039, 040, 041, 042) follow this rule.
+
+### Release
+
+- **FR-17 The same game code in every build.** Every call of this spec compiles in a Release build, where it does
+  nothing and its queries answer zero or "not available", as spec 030's calls are empty inlines there: a game
+  does not wrap them in a build check. Nothing is hooked, measured or reachable over the network in Release.
+  Whether the frame meter (FR-1) is the exception and still measures there is open question Q11.
 
 ## Acceptance criteria
 
 - **AC-1** (FR-1, FR-2) Unit tests with given frame times: 600 frames of 16.7 ms pass; one frame of 34 ms counts
   one lost slot and fails; frames of 17.5 ms that lose no slot count as late and pass; a 100 ms frame is a stall;
   skipped frames are not counted; the line fits the log's message length; on the fake "simulator" system the
-  default verdict is "measured only".
+  default verdict is "measured only" and the strict mode fails the same window with the 34 ms frame.
 - **AC-2** (FR-3) `examples/platformer`'s scripts (`level.nnhs`, `doors.nnhs`, `gate.nnhs`) pass with the engine's
-  meter and print the same verdict lines as before.
+  meter and give, on the console in a Development build, the PASS or FAIL they give today for the same runs. The
+  text of the lines is the meter's and may change with the rule (log text is outside the 1.x promise); the
+  scripts' `expect` lines change with it in the same commit. The example's own copy of the meter is gone.
 - **AC-3** (FR-4 – FR-7) Unit tests drive the probe's search with a simulated frame (a fixed cost plus the load):
   it finds the headroom within one grid step, counts confirmations, and answers "inconclusive" when the simulated
-  clock drifts. A script in the simulator runs `headroom` and passes as measured only.
+  clock drifts. A script in the simulator runs `headroom` and passes as measured only. Tests of `nnh`'s side:
+  the typed command starts a probe and prints its result line; with a strict simulated result of 1.5 ms, the
+  script line `headroom ... expect >= 2.0` fails the script (exit 1) and `expect >= 1.0` passes. The busy load
+  asked for 500 µs on the fake clock spends 500 µs within its stated tolerance (FR-7).
 - **AC-4** (console, FR-4 – FR-6) On the Old 3DS XL, `examples/models` in a new probe mode: the probe of an empty
   frame and of the same frame with a known load of 2 ms differ by 2 ms within one grid step; two runs of the same
-  case agree within one grid step; a case takes under 30 s.
+  case agree within one grid step; a case takes under 30 s. With the scene held by spec 030's pause and one part
+  hidden by a boolean live value (`set`), the script's two probes differ by that part's cost within one grid step,
+  the same difference as with the scene running (FR-5).
 - **AC-5** (FR-8, FR-9) Tests on the fake platform: the parts add up to the frame time it reports; a named engine
-  scope is found and an unknown name answers "not found". On the console, the overlay's bar for a fill-heavy case
+  scope is found and an unknown name answers "not found"; with the fake platform reporting that it cannot measure
+  the GPU, the capability query is false and that part reads 0, as in the simulator. On the console, the
+  overlay's bar for a fill-heavy case
   shows a larger GPU share than for a draw-heavy case of the same CPU time (a photo or a screenshot).
-- **AC-6** (FR-10) A test draws a mesh of four submeshes: draws 1, submeshes 4.
+- **AC-6** (FR-10) A test draws a mesh of four submeshes: draws 1, submissions 4.
 - **AC-7** (FR-12) A test program that calls `new` once per frame reads 1 per frame and 600 over 600 frames, in the
   simulator and on the console; a game that replaces `operator new` itself still links and runs.
 - **AC-8** (FR-13) On the console with 3D on, `region_stats(Vram)` reads the engine's targets (not 0), and the sum
   per tag equals the region's total.
 - **AC-9** (FR-14) Building `examples/models` prints or writes, for each model, numbers equal to
-  `Mesh::triangle_count()`, `vertex_count()` and `submesh_count()` at run time (a test compares them).
+  `Mesh::triangle_count()`, `vertex_count()` and `submesh_count()` at run time (a test compares them). A fixture
+  in `tests/data/gltf/` whose two submeshes share vertices is reported with both counts: the vertices in the file
+  and the vertices after the converter duplicated them.
 - **AC-10** (FR-11) A screenshot of the new overlay page in the simulator and on the console.
 - **AC-11** (FR-15, FR-16) `docs/api/gfx3d.md`, `gfx.md`, `text.md`, `profile.md`, `memory.md` and
   `docs/guides/testing-on-the-console.md` are updated; every number in "Costs" names its bench case; a console
-  session re-measures them (the first game's numbers, under Constraints, are the starting point to confirm).
-- **AC-12** Everything here costs nothing in Release: `scripts/check_release_strings.sh` finds none of its strings,
-  and the Release size of `examples/hello` does not grow.
+  session re-measures them (the first game's numbers, under Constraints, are the starting point to confirm). The
+  numbers already in `gfx3d.md`'s "Costs" (a small draw at about 110 µs of frame time, against the first game's
+  0.06 ms) are re-measured by the same cases and either replaced or kept with the conditions that explain the
+  difference; none stays without its case.
+- **AC-12** (FR-17) Everything here costs nothing in Release: an example that calls the meter, the probe, the busy
+  load, the frame's parts and the `new` count builds in the Release presets of the PC and the 3DS;
+  `scripts/check_release_strings.sh` finds none of this spec's strings, and the Release size of `examples/hello`
+  does not grow.
 
 ## Non-goals
 
@@ -176,7 +209,10 @@ measured costs** that decide a budget, so the next game measures instead of buil
   Release build.
 - **XI**: all of it is optional and pays nothing when unused.
 - **XII (stability)**: additions to `<nnh/profile.hpp>` and `<nnh/memory.hpp>` (stable headers) are **additive and
-  born experimental**; `Stats3D` is in a header that is already experimental; the `.nnhs` command is additive.
+  born experimental**; `Stats3D` is in a header that is already experimental. The `.nnhs` command and the typed
+  `nnh` command are additive, and they are **stable from the release that ships them**: the stability page has
+  an experimental class for parts of headers only, so their spelling is final for 1.x unless the page changes
+  (open question Q12).
   FR-13 changes what `region_stats(Vram)` returns on the console (from 0 to the true number): a fix of an
   undocumented value, to be listed in the changelog. Log and build output text stay outside the promise.
 
@@ -192,7 +228,9 @@ measured costs** that decide a budget, so the next game measures instead of buil
   to see CPU and GPU together, and every game on the console needs it.
 - [ ] **Q4 Hooking `operator new`.** The engine replaces it in Debug and Development (a game that also replaces it
   must then win the link), or the game opts in by including one engine-provided source or macro in its program?
-  Recommendation: opt-in, so nothing changes for games that do not ask.
+  Recommendation: opt-in, so nothing changes for games that do not ask. Either way it must live with the engine's
+  own test framework, which already replaces the global `operator new` in `nnh_tests` (`tests/framework/`, the
+  counter behind every "allocation counter reads 0" criterion).
 - [ ] **Q5 VRAM.** Count the engine's targets in `region_stats(Vram)` (FR-13), or only document that they are
   outside it?
 - [ ] **Q6 The overlay page (FR-11)** now, or as a later step of the same roadmap line?
@@ -202,4 +240,11 @@ measured costs** that decide a budget, so the next game measures instead of buil
 - [ ] **Q9 One spec or two.** The tooling (FR-1 – FR-14) and the measured "Costs" (FR-15, FR-16) need different
   work: code, and a long console session. Split the docs half into its own lean spec?
 - [ ] **Q10 The simulator's verdict.** "Measured only" by default (FR-2), or strict when the PC keeps up and
-  measured only when it does not?
+  measured only when it does not? And the build flavour: today `examples/platformer` judges Development builds
+  (also on the PC) and prints "not judged (Debug)" in Debug builds, on the console too. Does the engine's meter
+  keep "Debug is not judged", or judge every flavour on the console?
+- [ ] **Q11 The meter in Release.** FR-17 makes every call compile in Release and do nothing. The meter (FR-1)
+  only reads frame times: should it still measure in Release (a game could show "60 Hz held" to a player), or
+  be empty there like the rest?
+- [ ] **Q12 The class of the script and `nnh` commands.** Stable from their first release, as the stability page
+  has it today, or experimental with a new class on that page? Shared with spec 035's Q12 and specs 041 and 042.

@@ -62,6 +62,56 @@ NNH_TEST(sound_reload_same_handle_new_samples_and_voices_stopped) {
     nnh::shutdown();
 }
 
+namespace {
+
+std::uint8_t g_new[64 + 16000 * 2];
+
+/// A Sound "sfx/blip" (8000 frames, value = frame) playing as looping music; 4096 frames consumed and refilled, so
+/// 20480 frames were submitted (position 4480 in the track); then the file is reloaded with `frames` frames whose value
+/// is 0x4000 + frame. @return the stream log's value at frame 20480 (the first one decoded after the reload).
+int reload_music_from_memory(std::uint32_t frames) {
+    char index[64];
+    g_short_size = audio_test::make_wav(g_short, 1, 16, 8000, 8000, [](std::uint32_t i) { return int(i); });
+    const std::size_t new_size =
+        audio_test::make_wav(g_new, 1, 16, 8000, frames, [](std::uint32_t i) { return 0x4000 + int(i); });
+    const Put assets[] = {Put{"sfx/blip.wav", g_short, g_short_size}};
+    reload_test::start(assets, 1, index, sizeof index);
+    int value = -1;
+    {
+        nnh::Sound blip = std::move(nnh::load_sound("sfx/blip").value());
+        int finished = 0;
+        auto sub = nnh::events::subscribe<nnh::MusicFinished>([&finished](const nnh::MusicFinished&) { ++finished; });
+        CHECK(nnh::music::play(blip).ok());
+        nnh::platform_fake::consume_stream(0, 4096);
+        CHECK(nnh::frame());
+        const Put batch[] = {Put{"sfx/blip.wav", g_new, new_size}};
+        reload_test::send_batch(1, batch, 1);
+        for (int i = 0; i < 5 && nnh::assets::reload_count() == 0; ++i) CHECK(nnh::frame());
+        CHECK(nnh::assets::reload_count() == 1 && nnh::music::playing() && finished == 0);
+        nnh::platform_fake::consume_stream(0, 4096);
+        CHECK(nnh::frame());
+        std::uint32_t logged = 0;
+        const std::int16_t* log = nnh::platform_fake::stream_log(0, logged);
+        CHECK(logged > 20480);
+        if (logged > 20480) value = log[20480];
+        CHECK(finished == 0);
+    }
+    nnh::shutdown();
+    return value;
+}
+
+} // namespace
+
+NNH_TEST(music_memory_reload_goes_on_at_same_sample) { // spec 035 Q10
+    RELOAD_DEV_ONLY();
+    CHECK(reload_music_from_memory(16000) == 0x4000 + 4480);
+}
+
+NNH_TEST(music_memory_reload_shorter_goes_to_loop_point) {
+    RELOAD_DEV_ONLY();
+    CHECK(reload_music_from_memory(3000) == 0x4000); // 4480 is past the new end: the loop point (0)
+}
+
 NNH_TEST(sound_reload_a_broken_file_keeps_the_old_sound) {
     RELOAD_DEV_ONLY();
     char index[64];

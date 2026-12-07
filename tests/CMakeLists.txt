@@ -92,6 +92,7 @@ add_executable(nnh_tests
     audio/test_voice_fade.cpp
     audio/test_voice_position.cpp
     audio/test_channel.cpp
+    audio/test_music_memory.cpp
     build/test_flavor.cpp
     camera/test_camera_apply.cpp
     camera/test_camera_convert.cpp

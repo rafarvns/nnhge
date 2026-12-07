@@ -73,6 +73,9 @@ Result<void> detail::decode_sound(const char* path, const AssetData& file, bool 
             return refuse(opened.error().code, path, opened.error().message);
         }
         slot = {true, 0, 0, static_cast<std::uint32_t>(decoder.length()), decoder.channels(), decoder.rate()};
+        if (decoder.has_loop_start() && decoder.loop_start() <= 0xFFFFFFFFu) {
+            slot.loop_start = static_cast<std::uint32_t>(decoder.loop_start()); // music from memory keeps it (Q8)
+        }
     }
     auto finish = [&](Result<void> result) {
         decoder.close();
@@ -99,6 +102,7 @@ Result<void> detail::decode_sound(const char* path, const AssetData& file, bool 
     }
     slot.sample = info.handle;
     slot.bytes = info.bytes;
+    slot.pcm = info.frames;
     out = slot;
     return finish(Result<void>{});
 }
@@ -168,6 +172,7 @@ float Sound::duration() const {
 void Sound::reset() {
     if (SoundSlot* s = detail::sound_get(slot_, generation_)) {
         detail::stop_voices_of(slot_);
+        if (audio_state().music != nullptr) audio_state().music->sound_gone(slot_); // music from memory (spec 035)
         if (s->sample != 0) platform::sample_destroy(s->sample);
         if (s->bytes > 0) detail::mem_account(MemRegion::Linear, detail::audio_memory_tag(), s->bytes, false);
         *s = SoundSlot{};

@@ -116,6 +116,7 @@ void commit(const ReloadItem&, void* state) {
         s = n.data;
         s.active = true;
         s.generation = generation; // the game's Sound handles stay valid
+        if (a.music != nullptr) a.music->sound_reloaded(n.slot); // music from memory goes on (spec 035 Q10)
     }
     mem::free(p);
 }

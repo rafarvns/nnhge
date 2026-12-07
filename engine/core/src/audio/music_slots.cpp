@@ -49,6 +49,7 @@ void close_slot(int i) {
     s.arena = nullptr;
     s.submitted = 0;
     s.silent_played = 0;
+    s.sound_slot = -1;
 }
 
 void fill(int i) {
@@ -134,6 +135,57 @@ void end_track(int i) {
     if (was_current) events::publish(MusicFinished{});
 }
 
+Result<int> slot_for_new() {
+    if (!audio_state().ready) return Error::make(ErrorCode::Unsupported, "music before nnh::init()");
+    register_music(); // from now on the frame loop runs music
+    const int target = current_slot() == 0 ? 1 : 0;
+    close_slot(target);
+    return target;
+}
+
+void take_over(int previous, int target, bool crossfade, float seconds) {
+    if (previous >= 0 && !crossfade) close_slot(previous);
+    if (previous >= 0 && crossfade) {
+        Slot& old = g_slots[previous];
+        old.current = false;
+        old.stopping = true;
+        old.fade = detail::Fade::between(old.fade.value(), 0.0f, seconds);
+    }
+    g_slots[target].current = true;
+}
+
+void resume_reopened(int i, Result<void> (*reopen)(Slot& s, const void* context), const void* context, const char* what) {
+    Slot& s = g_slots[i];
+    if (!s.active) return;
+    const int channels = s.track.channels();
+    const std::uint64_t queued = output() ? platform::stream_queued(i) : 0;
+    const auto silent = static_cast<std::uint64_t>(s.silent_played);
+    const std::uint64_t heard = s.track.position_at(output() ? s.submitted - queued : silent);
+    std::uint64_t at = s.track.position_at(output() ? s.submitted : silent);
+    const bool loop = s.track.loops();
+    auto opened = reopen(s, context);
+    const std::uint64_t length = opened ? s.track.length() : 0;
+    if (opened && at >= length) at = loop ? s.track.loop_start() : length;
+    if (opened && at < length) opened = s.track.seek(at);
+    if (!opened) {
+        NNH_LOG_WARN(audio, "music \"%s\" stopped: the reloaded data: %s", what, opened.error().message);
+        end_track(i);
+        return;
+    }
+    s.finishing = at >= length;
+    s.silent_played = static_cast<double>(heard < length ? heard : at);
+    s.submitted = queued + (heard < length ? heard : at); // position() goes on from what the player hears
+    if (output() && s.track.channels() != channels) { // the queued buffers had another layout: start over
+        platform::stream_stop(i);
+        const auto params = audio_state().mixer.params(s.volume * s.fade.value(), 0.0f, 1.0f, s.track.rate(),
+                                                       AudioGroup::Music);
+        platform::stream_start(i, s.track.channels(), params);
+        if (effective_paused()) platform::stream_pause(i, true);
+        s.submitted = at;
+    }
+    fill(i);
+}
+
 namespace {
 
 void music_shutdown() {
@@ -170,7 +222,7 @@ void music_frame(Duration delta) {
     }
 }
 
-constexpr detail::MusicHooks kHooks{music_frame, music_shutdown, music_mix_changed};
+constexpr detail::MusicHooks kHooks{music_frame, music_shutdown, music_mix_changed, sound_gone, sound_reloaded};
 
 } // namespace
 

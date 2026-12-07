@@ -26,6 +26,7 @@ struct Slot {
     std::uint64_t submitted = 0;  ///< frames given to the platform since the start
     double silent_played = 0;     ///< frames "played" without audio output
     std::uint64_t loop_option = 0; ///< Options::loop_start as given (a reloaded file applies it again)
+    int sound_slot = -1;           ///< music from memory (spec 035): the Sound's slot; -1 for a streamed track
     detail::MusicTrack track;     ///< ~21 KB: the slots are static
 };
 
@@ -49,5 +50,22 @@ void end_track(int i);
 void register_music();
 /// Reads the slot's asset (a ByteSource callback; `context` is the Slot).
 std::size_t read_asset(void* context, std::uint64_t offset, void* out, std::size_t n);
+
+/// The slot a new current track opens in (the one that isn't current), emptied (a track fading out there stops).
+/// Registers music. Errors: Unsupported before nnh::init().
+Result<int> slot_for_new();
+/// A new track opened in `target`: the `previous` current one (or -1) closes at once, or with `crossfade` fades out
+/// over `seconds`; `target` becomes current.
+void take_over(int previous, int target, bool crossfade, float seconds);
+
+/// Reopens slot `i`'s track after a hot reload changed what it plays (spec 031; a file, or a Sound's samples): the
+/// slot's track was closed and `reopen` opens the new data; the track goes on at the sample it had decoded (the loop
+/// start, or the end, when the new data is shorter). `what` names it in the warning when the reopen fails (then the
+/// track ends with MusicFinished).
+void resume_reopened(int i, Result<void> (*reopen)(Slot& s, const void* context), const void* context, const char* what);
+
+/// Music from memory's hooks (music_memory.cpp, spec 035): a Sound reset or reloaded.
+void sound_gone(int sound_slot);
+void sound_reloaded(int sound_slot);
 
 } // namespace nnh::detail::tracks

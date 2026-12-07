@@ -44,6 +44,8 @@ struct SoundSlot {
     std::uint32_t rate = 0;
     std::size_t bytes = 0;
     bool drop_logged = false;
+    const std::int16_t* pcm = nullptr; ///< the sample's frames (music from memory, spec 035); null without output
+    std::uint32_t loop_start = 0;      ///< the Ogg file's LOOPSTART tag (0: none)
 };
 
 /// Music's part of the frame loop (music.cpp). Registered the first time a game uses music::, so a game
@@ -52,6 +54,8 @@ struct MusicHooks {
     void (*frame)(Duration delta);
     void (*shutdown)();
     void (*mix_changed)(); ///< group volume or pause changed: re-send the streams' gains and pause
+    void (*sound_gone)(int slot);     ///< a Sound is reset: its music from memory stops (no event; spec 035)
+    void (*sound_reloaded)(int slot); ///< a Sound's samples were swapped (spec 031): its music goes on in them
 };
 
 /// The spec 035 mixer step (mix_frame.cpp): voice fades, duck rules and envelopes, re-sends. Registered the first time

@@ -68,6 +68,9 @@ Result<void> detail::decode_sound(const char* path, const AssetData& file, bool 
     detail::WavFormat wav;
     void* arena = nullptr;
     SoundSlot slot;
+    // The decoder reads through `source` until the last frame is decoded (past this if/else): it lives as long. (It was
+    // declared inside the Ogg branch until spec 035's tests met an Ogg file larger than the decoder's 16 KB input.)
+    MemoryBytes source{bytes, file.size()};
     if (!ogg) {
         auto parsed = detail::parse_wav(bytes, file.size(), file.size());
         if (!parsed) return refuse(parsed.error().code, path, parsed.error().message);
@@ -76,7 +79,6 @@ Result<void> detail::decode_sound(const char* path, const AssetData& file, bool 
     } else {
         arena = mem::alloc(MemRegion::Heap, detail::audio_memory_tag(), detail::OggDecoder::kDefaultArenaBytes, 16);
         if (arena == nullptr) return refuse(ErrorCode::OutOfMemory, path, "no memory to decode Ogg Vorbis");
-        MemoryBytes source{bytes, file.size()};
         auto opened = decoder.open({&source, file.size(), read_memory}, arena, detail::OggDecoder::kDefaultArenaBytes);
         if (!opened) {
             mem::free(arena);

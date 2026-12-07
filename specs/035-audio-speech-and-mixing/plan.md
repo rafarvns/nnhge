@@ -373,6 +373,14 @@ the only new symbols are the platform's `voice_position()` and the PC mixer's, w
 - TDD note: the duck rules (T2.1) and the facts reader (T6.1) were written in the same sitting as their tests; their
   red was the build failing on the missing code, not a failing assertion.
 
+**A spec 008 bug found on the way.** The Linux ASan pass caught `decode_sound` reading an Ogg file through a byte
+source declared inside the Ogg branch after that block ended (only for files over the decoder's 16 KB input buffer;
+the new facts test loads a 21 KB one). Fixed (the source lives for the whole function), regression test
+`an_ogg_larger_than_the_decoders_input_loads_whole`. **Checks:** `ctest` pc-debug and pc-release green (412 and 364),
+`3ds-release` and `3ds-dev` without a warning, Release strings clean (`audio`/`hello` `.3dsx` and `.exe`), Linux `fast`
+(GCC 13, ASan/UBSan: 4298 tests, 0 failures; `fuzz_sound_facts` 2 min, 4.8 M runs). The independent review and the
+`final` Linux pass (T8.2) are the next step.
+
 **Numbers (PC simulator, Debug, 2026-12-07; `bench.nnhs`, not judged in Debug):** `mix` scope 3.2 µs per frame (ducks
 moving, three voices); `"audio music"` per frame: streamed Ogg 32 kHz 120 µs, WAV 32 kHz 22 µs, Ogg 16 kHz 58 µs, the
 track from memory 2–3 µs. The console numbers are stage 9 (pending).

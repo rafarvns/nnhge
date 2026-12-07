@@ -98,6 +98,9 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
 
 ### Fixed
 
+- `load_sound` of an Ogg Vorbis file larger than 16 KB read its file bytes through a pointer that was no longer valid
+  while decoding (it usually worked by luck); found by AddressSanitizer with spec 035's tests.
+
 - 3DS: after a 3D pass whose last draw was an opaque or cut-out material, the 2D drawn later on both screens (text,
   sprites with transparent pixels) lost its transparency for as long as 3D passes kept ending that way: text showed as
   solid blocks. The 3D pass now restores citro2d's blending ([devkitpro-3ds.md](docs/tech/devkitpro-3ds.md)).

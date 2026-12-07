@@ -4,8 +4,8 @@ Status: draft
 Author: NNHGE maintainers · Date: 2026-12-07
 Depends on: [spec 026](../026-3d-foundation/spec.md) part b (stereo: the slider, per-eye drawing, `StereoSettings`,
 the per-eye `to_screen`, eye screenshots), [spec 004](../004-2d-graphics/spec.md) (2D layers),
-[spec 013](../013-console-remote/spec.md) (`.nnhs` `screenshot ... eyes` and `slider`). Works with [spec 040](../040-3d-presentation/spec.md)
-(the fade before the near plane), [spec 028](../028-ui-widgets/spec.md) (a UI on a layer with a depth) and
+[spec 013](../013-console-remote/spec.md) (`.nnhs` `screenshot ... eyes` and `slider`). Works with
+[spec 040](../040-3d-presentation/spec.md) (the fade before the near plane), [spec 028](../028-ui-widgets/spec.md) (a UI on a layer with a depth) and
 [spec 030](../030-live-values/spec.md) (the overlay) without needing them.
 Source: the game-gaps study,
 [S7](../../docs/plans/2026-12-07-game-gaps.md#s7-stereo-comfort-and-depth-for-2d) (entries G-28 – G-31, G-38; the
@@ -128,9 +128,10 @@ moved a halo and its reticle from 2D into 3D only to give them a depth (FB-016).
   zone over the nearest object the "under a zone" value equals its pop-out, and without overlap it reads none.
 - **AC-6** (FR-15) A simulator script with `slider 1` and the new screenshot option writes the two eye PNGs, an
   anaglyph whose red channel is the left eye's and whose green and blue are the right eye's, and a side-by-side
-  PNG of twice the width. The same script on the console writes the same four files.
-- **AC-7** (FR-17) `examples/models/tests/stereo.nnhs` still gives `B3550D40`; the 2D examples' check scripts give
-  their goldens.
+  PNG of twice the width. The same script on the console writes the same four files. (FR-16) A run under
+  `nnh run --pc` asked for the right eye or the anaglyph shows it in the window (a captured picture of each).
+- **AC-7** (FR-11, FR-17) `examples/models/tests/stereo.nnhs` still gives `B3550D40`; the 2D examples' check scripts
+  give their goldens; a camera without a limit draws as today.
 - **AC-8** `examples/models` gains a stereo-comfort page: a HUD on a layer in front of the screen, a 2D reticle at
   its target's depth, objects flying past the camera under a comfort limit, the readout on the overlay. A script
   asserts the readout's lines in the simulator and on the console.

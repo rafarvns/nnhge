@@ -6,8 +6,8 @@ Depends on: [spec 004](../004-2d-graphics/spec.md) (textures, the draw list),
 [spec 005](../005-text-and-builtin-font/spec.md) and [spec 029](../029-game-fonts-and-localization/spec.md) (text,
 game fonts as coverage pages, `LanguageChanged`). Works with [spec 028](../028-ui-widgets/spec.md) (labels),
 [spec 031](../031-hot-reload-assets/spec.md) (fonts and strings that change while the game runs),
-[spec 026](../026-3d-foundation/spec.md) (a changed texture on a 3D material) and spec 036 (pages of a wrapped text)
-without needing them.
+[spec 026](../026-3d-foundation/spec.md) (a changed texture on a 3D material) and
+[spec 036](../036-dialogue-and-cutscenes/spec.md) (pages of a wrapped text) without needing them.
 Source: the game-gaps study,
 [S5](../../docs/plans/2026-12-07-game-gaps.md#s5-cheap-static-2d-cached-text-and-textures-that-change) (entries G-15,
 G-16; the first game's feedback entries FB-052, FB-055, FB-056). Optional for games (constitution XI).
@@ -130,6 +130,9 @@ texture the engine made once** and draws it as one quad per line with the pixels
   an 8 × 8 texture every frame and a 64 × 64 one once costs under targets set from the run; 60 Hz holds.
 - **AC-11** `docs/api/text.md`, `fonts.md`, `texture.md`, `gfx.md`, `ui.md` and `memory.md` are updated, with the
   measured costs and a rule of thumb: cache what stays for many frames, draw with glyphs what changes every frame.
+- **AC-12** (FR-1, FR-16) The tests' allocation counter reads 0 over 600 frames of cached draws, entry changes and
+  pixel updates; with no cache and no created texture, the recorded draws and the goldens of `examples/text`,
+  `examples/sprites` and `examples/ui` are unchanged.
 
 ## Non-goals
 

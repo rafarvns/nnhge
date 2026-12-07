@@ -137,9 +137,10 @@ blocked input and the skip and advance controls in one call. What a cutscene *do
 - **AC-6** (FR-13 – FR-16) Tests: the bars' rectangles at progress 0, 0.5 and 1; during the mode a game query reads
   no button while the advance and skip controls reach the mode; a button held when the mode ends reads released
   until it is released; a hold-to-skip publishes one event after N frames and none after N − 1.
-- **AC-7** A new `examples/dialogue`: a radio conversation over a moving scene, a paged text, a cutscene with bars,
-  advance and skip. A self-check mode prints one checksum of every count and event over a scripted run, the same on
-  the PC, the Linux VM and the 3DS. Screenshots by `DIALOGUE_SHOT=radio|pages|cutscene`.
+- **AC-7** (FR-12, FR-17) A new `examples/dialogue`: a radio conversation over a moving scene, a paged text drawn by
+  the ready subtitle, a cutscene with bars, advance and skip. A self-check mode prints one checksum of every count
+  and event over a scripted run, the same on the PC, the Linux VM and the 3DS; the tests' allocation counter reads
+  0 while lines play. Screenshots by `DIALOGUE_SHOT=radio|pages|cutscene`.
 - **AC-8** `examples/dialogue/tests/check.nnhs` passes in the simulator and on the console: lines appear by `expect`
   on their start lines, an advance tap ends one early, a skip tap ends the cutscene, the self-check sum matches.
 - **AC-9** (console) On the Old 3DS XL the example holds 60 Hz; a queue's `update` costs under 0.02 ms and the
@@ -153,10 +154,11 @@ blocked input and the skip and advance controls in one call. What a cutscene *do
 
 - Branching dialogue, choices and conditions (spec 028's `prompt` and lists exist; a dialogue tree is game code).
 - A dialogue file format, a scripting language or a timeline for cutscenes: who moves and what happens is the
-  game's. Camera paths belong to the 3D motion spec (042).
+  game's. Camera paths belong to the 3D motion spec ([042](../042-3d-motion-and-collision/spec.md)).
 - Portraits, speaker animation, lip sync, rich text (colour or shake per word), text sounds per letter.
 - Choosing a voice clip per language: the game maps a line to a clip (open question Q7).
-- Making subtitle text cheaper to draw: that is the cached-text spec (039; the first game's transmission box was 94
+- Making subtitle text cheaper to draw: that is the cached-text spec
+  ([039](../039-cached-text-and-dynamic-textures/spec.md); the first game's transmission box was 94
   glyph quads before it baked it).
 - Rules that decide *when* a line is said (cooldowns, "once per stage"): a pattern for the guide.
 

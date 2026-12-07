@@ -3,7 +3,8 @@
 Status: draft
 Author: NNHGE maintainers · Date: 2026-12-07
 Depends on: [spec 026](../026-3d-foundation/spec.md) (meshes, materials, the 3D pass, stereo, the CPU rasteriser of
-the simulator, pixel probes). Works with spec 041 (stereo comfort uses the near fade) and
+the simulator, pixel probes). Works with [spec 041](../041-stereo-comfort/spec.md) (stereo comfort uses the near
+fade) and
 [spec 024](../024-particles/spec.md) (2D particles; see the non-goals) without needing them.
 Source: the game-gaps study,
 [S6](../../docs/plans/2026-12-07-game-gaps.md#s6-3d-presentation-billboards-overlays-fades-and-blend-modes) (entries
@@ -140,6 +141,9 @@ these is an option of a draw, a material or the screen's lighting.
   more than the same sphere drawn normally; 60 Hz holds on the page that uses everything.
 - **AC-11** `docs/api/gfx3d.md` and `mesh.md` document each option with its cost; `docs/guides/models.md` gains
   the patterns (a reticle, a halo, a sky, fog matched to the clear colour).
+- **AC-12** (FR-15) A test passes each invalid value (a negative size, a fog end before its start, a non-finite
+  factor) and sees the assert and no recorded draw; the tests' allocation counter reads 0 over a frame that uses
+  every option.
 
 ## Non-goals
 

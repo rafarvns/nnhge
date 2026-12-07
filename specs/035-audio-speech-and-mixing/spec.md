@@ -6,7 +6,8 @@ Depends on: [spec 008](../008-audio/spec.md) (sounds, voices, groups, streamed m
 [spec 007](../007-assets-and-romfs/spec.md) (the assets folder and the build's checks),
 [spec 001](../001-event-bus-and-scenes/spec.md) (events delivered in `nnh::frame()`). Works with
 [spec 023](../023-scene-transitions/spec.md) (fades keep running during a transition) and
-[spec 014](../014-data-assets/spec.md) (sound references) without needing either. Needed by spec 036 (dialogue lines).
+[spec 014](../014-data-assets/spec.md) (sound references) without needing either. Needed by
+[spec 036](../036-dialogue-and-cutscenes/spec.md) (dialogue lines with a voice).
 Source: the game-gaps study, [S1](../../docs/plans/2026-12-07-game-gaps.md#s1-audio-for-speech-and-mixing) (entries
 G-01 – G-04, G-06, G-07; the first game's feedback entries FB-029, FB-048, FB-049, FB-050). Optional for games
 (constitution XI).
@@ -132,7 +133,10 @@ lets **the build resample, mix down and size-check** its audio.
 - **AC-7** (FR-9, FR-10) Tests: the facts of every WAV and Ogg fixture in `tests/data/` equal what loading them
   reports; truncated and corrupted fixtures answer `Corrupted`; a new fuzz target feeds the reader arbitrary bytes
   (constitution X). `docs/api/audio.md` states the limit in bytes.
-- **AC-8** (FR-11) The tests of AC-1 to AC-6 pass with the fake platform's audio output switched off.
+- **AC-8** (FR-11, FR-12) The tests of AC-1 to AC-6 pass with the fake platform's audio output switched off; the
+  tests' allocation counter reads 0 across 600 frames of ducks, fades and channel plays; spec 008's existing tests
+  and `examples/audio`'s current behaviour are unchanged. (FR-16) A host test without audio output reads the
+  facts of FR-9.
 - **AC-9** (FR-13, FR-14) `nnh-assetc` tests with fixtures in `tests/data/`: a 44.1 kHz stereo Ogg and WAV become
   mono at 32 kHz with the expected length (± 1 sample frame) and loop point; a file over the limit fails with
   `file: reason` naming both sizes; the output bytes are equal on Windows and on the Linux build VM.
@@ -157,7 +161,7 @@ lets **the build resample, mix down and size-check** its audio.
 - Effects (reverb, filters, a radio effect), 3D positional audio, more than one music track beyond a crossfade.
 - Loudness normalisation, noise removal or any editing of the game's audio: a guide can name the usual steps.
 - Slowing audio down with the game's slow motion, or any audio clock tied to game time.
-- Text, subtitles and the queue of lines: that is spec 036.
+- Text, subtitles and the queue of lines: that is [spec 036](../036-dialogue-and-cutscenes/spec.md).
 - Changing what existing calls do, or the stored options of any game.
 
 ## Constraints

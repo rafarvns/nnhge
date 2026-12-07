@@ -5,7 +5,8 @@ Author: NNHGE maintainers · Date: 2026-12-07
 Depends on: [spec 026](../026-3d-foundation/spec.md) (`Vec3`, `Quat`, `Ray3`, `Sphere`, `Aabb3`, meshes),
 [spec 015](../015-tweens-and-timers/spec.md) (tween sets, the frame clock), [spec 014](../014-data-assets/spec.md)
 (data fields and references). Works with [spec 019](../019-collision-layers-and-queries/spec.md) (layer bits),
-[spec 031](../031-hot-reload-assets/spec.md) (reloaded data) and spec 037 (determinism rules) without needing them.
+[spec 031](../031-hot-reload-assets/spec.md) (reloaded data) and
+[spec 037](../037-deterministic-logic-kit/spec.md) (determinism rules, step clocks) without needing them.
 Source: the game-gaps study, [S8](../../docs/plans/2026-12-07-game-gaps.md#s8-3d-motion-and-collision) (entries
 G-33, G-34, G-37 and, as later work, G-35, G-36; the first game's feedback entries FB-009, FB-014, FB-018, FB-022 and,
 later, FB-010, FB-028). Optional for games (constitution XI).
@@ -132,7 +133,8 @@ names them and leaves them to later work (open question Q1).
 - **AC-9** A new `examples/rail`: an object follows a curve loaded from a data asset with a speed profile, markers
   are placed along the path from `Vec3` data and named models, shots are tested against spheres by segment, and a
   touch picks a sphere by ray. A self-check mode prints one checksum over 50,000 operations (curve queries,
-  follower steps, shape tests, tweens), the same on the PC, the Linux VM and the 3DS.
+  follower steps, shape tests, tweens), the same on the PC, the Linux VM and the 3DS (FR-7); that mode runs with
+  3D drawing off and the tests' allocation counter reads 0 after creation (FR-16).
 - **AC-10** `examples/rail/tests/check.nnhs` passes in the simulator and on the console (`nnh: PASS`): the
   self-check sum, a scripted flight's position lines, a touch pick; a screenshot per `RAIL_SHOT`.
 - **AC-11** (console) On the Old 3DS XL, as targets replaced by budgets from the run: 64 position-and-frame queries

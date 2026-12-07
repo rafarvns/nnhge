@@ -528,6 +528,7 @@ set(_nnh_ui_sources
     src/ui/ui_repeat.cpp
     src/ui/ui_results.cpp
     src/ui/ui_reveal.cpp
+    src/ui/ui_reveal_chars.cpp
     src/ui/ui_scene.cpp
     src/ui/ui_scroll_box.cpp
     src/ui/ui_setters.cpp

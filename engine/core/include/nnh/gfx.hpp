@@ -124,6 +124,12 @@ struct TextOptions {
     FontRef font{};                          ///< a game font (<nnh/font.hpp>); default: the built-in font
     int wrap_width = 0, max_lines = 0;       ///< > 0: break lines at this width (pixels) / at most this many lines (…)
     Color outline_color{0, 0, 0, 0};         ///< alpha > 0: the font's baked outline drawn first in this colour
+    // Spec 036 (D63): part of a text, laid out as the whole text. A window (first_line > 0 or line_count > 0) wraps
+    // the whole text and ignores max_lines (no ellipsis); its first line is drawn where line 0 would be.
+    int first_line = 0;  ///< the first wrapped line drawn (0-based)
+    int line_count = 0;  ///< > 0: at most this many lines from first_line
+    int max_chars = -1;  ///< >= 0: only the first max_chars characters (code points but '\r' and '\n'; spaces dropped
+                         ///< at a wrap count), each where the whole text puts it
 };
 class Texture; struct WorldTransform2D; namespace gfx { // clang-format on: <nnh/texture.hpp>, <nnh/transform.hpp>
 /// Draws a texture (or a region of it) with its pivot at `position`, in world pixels (screen pixels
@@ -215,16 +221,35 @@ namespace gfx {
 
 /// The box `utf8` takes when drawn with `options` (spec 029 FR-8): {widest line, lines × line height} × scale, with the
 /// font, wrap width, line limit and ellipsis as draw_text lays them out; every drawn glyph's pixels lie inside it (the
-/// shadow and the outline glyphs aside: docs/api/text.md#measuring). The same on every system; callable anytime.
+/// shadow and the outline glyphs aside: docs/api/text.md#measuring). With a window (spec 036), the window's lines;
+/// max_chars is ignored (the box doesn't grow while a text comes in). The same on every system; callable anytime.
 /// No allocation.
 Vec2 measure_text(const char* utf8, const TextOptions& options);
 
-/// Writes up to `capacity` carets of `utf8` laid out with `options` (one per code point but '\r' and '\n'; the
-/// ellipsis has none) and returns how many it wrote. No allocation.
+/// Writes up to `capacity` carets of `utf8` laid out with `options` (one per drawn code point but '\r' and '\n'; the
+/// ellipsis and spaces dropped at a wrap have none) and returns how many it wrote. The whole text's: a window and
+/// max_chars are ignored (with a window, max_lines too). No allocation.
 int measure_chars(const char* utf8, const TextOptions& options, TextCaret* out, int capacity);
 
 /// The metrics of `font` at scale 1 (FontRef{}: the built-in font's). A stale ref: the built-in font's.
 FontMetrics font_metrics(FontRef font = {});
+
+} // namespace gfx
+
+/// One wrapped line of a measured text (spec 036 FR-9, D63).
+struct TextLine {
+    std::int32_t byte = 0;       ///< offset of its first byte in the text
+    std::int32_t bytes = 0;      ///< its drawn bytes (spaces dropped at its wrap and its '\n' not included)
+    std::int32_t first_char = 0; ///< index of its first character in the text (TextOptions::max_chars' unit)
+    std::int32_t chars = 0;      ///< characters it draws (no ellipsis)
+};
+
+namespace gfx {
+
+/// The lines `utf8` wraps into with `options` (max_lines applied unless a window is set; first_line, line_count and
+/// max_chars ignored), writing up to `capacity` records to `out`. Returns the line count (also beyond `capacity`).
+/// The same on every system; callable anytime. No allocation.
+int measure_lines(const char* utf8, const TextOptions& options, TextLine* out = nullptr, int capacity = 0);
 
 } // namespace gfx
 } // namespace nnh

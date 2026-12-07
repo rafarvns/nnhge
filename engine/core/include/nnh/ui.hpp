@@ -435,6 +435,10 @@ public:
     void set_reveal(UiWidget label, int chars);
     void set_reveal_rate(UiWidget label, float chars_per_frame);
     void show_all(UiWidget label);
+    /// Spec 036 (D63): reveals the label's first `chars` characters in the text's own unit (TextOptions::max_chars,
+    /// DialogueQueue::visible_chars(): code points but '\r' and '\n', spaces dropped at a wrap counted), through its
+    /// current lines; set_reveal() counts drawn cells. Call it again after a relayout.
+    void set_reveal_chars(UiWidget label, int chars);
     void on_activate(UiWidget w, UiCallback cb);
     void on_change(UiWidget w, UiCallback cb);
 

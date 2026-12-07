@@ -5,13 +5,15 @@
 // sends a call here only when it needs it, so the built-in path stays spec 005's.
 
 #include "nnh/gfx.hpp"
+#include "text/text_window.hpp"
 #include "text/text_wrap.hpp"
 
 namespace nnh::detail {
 
-/// A text needs the run layout: a game font, a wrap width, a line limit or an outline colour.
+/// A text needs the run layout: a game font, a wrap width, a line limit, an outline colour or part of it drawn (spec
+/// 036: a window or a character limit).
 constexpr bool uses_text_layout(const TextOptions& o) {
-    return o.font.id != 0 || o.wrap_width > 0 || o.max_lines > 0 || o.outline_color.a > 0;
+    return o.font.id != 0 || o.wrap_width > 0 || o.max_lines > 0 || o.outline_color.a > 0 || draws_text_part(o);
 }
 
 void draw_text_layout(Screen screen, Vec2 position, const char* utf8, const TextOptions& options);

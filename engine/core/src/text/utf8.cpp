@@ -52,4 +52,26 @@ char32_t next_codepoint(const char*& p) {
     return value;
 }
 
+int count_reveal_chars(const char* utf8, const char* end) {
+    if (utf8 == nullptr) return 0;
+    int n = 0;
+    for (const char* p = utf8; end == nullptr || p < end;) {
+        const char32_t c = next_codepoint_fast(p);
+        if (c == 0) break;
+        n += c != U'\r' && c != U'\n' ? 1 : 0;
+    }
+    return n;
+}
+
+int count_timed_chars(const char* utf8) {
+    if (utf8 == nullptr) return 0;
+    int n = 0;
+    for (const char* p = utf8;;) {
+        const char32_t c = next_codepoint_fast(p);
+        if (c == 0) break;
+        n += c != U'\r' && c != U'\n' && c != U' ' && c != char32_t{0x3000} ? 1 : 0;
+    }
+    return n;
+}
+
 } // namespace nnh::detail

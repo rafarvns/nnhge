@@ -2,6 +2,8 @@
 
 #include "text/text_draw.hpp"
 
+#include <climits>
+
 #include "gfx/gfx_state.hpp"
 #include "log/engine_channels.hpp"
 #include "text/font_atlas.hpp"
@@ -105,6 +107,35 @@ void emit(const Emit& e, const RunItem& it, int px, int py) {
            e.origin.x + static_cast<float>(px + g.ox) * s, e.origin.y + static_cast<float>(py + g.oy) * s, e.o.color);
 }
 
+/// The ellipsis after a cut line, from x (pixels at scale 1 from the text's origin).
+void emit_ellipsis(const Emit& e, int x, int y) {
+    const char* dots = ellipsis_text(e.face);
+    const char* end = dots;
+    while (*end != 0) ++end;
+    walk_run(e.face, dots, end, [&](const RunItem& it) {
+        if (it.draw) emit(e, it, x + it.pen, y);
+    });
+}
+
+/// Part of a text (spec 036, D63): the window's lines moved up to row 0, only the first max_chars characters, each
+/// where the whole text puts it. The ellipsis of a cut line only once the whole line shows.
+void emit_part(const Emit& e, const char* utf8, int line_height) {
+    const TextPart part = text_part(e.o);
+    for_each_part_line(e.face, utf8, e.o, part, [&](const WrapLine& line, int row, int first_char) {
+        const int x0 = align_offset(e.o.align, text_line_width(e.face, line));
+        const int y0 = row * line_height;
+        int left = part.max_chars < 0 ? INT_MAX : part.max_chars - first_char;
+        const bool whole = left >= line.chars;
+        walk_run(e.face, utf8 + line.start, utf8 + line.start + line.bytes, [&](const RunItem& it) {
+            if (left <= 0) return;
+            --left;
+            if (it.g.missing) text_missing(e.face.fonts[0]->self_slot, it.cp, e.face.fonts[0]->name);
+            if (it.draw) emit_fast(e, it, x0 + it.pen, y0);
+        });
+        if (line.ellipsis && whole) emit_ellipsis(e, x0 + line.width, y0);
+    });
+}
+
 /// The outline colour on a font without outlines: ignored, said once per font slot (Debug/Development).
 void warn_no_outline([[maybe_unused]] const TextFace& face) {
 #if !defined(NNH_FLAVOR_RELEASE)
@@ -125,6 +156,10 @@ void draw_text_layout(Screen screen, Vec2 position, const char* utf8, const Text
     const Emit e{screen, position, options, face, s, glyph_template(screen, options, s),
                  !face.builtin() && !options.shadow && options.outline_color.a == 0};
     const int line_height = face_line_height(face);
+    if (draws_text_part(options)) { // spec 036: a window or a character limit
+        emit_part(e, utf8, line_height);
+        return;
+    }
     if (options.wrap_width <= 0 && options.max_lines <= 0) { // no wrapping: lines end at '\n'; one walk each (two aligned)
         int index = 0;
         for (const char* line = utf8;; ++index) {
@@ -146,14 +181,7 @@ void draw_text_layout(Screen screen, Vec2 position, const char* utf8, const Text
             if (it.g.missing) text_missing(face.fonts[0]->self_slot, it.cp, face.fonts[0]->name);
             if (it.draw) emit_fast(e, it, x0 + it.pen, y0);
         });
-        if (line.ellipsis) {
-            const char* dots = ellipsis_text(face);
-            const char* end = dots;
-            while (*end != 0) ++end;
-            walk_run(face, dots, end, [&](const RunItem& it) {
-                if (it.draw) emit(e, it, x0 + line.width + it.pen, y0);
-            });
-        }
+        if (line.ellipsis) emit_ellipsis(e, x0 + line.width, y0);
     });
 }
 

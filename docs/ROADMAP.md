@@ -438,7 +438,9 @@ spec; the order below is a proposal.
      [audio](api/audio.md)); `examples/audio` gains a speech page, a self-check (`2611094F`) and a bench; reviewed
      ([review](reviews/2026-12-07-spec-035.md)) and checked on the PC and Linux; pending: `speech.nnhs` and `bench.nnhs` on the Old 3DS XL (the 60 Hz verdict, the costs for
      the API page, by ear: a smooth duck, no click); part B (the build converts audio, DSP-ADPCM speech: D61) later
-   - [ ] [036 Dialogue lines and cutscene presentation](../specs/036-dialogue-and-cutscenes/spec.md)
+   - [ ] [036 Dialogue lines and cutscene presentation](../specs/036-dialogue-and-cutscenes/spec.md): planned
+     2026-12-07 (D62, D63; [plan](../specs/036-dialogue-and-cutscenes/plan.md),
+     [tasks](../specs/036-dialogue-and-cutscenes/tasks.md)), not built yet
    - [ ] [040 3D presentation](../specs/040-3d-presentation/spec.md)
    - [ ] [041 Stereo comfort and depth for 2D](../specs/041-stereo-comfort/spec.md)
    - [ ] [039 Cached text and textures that change](../specs/039-cached-text-and-dynamic-textures/spec.md)

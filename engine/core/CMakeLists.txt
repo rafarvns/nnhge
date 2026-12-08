@@ -717,6 +717,21 @@ target_sources(nnh_core_objects PRIVATE ${_nnh_logic_sources} src/floats/float_s
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     set_source_files_properties(${_nnh_logic_sources} PROPERTIES COMPILE_OPTIONS "-ffp-contract=off;-fno-math-errno")
 endif()
+# 3D motion and collision (spec 042, D72): curves moved along by distance, the cursor, and the tests between 3D shapes.
+# Only IEEE + - * /, correctly rounded square roots (-fno-math-errno: one instruction, no libm), no fused multiply-add:
+# the same bits on every compiler and on the 3DS. A game that uses none of it links none of it.
+set(_nnh_motion3d_sources
+    src/curve/curve_create.cpp
+    src/curve/curve_cursor.cpp
+    src/curve/curve_locate.cpp
+    src/curve/curve_nearest.cpp
+    src/curve/curve_queries.cpp
+    src/curve/curve_segment.cpp
+)
+target_sources(nnh_core_objects PRIVATE ${_nnh_motion3d_sources})
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    set_source_files_properties(${_nnh_motion3d_sources} PROPERTIES COMPILE_OPTIONS "-ffp-contract=off;-fno-math-errno")
+endif()
 # Measuring a frame (spec 038, D70, D71). The meter's arithmetic and its lines work in every build and are linked only
 # when called; the stamps, the parts and the new count are reached from Debug/Development branches of app.cpp only.
 set(_nnh_measure_sources

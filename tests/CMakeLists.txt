@@ -1787,3 +1787,4 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/audio_mixer.cmake) # spec 035: audio for spe
 include(${CMAKE_CURRENT_SOURCE_DIR}/dialogue.cmake) # spec 036: dialogue lines and cutscene presentation
 include(${CMAKE_CURRENT_SOURCE_DIR}/text_cache.cmake) # spec 039: cached text and textures that change
 include(${CMAKE_CURRENT_SOURCE_DIR}/measure.cmake) # spec 038: measuring a frame
+include(${CMAKE_CURRENT_SOURCE_DIR}/motion3d.cmake) # spec 042: 3D motion and collision

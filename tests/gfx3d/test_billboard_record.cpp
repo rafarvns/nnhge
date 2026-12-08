@@ -154,3 +154,42 @@ NNH_TEST(reserve_0_frees) {
     nnh::shutdown();
     CHECK(fake::pass3d_log().live_meshes == 0);
 }
+
+// Review S1 (D47): replaced dynamic meshes wait for the GPU; a failed reservation frees only what it made.
+NNH_TEST(reserve_inside_a_frame_retires_the_old_meshes) {
+    restart();
+    const int meshes = fake::pass3d_log().live_meshes;
+    reserve(16);
+    next_frame();
+    spark({});
+    next_frame(); // the GPU may draw that frame's quads now
+    reserve(32);  // inside the next frame: the old pair waits
+    CHECK(fake::pass3d_log().live_meshes == meshes + 4);
+    next_frame();
+    next_frame();
+    CHECK(fake::pass3d_log().live_meshes == meshes + 2);
+    CHECK(fake::state().destroyed_while_gpu_busy == 0);
+    nnh::shutdown();
+}
+
+NNH_TEST(reserve_failing_keeps_the_retired_meshes_and_the_accounting) {
+    restart();
+    const int meshes = fake::pass3d_log().live_meshes;
+    const std::size_t linear = nnh::mem::region_stats(nnh::MemRegion::Linear).bytes;
+    reserve(16);
+    next_frame();
+    spark({});
+    next_frame();
+    fake::set_mesh_create_fails(true);
+    const auto r = nnh::gfx3d::reserve_billboards(64);
+    fake::set_mesh_create_fails(false);
+    CHECK(!r.ok() && r.error().code == nnh::ErrorCode::OutOfMemory);
+    CHECK(nnh::gfx3d::stats().max_billboards == 0);
+    CHECK(fake::pass3d_log().live_meshes == meshes + 2); // the old pair is still retired, not destroyed
+    next_frame();
+    next_frame();
+    CHECK(fake::pass3d_log().live_meshes == meshes && fake::state().destroyed_while_gpu_busy == 0);
+    CHECK(nnh::mem::region_stats(nnh::MemRegion::Linear).bytes == linear);
+    CHECK(asserts_or_is_ignored([] { spark({}); })); // no reservation now
+    nnh::shutdown();
+}

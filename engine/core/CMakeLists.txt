@@ -462,6 +462,7 @@ set(_nnh_mesh_sources
     src/mesh/mesh_table.cpp
     src/mesh/mesh_validate.cpp
     src/mesh/primitives.cpp
+    src/mesh/region_uv.cpp
 )
 target_sources(nnh_core_objects PRIVATE ${_nnh_mesh_sources})
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")

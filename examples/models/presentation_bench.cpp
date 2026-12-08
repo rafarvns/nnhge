@@ -10,7 +10,6 @@
 #include <nnh/gfx.hpp>
 #include <nnh/profile.hpp>
 #include <nnh/time.hpp>
-#include <utility>
 
 #include "presentation_scene.hpp"
 
@@ -62,15 +61,10 @@ void PresentationScene::bench_update() {
 }
 
 void PresentationScene::bench_draw() {
-    if (!quad_.valid()) {
-        if (auto r = nnh::make_quad({.size = {0.25f, 0.25f}}, {.texture = nnh::texture_id(world_.checker),
-                                                                 .alpha = nnh::AlphaMode::Cutout, .lit = false}))
-            quad_ = std::move(r.value());
-    }
     nnh::Camera3D cam;
     cam.position = {0, 0, 4};
     nnh::gfx3d::set_camera(Screen::Top, cam);
-    nnh::gfx3d::set_lighting(Screen::Top, {});
+    nnh::gfx3d::set_lighting(Screen::Top, nnh::Lighting{});
     const nnh::TextureId checker = nnh::texture_id(world_.checker);
     switch (case_) {
     case 0:

@@ -69,7 +69,7 @@ nnh::Camera3D PresentationPages::camera(int page, int t) {
 
 void PresentationPages::draw(int page, int t) const {
     nnh::gfx3d::set_camera(Screen::Top, camera(page, t));
-    nnh::gfx3d::set_lighting(Screen::Top, {});
+    nnh::gfx3d::set_lighting(Screen::Top, nnh::Lighting{});
     switch (page) {
     case 0: return billboards(t);
     case 1: return additive(t);

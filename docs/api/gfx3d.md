@@ -122,7 +122,9 @@ Console checks pending (plan 040, stage 8); fog and saturation are part B.
   only the camera's rotation moves it on the screen. Core scales it uniformly about the eye so its bounding sphere fits
   inside 0.9 × the far plane (the picture doesn't change), so a sky sphere of any radius is never cut by the far plane,
   hides nothing, and sits at the parallax of infinity in stereo. Never culled; takes no fade (asserts). A sky is a
-  sphere or box seen from inside: give its material `cull_back = false`.
+  sphere or box seen from inside: give its material `cull_back = false`. Light it with ambient and directional lights
+  only, or leave it unlit (point lights and highlights use the world's view). To put a 2D label on a sky point, use
+  `to_screen(camera, camera.position + direction × far_plane)`.
 - `Overlay`: drawn **last**, in call order, depth neither tested nor written: no 3D draw hides it, the later of two
   overlays is on top whichever is nearer. It keeps its world position, so its size, perspective and stereo parallax
   are those of its depth. 2D layers above the world layer still cover it.
@@ -144,8 +146,9 @@ Per draw, in view depth (what `ScreenPoint::depth` reports):
 The factor is computed per **vertex** and interpolated (the 3DS's vertex shader and the simulator do the same), so a
 large mesh crossing a fade needs vertices about the fade's length apart (`make_plane` subdivisions). A draw whose
 bounding sphere can reach a fade's range this frame is drawn **blended** that frame (sorted back to front, no depth
-write), even with an opaque or cut-out material; otherwise exactly as without the fade. A concave mesh drawn blended
-may show its own far side: prefer convex or cut-out meshes near the camera. Invalid values (negative, not finite,
+write), even with an opaque or cut-out material (a cut-out loses its alpha test while it fades: its soft-edged texels
+show semi-transparent); otherwise exactly as without the fade. A concave mesh drawn blended may show its own far side:
+prefer convex meshes near the camera. Invalid values (negative, not finite,
 `fade_end ≤ fade_start` when set, any fade on a background draw) assert and record nothing in Release.
 
 ### Billboards
@@ -171,7 +174,9 @@ the reservation dropped and counted (`dropped_total`). **Consecutive billboards 
 group and fade settings are one submission**: core writes their quads at the frame's end into one of two dynamic
 meshes (alternated by frame) and draws them as one index range (blended ones back to front within it). Different
 tints don't split a batch (the tint rides on the vertex colours); a mesh draw between them does; a background billboard
-(position relative to the camera) is always alone. Without `reserve_billboards()`, `draw_billboard` asserts.
+(position relative to the camera) is always alone; a run ends where its billboards would spread over more than 256 ×
+its smallest quad (positions are quantised over a run's bounds: the step stays under 1/256 of a quad). A billboard's
+`region` should lie inside its texture (texture coordinates outside 0..1 are clamped, not repeated). Without `reserve_billboards()`, `draw_billboard` asserts.
 `reserve_billboards(0)` frees; a new reservation replaces the old one (not while billboards are recorded this frame);
 `Unsupported` with 3D off. Memory per reserved billboard: 104 B heap + 184 B linear (two buffers of 4 vertices of 20 B
 and 6 indices).
@@ -255,5 +260,6 @@ Spec 040 (presentation; **console measurements pending**, AC-10 — each number 
 of `examples/models/tests/presentation_bench.nnhs` and its date): `billboards 64 one texture` (target < 0.5 ms in
 stereo; the first game measured 16 separate small draws at 1.00 ms), `quads 64 separate` (the same as draws, for
 comparison), `additive full screen` (fill), `background sphere` against `sphere normal` (target: no dearer), `pages`
-(60 Hz). CPU per billboard: one corner computation and four 20-byte vertex writes; with no option used, one branch per
-record.
+(60 Hz). CPU per billboard: its corners computed twice (the run's bounds, then the vertices) and four 20-byte vertex
+writes; with no option used, one branch per record. Spec 040 adds seven instructions per vertex to the mesh shader
+(the fade, ×1 when off): spec 026's bench (`tests/bench.nnhs`) is run again on the console to confirm its budgets.

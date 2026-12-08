@@ -22,6 +22,36 @@ bool joins(const DrawRecord& a, const DrawRecord& b) {
            same_material(a.material, b.material);
 }
 
+/// A run's bounds, kept so that its quantisation step (extent / 65 534) stays under 1/256 of its smallest quad: a run
+/// whose billboards spread over more than 256 × that size ends (review S2: far-apart sparks would snap and shimmer).
+struct RunExtent {
+    Vec3 lo{}, hi{};
+    float smallest = 0;
+    bool empty = true;
+
+    static float span(Vec3 lo, Vec3 hi) {
+        const float x = hi.x - lo.x, y = hi.y - lo.y, z = hi.z - lo.z;
+        return x > y ? (x > z ? x : z) : (y > z ? y : z);
+    }
+    bool fits(const Sphere& s, float size) const {
+        if (empty) return true;
+        const Vec3 a{s.center.x - s.radius, s.center.y - s.radius, s.center.z - s.radius};
+        const Vec3 b{s.center.x + s.radius, s.center.y + s.radius, s.center.z + s.radius};
+        const Vec3 l{a.x < lo.x ? a.x : lo.x, a.y < lo.y ? a.y : lo.y, a.z < lo.z ? a.z : lo.z};
+        const Vec3 h{b.x > hi.x ? b.x : hi.x, b.y > hi.y ? b.y : hi.y, b.z > hi.z ? b.z : hi.z};
+        const float small = size < smallest ? size : smallest;
+        return span(l, h) <= small * 256.0f;
+    }
+    void add(const Sphere& s, float size) {
+        const Vec3 a{s.center.x - s.radius, s.center.y - s.radius, s.center.z - s.radius};
+        const Vec3 b{s.center.x + s.radius, s.center.y + s.radius, s.center.z + s.radius};
+        if (empty) lo = a, hi = b, smallest = size, empty = false;
+        lo = {a.x < lo.x ? a.x : lo.x, a.y < lo.y ? a.y : lo.y, a.z < lo.z ? a.z : lo.z};
+        hi = {b.x > hi.x ? b.x : hi.x, b.y > hi.y ? b.y : hi.y, b.z > hi.z ? b.z : hi.z};
+        smallest = size < smallest ? size : smallest;
+    }
+};
+
 } // namespace
 
 bool same_material(const Material3D& a, const Material3D& b) {
@@ -54,6 +84,7 @@ void billboards_batch(State3D& g, const Order& order, const Camera3D& cam) {
     int n = 0;
     const int lists[4] = {order.background, order.opaque, order.blended, order.overlay};
     const std::uint16_t* o = g.order;
+    RunExtent extent;
     for (int list = 0; list < 4; ++list) {
         int lead = -1;
         for (int k = 0; k < lists[list]; ++k) {
@@ -64,10 +95,15 @@ void billboards_batch(State3D& g, const Order& order, const Camera3D& cam) {
                 continue;
             }
             if (list == 1 && g.blended[i]) continue; // drawn with the blended draws
-            if (lead < 0 || !joins(g.records[lead], r)) {
+            const Sphere& sphere = g.spheres[i];
+            const Vec2 w = g.billboards[r.reserved].world;
+            const float size = w.x < w.y ? w.x : w.y;
+            if (lead < 0 || !joins(g.records[lead], r) || !extent.fits(sphere, size)) {
                 lead = i;
                 g.runs[g.run_count++] = {static_cast<std::uint16_t>(n), 0, static_cast<std::uint16_t>(i)};
+                extent = {};
             }
+            extent.add(sphere, size);
             BatchRun& run = g.runs[g.run_count - 1];
             ++run.count;
             g.billboards[r.reserved].run = static_cast<std::uint16_t>(g.run_count - 1);

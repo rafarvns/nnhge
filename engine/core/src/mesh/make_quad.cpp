@@ -1,12 +1,11 @@
 // make_quad (nnh/mesh.hpp, spec 040 FR-1): a rectangle in the x/y plane facing +z, two counter-clockwise triangles,
-// the texture region's coordinates over the material's texture size (billboard_geometry.hpp's region_uv, shared with
-// billboards), handed to create_mesh. Load time only. -ffp-contract=off.
+// the texture region's coordinates over the material's texture size (region_uv.cpp, shared with billboards), handed
+// to create_mesh. Load time only. -ffp-contract=off.
 
 #include <bit>
 #include <cstdint>
 
 #include "gfx/gfx_state.hpp"
-#include "gfx3d/billboard_geometry.hpp"
 #include "mesh/mesh_internal.hpp"
 
 namespace nnh {

@@ -64,18 +64,6 @@ float billboard_radius(Vec2 size, Vec2 pivot) {
     return __builtin_sqrtf(dx * dx + dy * dy);
 }
 
-void region_uv(Region region, int width, int height, float out[4]) {
-    if (region.empty() || width <= 0 || height <= 0) {
-        out[0] = out[1] = 0.0f, out[2] = out[3] = 1.0f;
-        return;
-    }
-    const float w = static_cast<float>(width), h = static_cast<float>(height);
-    out[0] = static_cast<float>(region.x) / w;
-    out[1] = static_cast<float>(region.y) / h;
-    out[2] = static_cast<float>(region.x + region.w) / w;
-    out[3] = static_cast<float>(region.y + region.h) / h;
-}
-
 } // namespace detail
 
 Quat gfx3d::facing_rotation(const Camera3D& camera, Vec3 position, Facing3D facing, Vec3 axis) {

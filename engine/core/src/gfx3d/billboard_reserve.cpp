@@ -115,19 +115,21 @@ Result<void> gfx3d::reserve_billboards(int n) {
         for (int k = 0; k < 6; ++k) indices[q * 6 + k] = quad[k];
     }
     platform::MeshInfo info[2];
-    for (int m = 0; ok && m < 2; ++m) {
+    for (int m = 0; ok && m < 2; ++m)
         ok = platform::mesh_create_dynamic(static_cast<std::uint32_t>(n) * 4, indices, static_cast<std::uint32_t>(n) * 6,
                                            info[m]);
-        if (ok) {
-            g.dynamic[m] = info[m].handle;
-            g.dynamic_bytes += info[m].bytes;
-            detail::mem_account(MemRegion::Linear, NNH_MEM_TAG_REF(meshes), info[m].bytes, true);
-        }
-    }
     mem::free(indices);
-    if (!ok) {
-        detail::billboards_free();
-        return Error::make(ErrorCode::OutOfMemory, "reserve_billboards(%d): not enough memory", n);
+    if (!ok) { // only what this call made goes (never drawn); the replaced meshes stay retired until the GPU is done
+        for (const platform::MeshInfo& made : info)
+            if (made.handle != 0) platform::mesh_destroy(made.handle);
+        mem::free(g.billboard_block);
+        g.billboard_block = nullptr;
+        return Error::make(ErrorCode::OutOfMemory, "reserve_billboards(%d): not enough memory (no reservation now)", n);
+    }
+    for (int m = 0; m < 2; ++m) {
+        g.dynamic[m] = info[m].handle;
+        g.dynamic_bytes += info[m].bytes;
+        detail::mem_account(MemRegion::Linear, NNH_MEM_TAG_REF(meshes), info[m].bytes, true);
     }
     auto* p = static_cast<unsigned char*>(g.billboard_block);
     g.billboards = reinterpret_cast<detail::BillboardRecord*>(p);

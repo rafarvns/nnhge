@@ -1,6 +1,6 @@
 # Tasks 040: 3D presentation: billboards, overlays, fades and blend modes
 
-Status: approved 2026-12-07 (with plan.md, under the maintainer's delegation); part A in progress (stages 0–5 built)
+Status: approved 2026-12-07 (with plan.md, under the maintainer's delegation); part A built, reviewed and checked on Linux (stages 0–7, 2026-12-07); the console checks (stage 8) pending, then part B
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
 Each task is one or a few TDD loops (test first, then code). `[P]` = can be done in parallel with the previous task.
@@ -133,7 +133,7 @@ tests, `dialogue` `30B775F9`, `audio` speech `2611094F`, `determinism` `56A3FAFD
 
 ## Stage 7 — review and Linux
 
-- [ ] **T7.1** One independent review (`nnh-reviewer`) and the `final` Linux pass (`scripts/vm_check.sh final`)
+- [x] **T7.1** One independent review (`nnh-reviewer`) and the `final` Linux pass (`scripts/vm_check.sh final`)
   together; fixes re-checked with `fast` — files: `docs/reviews/2026-12-07-spec-040.md`, plan.md — covers all
 
 ## Stage 8 — console checks (pending: the maintainer)
@@ -141,7 +141,9 @@ tests, `dialogue` `30B775F9`, `audio` speech `2611094F`, `determinism` `56A3FAFD
 - [ ] **T8.1** `nnh run models --script examples/models/tests/presentation.nnhs` on the Old 3DS XL, mono and stereo:
   the part A probes within the tolerances (additive ±3, faded ±6, the rest as spec 026), the maintainer's yes/no on
   each page (AC-8, AC-9)
-- [ ] **T8.2** `tests/bench.nnhs`: the part A costs into `gfx3d.md` "Costs" with case and date (AC-10, FR-16)
+- [ ] **T8.2** `tests/presentation_bench.nnhs`: the part A costs into `gfx3d.md` "Costs" with case and date (AC-10,
+  FR-16); and spec 026's `tests/bench.nnhs` again (the shader's seven fade instructions per vertex: its budgets must
+  still hold; review S5)
 - [ ] **T8.3** Spike Q4: the `nearfade` page's look (a concave mesh, a plane) — keep the blended switch or plan the
   dither fallback
 - [ ] **T8.4** Spike Q3 (`presentation.nnhs`, `fog-spike` section, a backend test build): the fog unit with the

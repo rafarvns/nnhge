@@ -454,7 +454,7 @@ spec; the order below is a proposal.
      `draw_billboard`, screen/axis facing, sizes in pixels) batched into one submission per run, `make_quad` and
      `facing_rotation`, `AlphaMode::Add`, draw groups (background at infinity, overlays over everything), near and
      distance fades, `Stats3D::submissions`; `examples/models` presentation page, self-check `02D1A0A8`,
-     `presentation.nnhs` PASS in the simulator; pending: the review and the Linux `final` pass, then on the Old 3DS XL
+     `presentation.nnhs` PASS in the simulator and on Linux, [reviewed](reviews/2026-12-07-spec-040.md); pending: on the Old 3DS XL
      `presentation.nnhs` (probes, mono and stereo, the maintainer's yes/no per page) and `presentation_bench.nnhs`
      (costs into gfx3d.md) with the part B spikes; part B (fog, saturation) after them
    - [ ] [041 Stereo comfort and depth for 2D](../specs/041-stereo-comfort/spec.md)

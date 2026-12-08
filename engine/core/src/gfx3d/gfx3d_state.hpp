@@ -16,7 +16,7 @@ inline constexpr std::uint8_t kRecordGroupMask = 6;
 inline constexpr std::uint8_t kRecordBillboard = 8;   ///< `reserved` is the billboard's index (spec 040)
 inline constexpr std::uint8_t kRecordFading = 16;     ///< set by the pass: a fade can bite this frame (spec 040)
 
-/// One recorded draw (100 bytes on 32-bit systems): the model's rows 0..2, an optional material, the mesh by handle,
+/// One recorded draw (100 bytes on a 64-bit PC): the model's rows 0..2, an optional material, the mesh by handle,
 /// the group and fades (spec 040).
 struct DrawRecord {
     float model[12];             ///< rows 0..2 of the model matrix (row-major)

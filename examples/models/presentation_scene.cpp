@@ -2,6 +2,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <utility>
 #include <nnh/build.hpp>
 #include <nnh/gfx.hpp>
 #include <nnh/input.hpp>
@@ -20,7 +21,11 @@ bool close(nnh::Color got, nnh::Color want, int tol) {
 } // namespace
 
 void PresentationScene::on_enter() {
-    if (!pages_.load(world_)) NNH_LOG_ERROR(example, "presentation: the page's meshes could not be made");
+    load_failed_ = !pages_.load(world_);
+    if (load_failed_) NNH_LOG_ERROR(example, "presentation: the page's meshes or billboards could not be made");
+    if (auto r = nnh::make_quad({.size = {0.25f, 0.25f}}, {.texture = nnh::texture_id(world_.checker),
+                                                         .alpha = nnh::AlphaMode::Cutout, .lit = false}))
+        quad_ = std::move(r.value()); // the bench's "quads 64 separate" case (made here: load time)
     const int shot = PresentationPages::find(std::getenv("MODELS_SHOT"));
     page_ = shot >= 0 ? shot : 0;
     t_ = 0;
@@ -101,7 +106,8 @@ void PresentationScene::update_check() {
 
 void PresentationScene::update() {
     if (nnh::input::pressed(nnh::Button::Start)) return nnh::scenes::pop();
-    if (nnh::input::pressed(nnh::Button::B) && demos_.showcase != nullptr) return nnh::scenes::replace(*demos_.showcase);
+    if ((load_failed_ || nnh::input::pressed(nnh::Button::B)) && demos_.showcase != nullptr)
+        return nnh::scenes::replace(*demos_.showcase); // without its meshes the page can't draw
     if (mode_ == Mode::Check) return update_check();
     if (mode_ == Mode::Bench) return bench_update();
     if (t_ < 0) NNH_LOG_INFO(example, "presentation bench: done (costs: docs/api/gfx3d.md, from the console)");

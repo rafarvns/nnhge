@@ -71,4 +71,5 @@ uses them (UP in the showcase):
   `make_plane(40, 40, 32)` has 1.25-unit cells.
 - **The far end of rain or streaks**: `{.fade_start = 20, .fade_end = 30}` with a blended or additive material.
 
-A draw that can fade is drawn blended that frame (sorted, no depth write): keep fading meshes convex, or cut-out.
+A draw that can fade is drawn blended that frame (sorted, no depth write, a cut-out loses its alpha test): keep fading
+meshes convex.

@@ -39,7 +39,7 @@ void draw_parts(State3D& g, int i, Parts which, const EyeView& e, int eye) {
         if (which != Parts::All && part != (which == Parts::Blended)) return;
         platform::Draw3D d;
         if (!billboard_batch_draw(g, i, view, d)) return;
-        billboard_run_fades(r, cam.near_plane, fade);
+        if (part) billboard_run_fades(r, cam.near_plane, fade); // an opaque run can't fade: {0, 1, 0, 1} (contract)
         apply_presentation(r, fade, d);
         submit(g, d, eye);
         return;

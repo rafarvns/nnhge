@@ -5,6 +5,7 @@
 
 #include "gfx3d/billboard_geometry.hpp"
 #include "gfx3d/gfx3d_state.hpp"
+#include "mesh/mesh_internal.hpp"
 #include "test.hpp"
 
 using nnh::Camera3D;

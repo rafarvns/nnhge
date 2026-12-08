@@ -92,5 +92,6 @@ private:
     std::int64_t sum_ns_ = 0, worst_ns_ = 0, sub_ns_ = 0;
     int missed_ = 0, submissions_ = 0;
     nnh::Mesh quad_; ///< the "64 separate" case's quad
+    bool load_failed_ = false;
     char status_[96] = {};
 };

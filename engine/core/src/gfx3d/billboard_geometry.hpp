@@ -30,8 +30,4 @@ void billboard_corners(Vec3 position, Vec2 size, Vec2 pivot, const BillboardBasi
 /// The distance from the pivot to the farthest corner (the bounding sphere's radius about the position).
 float billboard_radius(Vec2 size, Vec2 pivot);
 
-/// A region's texture coordinates over a `width` × `height` texture: u0, v0, u1, v1 (v = 0 at the image's top). An
-/// empty region, or no texture (a size of 0), gives the whole 0..1.
-void region_uv(Region region, int width, int height, float out[4]);
-
 } // namespace nnh::detail

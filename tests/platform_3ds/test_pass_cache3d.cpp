@@ -115,7 +115,7 @@ NNH_TEST(pass_cache_binds_texture_zero_with_parameters_zero_the_first_time) {
 
 NNH_TEST(pass_cache_reset_forgets_every_piece_of_state) {
     PassCache3D c;
-    const float v[8] = {1, 1, 0, 0, 1, 1, 1, 1};
+    const float v[ctr::kPassConstants] = {1, 1, 0, 0, 1, 1, 1, 1, 0, 1, 0, 1};
     (void)c.vertex_buffer(kCube, 1);
     (void)c.constants(v);
     (void)c.texture(kChecker, 0);

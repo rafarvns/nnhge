@@ -384,6 +384,35 @@ kept as `build/logs/040-models-before.png`.
   cases are the page's own (`presentation_bench.cpp`, `tests/presentation_bench.nnhs`, Y on the page), not new cases
   of spec 026's `bench_scene.cpp`, so that bench's flow and budgets stay as they are; nothing is judged until the
   console sets budgets. The page's screenshots' hashes are in `tests/golden.txt`.
+- **Stage 7.** The [review](../../docs/reviews/2026-12-07-spec-040.md) (approve with fixes) moved `region_uv` to the
+  mesh module (`mesh/region_uv.cpp`), made a failed reservation free only what it made, ends a batch where its
+  billboards spread over more than 256 × its smallest quad (`RunExtent`: the quantisation step stays under 1/256 of a
+  quad), and sends no fade with an opaque billboard run. Left for later: a draw wholly past its fade's end is still
+  submitted (the bench measures the fill first) and the debug boxes skip billboards and misplace a background mesh's.
+
+## Part A results
+
+Built 2026-12-07 on the PC, reviewed and checked on Linux; the console checks (stage 8) wait for the maintainer:
+
+- **Tests.** 80 new unit tests (options and their checks, groups and the order, fades, the background view, the
+  rasteriser's additive/depth/fade, the pass, fake-platform pixels in mono and stereo, `make_quad`, the billboard
+  geometry, records, reservation (with D47's retirement), batches and their edge cases, billboard pixels, no
+  allocation over a stereo frame using every option, the presentation self-check) and a conformance case for dynamic
+  meshes. Mutation checks: dropping the fading draw's blended switch fails 2 tests, never joining a run fails 2.
+  `ctest --preset pc-debug`: 416/416 passed (one test disabled before this spec); `pc-release`: 365/365.
+- **Goldens unchanged**: the models self-check `A3BF4EDF`, stereo `B3550D40`, the showcase/check/smoke screenshot
+  hashes (headless). The window renderer's showcase PNG (`4246bf3b…`) differs from the headless one; the 3D pixels are
+  the CPU rasteriser's in every mode, so this is the window's 2D path, not checked against the base build.
+- **Example.** `presentation.nnhs` PASS (self-check `02D1A0A8`, probes mono and stereo, five pages);
+  `presentation_bench.nnhs` PASS in the simulator (64 billboards of one texture: 1 submission; 64 quads: 64).
+- **Size.** 3ds-release `hello` `.text` 202 116 bytes, unchanged (a 2D game links none of it); `models` 311 552 →
+  343 020 (the 3D additions and the page). 3ds-release and 3ds-dev build without a warning; `check_release_strings.sh`
+  clean on the `.3dsx` files. Memory: 104 B heap + 184 B linear per reserved billboard; draw records 100 B.
+- **Linux (`final`)**: GCC 14 4 445 tests and the 32-bit host 4 445 tests, 0 failures; the consumer, `nnh new` and
+  release checks passed. It found two problems, both fixed: GCC 13 refused `set_lighting(screen, {})` in the example,
+  and ASan a pass-cache test still passing an 8-float array to the 12-float constants run. The fixes were re-checked
+  with `fast`: GCC 13 and ASan/UBSan 4 450 tests, 0 failures; on Linux `presentation.nnhs`, `check.nnhs` and
+  `stereo.nnhs` PASS (`02D1A0A8`) and the five pages' screenshots have the Windows hashes byte for byte.
 
 ## Part B (later)
 

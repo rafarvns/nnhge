@@ -90,7 +90,7 @@ warning; every earlier golden unchanged (`ui: PASS 30400DA6`, localization `2180
 - [x] **T4.5** The session: a Probe message starts a probe, the record follows its end — files:
   `src/remote/remote_probe.cpp`, `remote_session.cpp`, `tests/remote/test_remote_probe.cpp` — test:
   `message_starts_probe_record_sent`, `no_record_without_message`, `cancel_message` — covers FR-6
-- [ ] **T4.6** `nnh`: the `.nnhs` line and the typed command — files: `tools/nnh/src/remote/script.hpp`,
+- [x] **T4.6** `nnh`: the `.nnhs` line and the typed command — files: `tools/nnh/src/remote/script.hpp`,
   `script_parser.cpp`, `script_probe.cpp`, `script_runner_probe.cpp`, `script_interactive.cpp`,
   `tools/nnh/tests/test_script_probe.cpp` — test: `parse_headroom_options`, `strict_1_5_fails_expect_2`,
   `strict_1_5_passes_expect_1`, `measured_only_passes`, `inconclusive_fails_expect`, `typed_command_prints_line` —
@@ -116,7 +116,7 @@ warning; every earlier golden unchanged (`ui: PASS 30400DA6`, localization `2180
   memory per region with VRAM — files: `src/measure/frame_page.cpp`, `src/debug/overlay_pages.*`,
   `tests/debug/test_frame_page.cpp` — test: `cycle_stats_frame_tunables_watches`, `lost_slots_since_opened`; a
   simulator screenshot — covers FR-11 (AC-10)
-- [ ] **T6.2** Contract `region_reserved`; `region_stats` includes it; the `targets` tag; 3DS target bytes; the PC the
+- [x] **T6.2** Contract `region_reserved`; `region_stats` includes it; the `targets` tag; 3DS target bytes; the PC the
   same numbers; fake settable — files: `contract/nnh/platform/memory.hpp`, `include/nnh/memory.hpp`,
   `src/memory/memory.cpp`, `engine/platforms/3ds/src/memory_reserved_3ds.cpp`, `pc/…`, `fake/…`,
   `tests/memory/test_region_reserved.cpp` — test: `reserved_in_region_stats`, `targets_tag_reads_reserved`,

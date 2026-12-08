@@ -724,6 +724,7 @@ set(_nnh_measure_sources
     src/measure/frame_meter.cpp
     src/measure/frame_parts.cpp
     src/measure/frame_stamps.cpp
+    src/measure/headroom_line.cpp
     src/measure/headroom_run.cpp
     src/measure/headroom_search.cpp
     src/measure/meter_line.cpp

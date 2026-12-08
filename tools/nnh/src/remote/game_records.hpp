@@ -27,8 +27,8 @@ struct Record {
     wire::Reject reason = wire::Reject::None; ///< Rejected (any byte value is kept)
     wire::ScreenHeader screen;      ///< Screen (id, screen, layout, frame, size); ScreenFailed: id, screen
     std::vector<std::uint8_t> pixels; ///< Screen: everything after the fixed part, unchecked
-    /// Live records (spec 030: LiveEntry, LiveRemoved, LiveValue, LiveRefused, LiveState): the whole payload, decoded by
-    /// remote/live_wire.hpp's functions where it is used.
+    /// Live records (spec 030: LiveEntry, LiveRemoved, LiveValue, LiveRefused, LiveState), reload records (spec 031) and
+    /// ProbeResult (spec 038): the whole payload, decoded by the wire headers' functions where it is used.
     std::vector<std::uint8_t> payload;
 };
 

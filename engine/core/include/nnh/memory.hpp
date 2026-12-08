@@ -67,6 +67,16 @@ void reset();
 /// Name of a region ("heap", "linear", "vram").
 const char* region_name(MemRegion region);
 
+// ---- Experimental (spec 038 FR-13, D71) ----
+
+/// Bytes the platform itself holds in `region` outside alloc(): the render targets in Vram on the 3DS, from the sizes
+/// and formats it creates them with (the simulator reports the 3DS's numbers for the targets it simulates). They are
+/// included in region_stats() (bytes and peak; not count) and read by tag_stats(engine_targets_tag()).
+std::size_t region_reserved(MemRegion region);
+
+/// The engine's tag "targets": its stats are region_reserved() over every region (count 0). Never pass it to alloc().
+const MemTag& engine_targets_tag();
+
 } // namespace mem
 } // namespace nnh
 

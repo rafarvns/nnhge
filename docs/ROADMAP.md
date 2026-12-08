@@ -480,7 +480,7 @@ spec; the order below is a proposal.
      `cached_bench.nnhs` (the cached HUD ≥ 1 ms cheaper a frame, caching 200 characters), `pixels` `check.nnhs` and
      `bench.nnhs` (the Q9 spike: the cost per pixel and of the flush), numbers into the API pages; part B (UI labels,
      font roles, colour fonts) after that run
-   - [ ] [038 Measuring a frame](../specs/038-measuring-a-frame/spec.md)
+   - [ ] [038 Measuring a frame](../specs/038-measuring-a-frame/spec.md): planned 2026-12-08 (D70, D71; [plan](../specs/038-measuring-a-frame/plan.md), [tasks](../specs/038-measuring-a-frame/tasks.md)); part A (meter, headroom probe, frame parts, `new` count, VRAM, model report) next, part B (measured "Costs") after its console run
    - [ ] [042 3D motion and collision](../specs/042-3d-motion-and-collision/spec.md)
 2. **M9 — 3DS hardware features.** Interfaces that cover every 3DS feature a homebrew game can use. Each one follows
    the usual path (spec → plan → tests → PC simulator stand-in → console check) and is exposed through

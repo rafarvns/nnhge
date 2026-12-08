@@ -112,7 +112,7 @@ SequenceBuilder& SequenceBuilder::append(const detail::TweenSpec& spec, FrameTim
     s.duration = static_cast<std::int32_t>(total);
     const bool first_group = tail.count == 0 || (join && tail.first_group);
     if (first_group && s.delay == 0 && c.delay == 0 && (c.flags & slot_flag::kHasFrom) != 0) {
-        c.flags |= slot_flag::kStarted; // FR-6: the first drawn frame already shows `from`
+        tween_begin(c); // FR-6: the first drawn frame already shows `from` (nothing to capture)
         tween_write(c, c.from);
     }
     return *this;

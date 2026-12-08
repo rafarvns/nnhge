@@ -22,6 +22,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "nnh/collision3d.hpp"
 #include "nnh/gfx.hpp"
 #include "nnh/math3d.hpp"
 #include "nnh/result.hpp"
@@ -71,14 +72,7 @@ struct Material3D {
     bool cull_back = true;            ///< skip triangles facing away (counter-clockwise = front)
 };
 
-struct Aabb3 {
-    Vec3 min{};
-    Vec3 max{};
-};
-struct Sphere {
-    Vec3 center{};
-    float radius = 0;
-};
+// Aabb3 and Sphere live in <nnh/collision3d.hpp> (spec 042), included above.
 
 /// One submesh of a MeshDesc: `index_count` indices (a multiple of 3) from `first_index` (a multiple of 3).
 struct SubmeshDesc {

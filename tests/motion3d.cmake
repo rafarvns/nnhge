@@ -1,6 +1,10 @@
 # 3D motion and collision (spec 042): every test of the spec in one block. Included by tests/CMakeLists.txt.
 
 set(_motion3d_tests
+    collision3d/test_casts3d.cpp
+    collision3d/test_overlaps3d.cpp
+    collision3d/test_raycast3d.cpp
+    collision3d/test_sphere_view.cpp
     curve/test_curve_create.cpp
     curve/test_curve_cursor.cpp
     curve/test_curve_distance.cpp
@@ -8,6 +12,8 @@ set(_motion3d_tests
     curve/test_curve_nearest.cpp
     curve/test_curve_segment.cpp
     curve/test_curve_shape.cpp
+    tween/test_tween3d.cpp
+    tween/tween_light_check.cpp # AC-7: <nnh/tween.hpp> alone leaves Vec3 and Quat incomplete
 )
 target_sources(nnh_tests PRIVATE ${_motion3d_tests})
 

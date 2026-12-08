@@ -412,7 +412,6 @@ target_sources(nnh_tests PRIVATE
     platformer/test_level_camera.cpp
     platformer/test_level_prefabs.cpp
     platformer/test_coins.cpp
-    platformer/test_frame_meter.cpp
     platformer/test_gate_run.cpp
     platformer/test_player.cpp
     platformer/test_player_sprite.cpp
@@ -424,7 +423,6 @@ target_sources(nnh_tests PRIVATE
     ${_platformer}/coins.cpp
     ${_platformer}/level_prefabs.cpp
     ${_platformer}/level_world.cpp
-    ${_platformer}/frame_meter.cpp
     ${_platformer}/gate_run.cpp
     ${_platformer}/player.cpp
     ${_platformer}/tuning.cpp
@@ -1788,3 +1786,4 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/release.cmake) # spec 034: the docs tool and
 include(${CMAKE_CURRENT_SOURCE_DIR}/audio_mixer.cmake) # spec 035: audio for speech and mixing
 include(${CMAKE_CURRENT_SOURCE_DIR}/dialogue.cmake) # spec 036: dialogue lines and cutscene presentation
 include(${CMAKE_CURRENT_SOURCE_DIR}/text_cache.cmake) # spec 039: cached text and textures that change
+include(${CMAKE_CURRENT_SOURCE_DIR}/measure.cmake) # spec 038: measuring a frame

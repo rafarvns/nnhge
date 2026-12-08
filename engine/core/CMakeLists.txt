@@ -717,6 +717,17 @@ target_sources(nnh_core_objects PRIVATE ${_nnh_logic_sources} src/floats/float_s
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     set_source_files_properties(${_nnh_logic_sources} PROPERTIES COMPILE_OPTIONS "-ffp-contract=off;-fno-math-errno")
 endif()
+# Measuring a frame (spec 038, D70, D71). The meter's arithmetic and its lines work in every build and are linked only
+# when called; the stamps, the parts and the new count are reached from Debug/Development branches of app.cpp only.
+set(_nnh_measure_sources
+    src/measure/frame_meter.cpp
+    src/measure/frame_parts.cpp
+    src/measure/frame_stamps.cpp
+    src/measure/meter_line.cpp
+    src/measure/new_count.cpp
+    src/measure/slot_rule.cpp
+)
+target_sources(nnh_core_objects PRIVATE ${_nnh_measure_sources})
 target_include_directories(nnh_core_objects PUBLIC include PRIVATE src)
 # FR-3 (spec 034): what CMake read from <nnh/version.hpp>, on version_check.cpp only (a version bump recompiles it alone).
 target_sources(nnh_core_objects PRIVATE src/core/version_check.cpp)

@@ -371,6 +371,26 @@ With the defaults (K = 64): 1 + 7 + 2 windows of 70 frames ≈ 700 frames ≈ 12
 - **Too large for one night**: the stage order puts the meter, the probe and the parts first; the Frame page, VRAM
   and the model report are last and can slip to a later night without blocking the rest.
 
+## Stage 0 results (2026-12-08)
+
+- `ctest` of `pc-debug` green at the branch's start (spec 039's final pass); the 3DS `hello` (3ds-release) `.text`
+  202 540 bytes, `data` 29 784, `bss` 106 360; the PC `hello` (pc-release) `.text` 140 460 (AC-12's reference).
+- The platformer's scripts in `pc-dev` with the simulator's software renderer, before this spec: `level.nnhs` PASS
+  (`replay: done 900 frames sum E445E8B2: 60 Hz PASS (level1 worst 17.6 ms, missed 0/599; bonus worst 17.0 ms, missed
+  0/299)`), `doors.nnhs` PASS (`doors: done 10 irises frames 891 worst 17.1 ms avg 16.7 ms: 60 Hz PASS`), `gate.nnhs`
+  **FAIL** (`bench: FAIL 4 layers + 300 sprites, avg 36.3 ms, worst 74.6 ms, missed 600 of 600 frames`: the software
+  renderer is far slower than the console; the gate's 3ds-dev PASS on the console is AC-2's reference).
+
+## Stage 2 results
+
+- With the engine's meter (`pc-dev`, software renderer): `level.nnhs` PASS (`replay: done 900 frames sum E445E8B2: 60 Hz PASS
+  (measured only)`, each level's meter line before it), `doors.nnhs` PASS (`doors: done 10 irises: 890 frames, 0 slots lost,
+  1 late, ...: 60 Hz PASS (measured only)`), `gate.nnhs` PASS as measured only (`bench: PASS (measured only) 4 layers + 300
+  sprites, avg 35.9 ms, worst 66.3 ms, lost 677 slots in 600 frames`). The replay sum `E445E8B2` is unchanged.
+- Refinements: `kMeterLineChars` is 128 (the door run's label and a measured-only line need 121); a frame of 0 or less is not
+  a frame (`add()`), so a Release build's `update()` counts nothing; `FrameMeter` has a non-explicit default constructor
+  (arrays of meters); the gate's trial lines say `lost N slots in M frames` (a stall loses several).
+
 ## Constitution Check (after design)
 
 Unchanged from before the design. The three contract queries each have an "unknown" answer, so no system needs

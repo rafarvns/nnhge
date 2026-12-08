@@ -35,4 +35,9 @@ float stereo_slider();
 /// after the first call (cached); never allocates.
 const char* system_language();
 
+/// Whether this system's frame times are the console's (spec 038 FR-2, D70): true on a console, false in the simulator
+/// (its speed says nothing about the console's). Core ANDs it with the build flavour (not Debug) for
+/// profile::frames_judged(). Constant; never allocates.
+bool frame_times_judged();
+
 } // namespace nnh::platform

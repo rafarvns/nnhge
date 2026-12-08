@@ -16,14 +16,9 @@ void GateRun::start(GateCounts counts) {
     position_ = 0;
 }
 
-GateStep GateRun::frame(double ms) {
+GateStep GateRun::frame(nnh::Duration frame) {
     if (done()) return GateStep::None;
-    if (position_++ >= config_.skip_frames) {
-        ++current_.frames;
-        current_.total_ms += ms;
-        if (ms > current_.worst_ms) current_.worst_ms = ms;
-        if (ms > config_.missed_ms) ++current_.missed;
-    }
+    if (position_++ >= config_.skip_frames) current_.meter.add(frame);
     if (position_ < trial_length()) return GateStep::None;
     last_ = current_;
     ++trials_;

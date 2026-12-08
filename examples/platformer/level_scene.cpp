@@ -1,6 +1,7 @@
 #include "level_scene.hpp"
 
 #include <nnh/input.hpp>
+#include <nnh/profile.hpp>
 #include <nnh/time.hpp>
 #include <nnh/transition.hpp>
 
@@ -52,7 +53,7 @@ void LevelScene::update() {
 }
 
 void LevelScene::draw() {
-    doors_.frame(nnh::time::delta().seconds() * 1000.0); // every frame, transitions included
+    doors_.frame(nnh::profile::last_frame_interval()); // every frame, transitions included (spec 038)
     play_.draw();
     hud_.draw(map_, about_, play_.entity_count());
     if (replay_.running() || replay_.finished()) {

@@ -5,13 +5,13 @@
 // frame time into the segment's 60 Hz meter. The same build plays the same frames on every system, so the
 // checksums logged every 60 frames must be equal on the PC and on the console.
 
-#include "frame_meter.hpp"
 #include "game_events.hpp"
 #include "player_input.hpp"
 
 #include <cstdint>
 #include <nnh/collision.hpp>
 #include <nnh/math.hpp>
+#include <nnh/profile.hpp>
 
 /// One step of a scripted input: `input` held for `frames` frames; a jump only on the step's first frame.
 struct ReplayStep {
@@ -78,20 +78,20 @@ class ReplayRun {
     /// The scripted input of the current frame.
     PlayerInput input() const;
 
-    /// The current frame was played: adds `sample` to the checksum and `ms` (the frame's time) to the
+    /// The current frame was played: adds `sample` to the checksum and `frame` (the frame's time) to the
     /// segment's meter (except on the segment's first frame, whose time includes the switch to it), then
     /// moves to the next frame.
-    ReplayProgress record(const ReplaySample& sample, double ms);
+    ReplayProgress record(const ReplaySample& sample, nnh::Duration frame);
 
     std::uint32_t checksum() const { return checksum_; }
     /// The 60 Hz meter of segment `index`.
-    const FrameMeter& meter(int index) const { return meters_[index]; }
+    const nnh::profile::FrameMeter& meter(int index) const { return meters_[index]; }
     int segment_count() const { return count_; }
     const ReplaySegment& segment_info(int index) const { return segments_[index]; }
 
   private:
     ReplaySegment segments_[kMaxSegments] = {};
-    FrameMeter meters_[kMaxSegments] = {};
+    nnh::profile::FrameMeter meters_[kMaxSegments] = {};
     int count_ = 0;
     int segment_ = 0;
     int frame_ = 0;

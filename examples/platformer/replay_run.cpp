@@ -73,11 +73,11 @@ PlayerInput ReplayRun::input() const {
     return replay_input(s.steps, s.step_count, frame_);
 }
 
-ReplayProgress ReplayRun::record(const ReplaySample& sample, double ms) {
+ReplayProgress ReplayRun::record(const ReplaySample& sample, nnh::Duration frame) {
     ReplayProgress progress;
     if (done()) return progress;
     checksum_ = checksum_add(checksum_, sample);
-    if (frame_ > 0) meters_[segment_].add(ms);
+    if (frame_ > 0) meters_[segment_].add(frame);
     ++frame_;
     ++total_;
     progress.checkpoint = total_ % kCheckpointFrames == 0;

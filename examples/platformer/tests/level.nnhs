@@ -19,7 +19,7 @@
 # turrets and bullets into a world and a pool with these lines unchanged.))
 fail-on "] E "
 fail-on "replay: stopped"
-fail-on "replay: 60 Hz FAIL"
+fail-on "60 Hz FAIL"
 
 # Level 1: the start (camera at the left edge), then the run of the replay with the buttons: the camera follows,
 # the hills and clouds scroll slower than the ground (parallax), coins are taken.
@@ -58,7 +58,8 @@ tap SELECT
 wait 30
 
 # The replay (X): level 1 for 600 frames, then the bonus level for 300, no buttons. Each checksum line must be
-# the PC's; the game judges 60 Hz itself (a frame over 25 ms missed) and logs PASS or FAIL on the last line.
+# the PC's; the game measures 60 Hz with the engine's frame meter (spec 038: a frame over 1.5 slots lost a slot) and logs
+# each level's meter line, then PASS or FAIL on the last line ('PASS (measured only)' in the simulator and in Debug builds).
 tap X
 expect "replay: started" 10
 expect "replay: 60 level1 x 121 y 242 coins 1 sum 24157F9E" 120

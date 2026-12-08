@@ -368,4 +368,18 @@ void add_float_flags(std::uint32_t flags);
 /// must not count as the game's. 0 after reset().
 void set_float_flags_per_begin_frame(std::uint32_t flags);
 
+// ---- Measuring a frame (spec 038) --------------------------------------------------------------------------------
+
+/// What platform::frame_times_judged() reports (default false after reset(): the fake is a "simulator").
+void set_frame_times_judged(bool judged);
+/// What platform::gpu_frame_time() reports from now on: the GPU's time of each frame in ns, or -1 (the default after
+/// reset()) for "unknown".
+void set_gpu_frame_time(std::int64_t ns);
+/// What platform::region_reserved() reports for a region (0 after reset()).
+void set_region_reserved(MemRegion region, std::size_t bytes);
+/// Each ticks_ns() read moves the manual clock forward by ns after it (0 after reset()): a busy loop on the clock ends.
+void set_time_step_per_read(std::int64_t ns);
+/// Each begin_frame() moves the manual clock forward by elapsed (0 after reset()): the wait for the display.
+void set_begin_frame_wait(Duration elapsed);
+
 } // namespace nnh::platform_fake

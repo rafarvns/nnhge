@@ -1,6 +1,6 @@
 # Tasks 038: Measuring a frame
 
-Status: approved 2026-12-08 (with plan.md, under the maintainer's delegation); part A not started
+Status: approved 2026-12-08 (with plan.md, under the maintainer's delegation); part A in progress
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
 Each task is one or a few TDD loops (test first, then code). `[P]` = can be done in parallel with the previous task.
@@ -23,36 +23,36 @@ warning; every earlier golden unchanged (`ui: PASS 30400DA6`, localization `2180
 
 ## Stage 0 — baseline
 
-- [ ] **T0.1** Record the baseline — files: plan.md ("Stage 0 results") — test: `ctest` pc-debug and pc-release
+- [x] **T0.1** Record the baseline — files: plan.md ("Stage 0 results") — test: `ctest` pc-debug and pc-release
   green; the platformer's `level.nnhs`, `doors.nnhs`, `gate.nnhs` lines in `pc-dev`; the 3DS `hello` `.text` size
   (3ds-release) — covers FR-17 (AC-12's reference)
 
 ## Stage 1 — the meter and its verdict
 
-- [ ] **T1.1** The slot rule and the verdict, pure — files: `src/measure/slot_rule.hpp/.cpp`,
+- [x] **T1.1** The slot rule and the verdict, pure — files: `src/measure/slot_rule.hpp/.cpp`,
   `tests/measure/test_slot_rule.cpp` — test: `16_7_is_one_slot`, `34_ms_loses_one`, `17_5_is_late_not_lost`,
   `100_ms_is_stall_losing_five`, `rounding_edges_25_ms`, `verdict_judged_strict_measured_only` — covers FR-1, FR-2
-- [ ] **T1.2** `FrameMeter`: add, start/stop/reset, skip, counts, average, worst — files: `include/nnh/profile.hpp`,
+- [x] **T1.2** `FrameMeter`: add, start/stop/reset, skip, counts, average, worst — files: `include/nnh/profile.hpp`,
   `src/measure/frame_meter.cpp`, `tests/measure/test_frame_meter.cpp` — test: `600_frames_pass`, `one_34_fails_judged`,
   `skipped_not_counted`, `stop_keeps_counts`, `works_in_release` (the arithmetic in pc-release) — covers FR-1 (AC-1)
-- [ ] **T1.3** The meter's line — files: `src/measure/meter_line.cpp`, `test_frame_meter.cpp` — test:
+- [x] **T1.3** The meter's line — files: `src/measure/meter_line.cpp`, `test_frame_meter.cpp` — test:
   `line_fits_log_message`, `line_words_pass_fail_measured_only`, `no_frames_line` — covers FR-2 (AC-1)
-- [ ] **T1.4** Contract `frame_times_judged`; core `frames_judged()` (system ∧ not Debug); fake settable (default
+- [x] **T1.4** Contract `frame_times_judged`; core `frames_judged()` (system ∧ not Debug); fake settable (default
   false), PC false, 3DS true — files: `contract/nnh/platform/system.hpp`, `engine/platforms/*/…`, `platform_fake.hpp`,
   `src/measure/frame_stamps.cpp`, `tests/measure/test_frame_stamps.cpp` — test: `fake_simulator_measured_only`,
   `strict_fails_the_34_ms_window`, `debug_flavour_not_judged` — covers FR-2 (AC-1)
-- [ ] **T1.5** The present point and `update()`: stamps ④ in `frame()` and paused ticks, `last_frame_interval()`;
+- [x] **T1.5** The present point and `update()`: stamps ④ in `frame()` and paused ticks, `last_frame_interval()`;
   Release takes no stamp and `update()` is empty — files: `src/measure/frame_stamps.hpp/.cpp`, `app/app.cpp`,
   `app/dev_pause.cpp`, `test_frame_stamps.cpp` — test: `interval_between_present_points` (fake clock advanced in
   `begin_frame`), `paused_ticks_give_intervals`, `meter_update_reads_interval` — covers FR-1, FR-17
 
 ## Stage 2 — one copy (the platformer)
 
-- [ ] **T2.1** The door and replay runs use `profile::FrameMeter`; `frame_meter.*` and its test removed — files:
+- [x] **T2.1** The door and replay runs use `profile::FrameMeter`; `frame_meter.*` and its test removed — files:
   `examples/platformer/door_run.*`, `replay_run.*`, `replay.cpp`, `CMakeLists.txt`, `tests/CMakeLists.txt` — test: the
   replay ctest (sum `E445E8B2`), `doors.nnhs` and `level.nnhs` in the simulator (`60 Hz PASS (measured only)`; the
   `expect` lines changed in the same commit) — covers FR-3 (AC-2)
-- [ ] **T2.2** The gate's trials measure with the meter (`slots_lost` for the search, the verdict for its last line)
+- [x] **T2.2** The gate's trials measure with the meter (`slots_lost` for the search, the verdict for its last line)
   — files: `gate_run.*`, `bench.cpp`, `tests/platformer/test_gate_run.cpp` — test: the existing gate tests with frame
   times in `Duration`; `gate.nnhs`, `zoom_gate.nnhs` in the simulator — covers FR-3 (AC-2)
 - [ ] **T2.3** The testing guide's 60 Hz section uses the meter (one rule, the verdict words) — files:

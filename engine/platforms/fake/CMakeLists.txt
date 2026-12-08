@@ -12,6 +12,7 @@ add_library(nnh_platform_fake STATIC
     src/input_fake.cpp
     src/language_fake.cpp
     src/log_fake.cpp
+    src/measure_fake.cpp
     src/memory_fake.cpp
     src/reload_fake.cpp
     src/remote_fake.cpp

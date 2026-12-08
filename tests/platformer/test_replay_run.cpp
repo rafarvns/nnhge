@@ -27,11 +27,13 @@ ReplaySample sample() {
             .turrets = 0x0BADF00Du, .entities = 7, .handles = 0x01234567u};
 }
 
-/// Records `frames` frames of `ms` each; returns the last progress.
-ReplayProgress play(ReplayRun& run, int frames, double ms = 16.7) {
+nnh::Duration ms(double v) { return nnh::Duration{static_cast<std::int64_t>(v * 1e6)}; }
+
+/// Records `frames` frames of `each` each; returns the last progress.
+ReplayProgress play(ReplayRun& run, int frames, double each = 16.7) {
     ReplayProgress last;
     for (int i = 0; i < frames; ++i)
-        last = run.record(sample(), ms);
+        last = run.record(sample(), ms(each));
     return last;
 }
 
@@ -171,16 +173,16 @@ NNH_TEST(replay_run_ignores_frames_recorded_after_it_finished) {
 
 NNH_TEST(replay_run_measures_each_segment_without_its_first_frame) {
     ReplayRun run = two_segments();
-    run.record(sample(), 500); // the frame that switched to the level: not measured
+    run.record(sample(), ms(500)); // the frame that switched to the level: not measured
     play(run, 119, 16.7);
-    run.record(sample(), 900); // the bonus level's first frame
+    run.record(sample(), ms(900)); // the bonus level's first frame
     play(run, 58, 16.7);
-    run.record(sample(), 30); // missed
-    CHECK(run.meter(0).frames() == 119);
-    CHECK(run.meter(0).ok());
-    CHECK(run.meter(1).frames() == 59);
-    CHECK(run.meter(1).missed() == 1);
-    CHECK(run.meter(1).worst_ms() == 30);
+    run.record(sample(), ms(30)); // a lost slot (spec 038's rule: over 1.5 slots)
+    CHECK(run.meter(0).counts().frames == 119);
+    CHECK(run.meter(0).counts().slots_lost == 0);
+    CHECK(run.meter(1).counts().frames == 59);
+    CHECK(run.meter(1).counts().slots_lost == 1);
+    CHECK(run.meter(1).counts().worst == ms(30));
 }
 
 NNH_TEST(replay_run_without_segments_is_done) {

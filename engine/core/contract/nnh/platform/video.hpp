@@ -143,4 +143,10 @@ void texture_update(TextureHandle texture, int x, int y, int w, int h, const voi
 /// update of a rectangle not inside it changes nothing (core never asks for either). Must not allocate.
 void texture_read_alpha(TextureHandle texture, int x, int y, int w, int h, std::uint8_t* out, int pitch);
 
+// Spec 038 (D71), declared last for the same reason.
+/// The GPU's busy time, in nanoseconds, for the frame submitted by the last end_frame(); read by core right after the
+/// next begin_frame() returned (Debug/Development only). 3DS: citro3d's drawing time. @return false when this system
+/// can't tell (the simulator: it does not model the console's GPU); `ns` is then untouched. Must not allocate.
+bool gpu_frame_time(std::int64_t& ns);
+
 } // namespace nnh::platform

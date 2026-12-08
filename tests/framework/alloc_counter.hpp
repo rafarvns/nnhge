@@ -27,6 +27,9 @@ std::uint64_t deletes();
 namespace nnh::test::alloc_counter {
 
 void enable(bool on); ///< start/stop counting (off by default)
+/// Spec 038: `fn` runs at each counted new from now on (nnh_tests passes nnh::profile::note_new, so the engine's count is
+/// fed by this counter, as a game's own operator new feeds it). nullptr: none.
+void on_new(void (*fn)());
 void reset();         ///< count = 0
 int count();          ///< operator new calls while enabled since the last reset
 

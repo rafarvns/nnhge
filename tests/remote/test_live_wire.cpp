@@ -153,7 +153,7 @@ NNH_TEST(live_wire_pause_refuses_bad_fields) {
 NNH_TEST(live_wire_types_past_the_last_are_unknown) {
     const std::uint8_t args[8] = {};
     std::uint8_t bytes[16];
-    raw(18, args, bytes); // 12–17 are spec 031's reload messages
+    raw(19, args, bytes); // 12–17 are spec 031's reload messages, 18 spec 038's probe
     Message m;
     CHECK(decode(bytes, m) == Reject::Type);
 }

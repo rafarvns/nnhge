@@ -722,6 +722,7 @@ endif()
 set(_nnh_measure_sources
     src/measure/busy.cpp
     src/measure/frame_meter.cpp
+    src/measure/frame_page.cpp
     src/measure/frame_parts.cpp
     src/measure/frame_stamps.cpp
     src/measure/headroom_line.cpp
@@ -752,6 +753,14 @@ set(_nnh_flavor_definitions
     $<$<CONFIG:Release,MinSizeRel>:NNH_FLAVOR_RELEASE>)
 target_compile_definitions(nnh_core_objects PUBLIC ${_nnh_flavor_definitions})
 target_compile_definitions(nnh_core_contract INTERFACE ${_nnh_flavor_definitions})
+
+# The opt-in operator new count (spec 038 FR-12, D71): nnh_add_game(... COUNT_NEW) links this object library, whose one
+# file replaces the global operator new/delete in Debug and Development (empty in Release).
+add_library(nnh_count_new OBJECT src/measure/count_new_hook.cpp)
+add_library(nnh::count_new ALIAS nnh_count_new)
+target_include_directories(nnh_count_new PRIVATE src)
+target_link_libraries(nnh_count_new PRIVATE nnh::core_contract)
+nnh_engine_options(nnh_count_new)
 
 # The static library nnh_core (alias nnh::core) in engine/core/libnnh_core.a, as before the split.
 set(_nnh_core_binary_dir "${CMAKE_CURRENT_BINARY_DIR}")

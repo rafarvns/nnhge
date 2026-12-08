@@ -1,0 +1,16 @@
+# Spec 038 AC-8, automatic (spec 013): the VRAM in use with 3D on, from the frame probe page (LEFT in the showcase):
+# "vram: targets <bytes> total <bytes> other <bytes>: PASS" (targets not 0, the region's total holds them). With 3D on,
+# the targets are the two eye targets (240 x 400, RGBA8 + DEPTH24_STENCIL8) and the bottom screen's (240 x 320, RGBA8 +
+# a 16-bit depth buffer): 1996800 bytes, on the console and in the simulator (which reports the console's numbers).
+# On the console, compare the log's total with what libctru's vramSpaceFree() leaves (pending, stage 8).
+# PC:      nnh run models --pc --script examples/models/tests/vram.nnhs
+# Console: nnh run models --script examples/models/tests/vram.nnhs   (Homebrew Launcher open, press Y)
+fail-on "] E "
+fail-on "vram: targets 0"
+wait 30
+tap LEFT
+expect "probe: ready" 30
+wait 10
+action probe/vram
+expect "vram: targets 1996800 total 1996800 other 0: PASS" 30
+end

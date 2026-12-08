@@ -1,6 +1,6 @@
 nnh_add_game(models
     SOURCES main.cpp bench_scene.cpp check_scene.cpp comfort_bench.cpp comfort_draw.cpp comfort_scene.cpp
-            comfort_self_check.cpp presentation_bench.cpp presentation_pages.cpp presentation_probes.cpp
+            comfort_self_check.cpp frame_probe_scene.cpp presentation_bench.cpp presentation_pages.cpp presentation_probes.cpp
             presentation_scene.cpp presentation_self_check.cpp probe_scenes.cpp probe_stereo.cpp self_check.cpp
             self_check_stereo.cpp showcase_draw.cpp showcase_scene.cpp smoke_scene.cpp world.cpp
     ASSETS assets                  # models/*.gltf + .bin, art/*.png (art/make_models.py)

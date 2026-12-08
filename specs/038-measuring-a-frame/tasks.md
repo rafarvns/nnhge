@@ -95,24 +95,24 @@ warning; every earlier golden unchanged (`ui: PASS 30400DA6`, localization `2180
   `tools/nnh/tests/test_script_probe.cpp` — test: `parse_headroom_options`, `strict_1_5_fails_expect_2`,
   `strict_1_5_passes_expect_1`, `measured_only_passes`, `inconclusive_fails_expect`, `typed_command_prints_line` —
   covers FR-6 (AC-3)
-- [ ] **T4.7** `examples/models` probe mode (empty frame, a known 2 ms load by `busy`, a boolean live value hiding a
+- [x] **T4.7** `examples/models` probe mode (empty frame, a known 2 ms load by `busy`, a boolean live value hiding a
   part) and `tests/probe.nnhs` (running, then paused with the part `set` off and on) — files:
   `examples/models/probe.cpp`, `main.cpp`, `tests/probe.nnhs` — test: `probe.nnhs` PASS in the simulator (measured
   only) — covers FR-5, FR-6 (AC-3; AC-4 on the console, stage 8)
 
 ## Stage 5 — `operator new`
 
-- [ ] **T5.1** `note_new`, the per-frame snapshot, `counting_new`; the test framework's counter calls `note_new` —
+- [x] **T5.1** `note_new`, the per-frame snapshot, `counting_new`; the test framework's counter calls `note_new` —
   files: `src/measure/new_count.cpp`, `tests/framework/alloc_counter.cpp`, `tests/measure/test_new_count.cpp` — test:
   `one_new_per_frame_reads_one`, `600_over_600_frames`, `not_counting_reads_zero` — covers FR-12 (AC-7)
-- [ ] **T5.2** The opt-in library and `COUNT_NEW` — files: `src/measure/count_new_hook.cpp`, `engine/core/CMakeLists.txt`,
+- [x] **T5.2** The opt-in library and `COUNT_NEW` — files: `src/measure/count_new_hook.cpp`, `engine/core/CMakeLists.txt`,
   `cmake/nnh_add_game.cmake`, `examples/foundation/…`, `examples/foundation/tests/news.nnhs` — test: `news.nnhs` in the
   simulator (`news: 1 per frame, 600 over 600 frames`); a test game with its own `operator new` calling `note_new()`
   links and runs (ctest `count_new_own_operator`) — covers FR-12 (AC-7)
 
 ## Stage 6 — the Frame page, VRAM, model numbers
 
-- [ ] **T6.1** The overlay's Frame page: the parts as a bar, lost slots and stalls since opened, `new` last frame,
+- [x] **T6.1** The overlay's Frame page: the parts as a bar, lost slots and stalls since opened, `new` last frame,
   memory per region with VRAM — files: `src/measure/frame_page.cpp`, `src/debug/overlay_pages.*`,
   `tests/debug/test_frame_page.cpp` — test: `cycle_stats_frame_tunables_watches`, `lost_slots_since_opened`; a
   simulator screenshot — covers FR-11 (AC-10)
@@ -121,7 +121,7 @@ warning; every earlier golden unchanged (`ui: PASS 30400DA6`, localization `2180
   `src/memory/memory.cpp`, `engine/platforms/3ds/src/memory_reserved_3ds.cpp`, `pc/…`, `fake/…`,
   `tests/memory/test_region_reserved.cpp` — test: `reserved_in_region_stats`, `targets_tag_reads_reserved`,
   `sum_of_tags_is_total`, `pc_reports_3ds_target_bytes` — covers FR-13 (AC-8)
-- [ ] **T6.3** `examples/models` logs `vram:` (targets, total, sum of tags) in check mode; `tests/vram.nnhs` — files:
+- [x] **T6.3** `examples/models` logs `vram:` (targets, total, sum of tags) in check mode; `tests/vram.nnhs` — files:
   `examples/models/…`, `tests/vram.nnhs` — test: `vram.nnhs` PASS in the simulator — covers FR-13 (AC-8 on the console)
 - [ ] **T6.4** [P] The model report: `nnh-assetc mesh --report FILE`, the build passes `nnh_meshes/<name>.txt`; the
   shared-vertex fixture — files: `tools/assetc/src/mesh_report.hpp/.cpp`, `convert_mesh.cpp`, `cmake/nnh_assets.cmake`,
@@ -133,7 +133,7 @@ warning; every earlier golden unchanged (`ui: PASS 30400DA6`, localization `2180
 - [ ] **T7.1** Release: an example calling the meter, the probe, `busy`, the parts and the `new` count builds in
   `pc-release` and `3ds-release`; `scripts/check_release_strings.sh` finds none of the spec's strings; `hello`'s
   Release `.text` = stage 0's — files: plan.md ("Stage 7 results") — covers FR-17 (AC-12)
-- [ ] **T7.2** `examples/models/tests/parts.nnhs` (the Q1 spike: a fill-heavy and a draw-heavy case of the same CPU
+- [x] **T7.2** `examples/models/tests/parts.nnhs` (the Q1 spike: a fill-heavy and a draw-heavy case of the same CPU
   time, screenshots of the Frame page) and the measured cost of the stamps (a bench line) — files: `examples/models/…`
   — covers FR-8 (AC-5 on the console), constraint V
 - [ ] **T7.3** Docs: `docs/api/profile.md` (meter, verdict, probe, parts, scopes with the engine's scope names, `new`),

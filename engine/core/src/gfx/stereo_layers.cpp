@@ -19,6 +19,7 @@ bool finite(float f) { return (std::bit_cast<std::uint32_t>(f) & 0x7F800000u) !=
 bool top_layer(Screen screen, int layer, const char* what) {
     if (screen != Screen::Top || layer < 0 || layer >= detail::kLayerCount) {
         NNH_ASSERT(false, "%s(%d): the top screen's layers 0..15 only", what, layer);
+        (void)what;
         return false;
     }
     return true;

@@ -147,9 +147,12 @@ int ScriptRunner::exit_code() const {
 
 // ---- shared ---------------------------------------------------------------------------------------------
 
-void ScriptRunner::send(wire::Message message, int line, const std::string& name) {
+void ScriptRunner::send(wire::Message message, int line, const std::string& name, bool anaglyph) {
     message.seq = ++seq_;
-    Sent sent{.line = line, .name = name, .screens_left = 0};
+    Sent sent;
+    sent.line = line;
+    sent.name = name;
+    sent.anaglyph = anaglyph;
     if (message.type == wire::MessageType::Screenshot) {
         message.id = message.seq;
         sent.screens_left = ((message.screens & wire::kScreenTop) ? 1 : 0) +
@@ -219,6 +222,7 @@ void ScriptRunner::screen(Record& record) {
     job.name = sent.name;
     job.file_name = file;
     screens_.push_back(std::move(job));
+    if (sent.anaglyph && record.screen.screen != 1) keep_eye(sent, record, screens_.back().image, sent.name);
     if (!options_.interactive) check_end();
 }
 
@@ -298,7 +302,7 @@ void ScriptRunner::pump(bool ignore_room) {
                 if (verdict_ != Verdict::Running) return;
                 continue; // a `--tunes` value the game doesn't declare: skipped
             }
-            send(m, e.line, e.text);
+            send(m, e.line, e.text, e.anaglyph);
         }
     }
     if (next_event_ == seg.events.size() && seg.until.command == Command::ExpectValue && !expect_value_sent_ &&

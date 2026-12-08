@@ -1,6 +1,6 @@
 # Plan 041: Stereo comfort and depth for 2D
 
-Status: approved 2026-12-08 (written under the maintainer's delegation of specs 035–042; decisions D66, D67)
+Status: approved 2026-12-08 (written under the maintainer's delegation of specs 035–042; decisions D66, D67); part A implemented 2026-12-08 (results at the end), review, Linux pass and console checks pending
 Spec: [spec.md](spec.md) · Tasks: [tasks.md](tasks.md)
 
 **Part A** is built now, on the PC, the Linux VM and in the 3DS code: the numbers of stereo (FR-1 – FR-4), 2D at a
@@ -322,3 +322,62 @@ eye with the same shifts. The slider alone scales the pixel form (no camera: no 
 Unchanged from the check before design. The design adds one public header (experimental, one include) and keeps
 `<nnh/gfx.hpp>` and the platform contract unchanged in part A; part B's contract move (the eye selection to
 `video.hpp`) is checked again when it is built.
+
+## Stage 0 results (2026-12-08)
+
+At `d37e28a`: `ctest` pc-debug and pc-release green at spec 040's second review (`1f4fa5b`); models `stereo.nnhs`
+PASS `B3550D40` and `presentation.nnhs` PASS `02D1A0A8` in the simulator (pc-debug). 3ds-release `.text`: `models`
+343 804 B, `hello` 202 116 B. `sizeof(DrawCommand)` = 72 on PC (now a `static_assert` in `test_draw_list.cpp`; the
+3DS build compiles the same layout: no pointers, every member ≤ 4 bytes).
+
+## Stage refinements (part A, built 2026-12-08)
+
+- **Stage 1.** `depth_at_parallax` round-trips `parallax` within 1e-4 of the depth up to 40 units, not 1e-5: the pixel
+  values carry ~1e-5 px of rounding (they are near 200) and far depths amplify it by d² / (K e); far depths are
+  compared in pixels (`stereo_math_depth_round_trip`). `parallax` evaluates the eyes' projections of the centre view's
+  axis point directly (no world point), so it needs no camera pose and is bit for bit `to_screen`'s difference for a
+  camera at the origin (504 grid cases) — the pose only adds the rounding of the view transform.
+  A comfort depth beyond the far plane is capped at 0.999 × far (an empty picture rather than an invalid projection).
+- **Stage 2.** `DrawCommand`'s flags became one byte of bit-fields (`bool ignore_camera : 1` …) instead of a `flags`
+  byte with masks: every reader and writer compiles unchanged, the command stays 72 B. The scope's parallax is stamped
+  by `DrawList::record` (every 2D path goes through it), only on the top screen. The fake platform already logs every
+  `draw_2d` item and tile quad of both eyes in order, so no per-eye log was added. The per-eye moves are done by the
+  3D module (`gfx3d/layer_depth.cpp` `stereo_2d_left/right`), so `gfx_frame.cpp` only gained a `split_dx` argument
+  (tile quads moved in `TileBatches::expand(…, dx)`, particles in `ParticleBatches::submit(…, dx)`): a 2D-only game
+  links none of the shift code. **AC-3's "within one pixel"** holds for the separation (within ½ px of the eyes'
+  `to_screen` difference); each eye is within **1.25 px** (½ from snapping the position, ¾ from the odd pixel Q3 gives
+  the right eye) — the test states it (`stereo_layers_scoped_sprite_within_a_pixel_of_eye_to_screen`) and stereo.md
+  documents it.
+- **Stage 4.** The readout runs in its own loop after `prepare()` (`read_stereo`), so the Development scope
+  "stereo readout" measures it alone (the bench reads it). A sphere wholly nearer than the cut is not read (nothing of
+  it is drawn). The zone rectangle uses `P[1][1]`, the same pixels per unit as `K`.
+- **Stage 5.** The `.nnhs` error for a bad screenshot option now names both options. The anaglyph and side-by-side
+  jobs are added when the right eye's picture arrives (after the `-top-right.png` job). `nnh run --pc --eye` needed
+  one simulator change: a run driven by `nnh` forced the left eye after reading `NNH_SIM_EYE`; now it starts on the
+  left (not window.ini's eye) and `NNH_SIM_EYE` wins (`window_pc.cpp`).
+- **Stage 6.** The comfort page is a scene of its own (`comfort_scene.*`, `comfort_draw.cpp`, `comfort_bench.cpp`),
+  RIGHT in the showcase. Its self-check covers the pure numbers and the eye shifts (a readout needs a frame: the check
+  pose's readout line is the fixed one instead — a crate through the cut reads exactly −8.00 at slider 1 and 0.5). The
+  six yes/no questions are written in `comfort.nnhs`'s header and asked by the session while the page is shown (a
+  script run takes the console's controls, so the game can't read the maintainer's answer).
+
+## Part A results (2026-12-08, PC)
+
+- Unit tests: `nnh_tests` 4 478 → 4 518 (stereo math, comfort, eye shifts, layers on the fake platform, pixels
+  through the fake rasteriser, the readout, fades, the draw list, particles); `nnh_tool_tests` 413 (pictures, parser,
+  runner, cli). `ctest` pc-debug (416) and pc-release (365) 100 % passed; every earlier golden unchanged (models
+  `A3BF4EDF`, `stereo.nnhs` `B3550D40` and `presentation.nnhs` `02D1A0A8` re-run PASS after the changes).
+- `scripts/vm_check.sh fast` (Linux GCC 13, ASan/UBSan): 4 518 / 413 / 333 tests, 0 failures, no warnings. Its first
+  run found two `-Wmissing-field-initializers` warnings (`ScriptRunner::Sent`) and one ASan-only failure
+  (`stereo_pixels_no_limit_order_unchanged` compared `Draw3D` with `memcmp`, padding included): both fixed. No new
+  fuzz target.
+- `comfort.nnhs` PASS in pc-debug and pc-dev: self-check `13D25C09`, `comfort: readout mono` at slider 0,
+  `nearest -8.00#1 hud -8.00 over 1/1` at 1 and 0.5, five PNGs per screenshot (read back: the HUD 6 px apart in the
+  side-by-side pair at −3 px, the mono anaglyph without fringes).
+- `comfort_bench.nnhs` (pc-dev, 120 frames, PC numbers only): 2D flat 256 `sub 4.14 ms`, 2D at depth 256 `sub 3.99 ms`,
+  both 16 submissions (no extra submission); readout over 64 draws 0.0038 ms. The console's numbers (AC-9) are pending.
+- `nnh run models --pc --eye right` / `--eye anaglyph`: window pictures `build/logs/s041-nnh-run-eye-right.png` and
+  `-anaglyph.png`, identical to the direct runs with `NNH_SIM_EYE` (read back).
+- 3ds-release and 3ds-dev build without a warning; `.text` `models` 357 872 B (+14 068: the comfort page and the
+  engine's part), `hello` 202 460 B (+344: the scope stamp in `DrawList::record`, the split's parallax).
+  `check_release_strings.sh` reports `dev_pause` in every Release `.elf` (`hello` too): it was there before this spec.

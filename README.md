@@ -82,7 +82,8 @@ same file builds for the PC and the 3DS.
   [scene transitions](docs/api/transition.md) (fades, wipes, irises, across both screens)
 - [Tilemaps](docs/api/tilemap.md) built in code or drawn in [Tiled](docs/guides/levels.md): 4 full layers + 300
   sprites at 60 Hz on an Old 3DS
-- [3D](docs/api/gfx3d.md): meshes from glTF, lighting, blending, culling, and the 3DS's **stereoscopic 3D**
+- [3D](docs/api/gfx3d.md): meshes from glTF, lighting, blending, culling, and the 3DS's **stereoscopic 3D**, with
+  comfort limits the engine keeps and [2D at a depth](docs/api/stereo.md)
 - [UI widgets](docs/api/ui.md): buttons, sliders, lists of 10 000 items, dialogs, focus by D-Pad and touch, themes
 
 **Gameplay**

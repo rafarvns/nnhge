@@ -198,6 +198,9 @@ nnh: hello closed
   New-NetFirewallRule -DisplayName "NNHGE nnh TCP (LAN)" -Direction Inbound -Protocol TCP -LocalPort 17491,17492 -RemoteAddress LocalSubnet -Profile Private -Action Allow
   New-NetFirewallRule -DisplayName "NNHGE nnh UDP (LAN)" -Direction Inbound -Protocol UDP -LocalPort 17491,17492 -RemoteAddress LocalSubnet -Profile Private -Action Allow
   ```
+- `--eye left|right|anaglyph` (with `--pc`, spec 041) picks what the simulator's window shows of a stereo frame's top
+  screen: an eye, or a red/cyan anaglyph (it sets `NNH_SIM_EYE`; F8 still cycles them). The console shows both eyes
+  itself, so `--eye` without `--pc` is refused.
 - `--pc` runs the simulator instead. A Debug/Development simulator connects back to `nnh` on the loopback
   interface (`NNH_REMOTE`, set by `nnh`), so its log is shown and saved by `nnh` too, exactly like the
   console's.
@@ -273,6 +276,7 @@ end
 | `untouch` | lift the touch | — |
 | `screenshot NAME` | save both screens at the end of the current frame; NAME is 1–32 of `A-Z a-z 0-9 _ -` | +1 |
 | `screenshot NAME eyes` | the same plus the top screen's right eye (`-top-right.png`; stereo 3D, spec 026) | +1 |
+| `screenshot NAME anaglyph` | `eyes` plus a red/cyan anaglyph and a side-by-side pair of the top screen (`-top-anaglyph.png`, `-top-sbs.png`; spec 041) | +1 |
 | `slider V`, `slider off` | set the 3D slider the game reads, 0 to 1 (at most 3 decimals), from this frame; `off` gives it back (0 while a script runs). See [Testing on the console](testing-on-the-console.md#the-3d-slider) | — |
 | `expect "TEXT" N` | wait for a log line that matches TEXT, at the latest N frames from now | the line's frame + 1 |
 | `fail-on "TEXT"` | from here on, a log line that matches TEXT fails the script | — |
@@ -376,7 +380,13 @@ build/logs/<game>-<date>-<time>.txt                                 the log
 build/logs/<game>-<date>-<time>/frame-<n>-<NAME>-top.png            the screenshots of that run
 build/logs/<game>-<date>-<time>/frame-<n>-<NAME>-bottom.png
 build/logs/<game>-<date>-<time>/frame-<n>-<NAME>-top-right.png     with `eyes`: the right eye (400×240)
+build/logs/<game>-<date>-<time>/frame-<n>-<NAME>-top-anaglyph.png  with `anaglyph`: red = left eye, green/blue = right
+build/logs/<game>-<date>-<time>/frame-<n>-<NAME>-top-sbs.png       with `anaglyph`: left | right (800×240)
 ```
+
+`screenshot NAME anaglyph` (spec 041) asks for what `eyes` asks for, and `nnh` composes the two extra pictures on the
+PC from the two eyes, for simulator and console runs alike: look at depth on any monitor with red/cyan glasses, or
+cross-eyed at the pair. A frame drawn as one picture gives the same picture twice (no colour fringes, equal halves).
 
 `<n>` is the captured frame, six digits, so the folder sorts by time. On the console a screenshot pair
 takes about 0.6–0.8 s over Wi-Fi (Old 3DS XL): that frame is slow, and the game logs

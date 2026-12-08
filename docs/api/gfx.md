@@ -184,4 +184,6 @@ subtracts the given rotation). For nodes and pivots see [hierarchy.md](hierarchy
 ## 3D on the top screen
 
 Meshes drawn between the 2D layers (the world layer, default 8: 2D below it is under the 3D world):
-[gfx3d.md](gfx3d.md), meshes and materials in [mesh.md](mesh.md) (spec 026).
+[gfx3d.md](gfx3d.md), meshes and materials in [mesh.md](mesh.md) (spec 026). In stereo frames a top-screen layer, or
+the draws of a scope, can stand in front of or behind the screen: [stereo.md](stereo.md) (spec 041, experimental; this
+header does not change).

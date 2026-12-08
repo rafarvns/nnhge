@@ -76,7 +76,8 @@ void ScriptRunner::reload_paused(std::uint32_t frame, bool paused) {
     wire::Message resume = detail::remote::pause_message(detail::remote::PauseOp::Resume, 0);
     resume.frame = reload_step_.frame;
     resume.seq = ++seq_;
-    sent_[resume.seq] = Sent{.line = reload_step_.step.line, .name = "", .screens_left = 0};
+    sent_[resume.seq] = Sent{};
+    sent_[resume.seq].line = reload_step_.step.line;
     std::vector<std::uint8_t> tail(wire::kMessageSize);
     wire::encode_message(resume, tail.data());
     reload_step_.phase = 2;

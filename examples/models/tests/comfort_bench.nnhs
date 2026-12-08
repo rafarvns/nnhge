@@ -1,0 +1,25 @@
+# Spec 041 AC-9 (the costs; judged on the Old 3DS XL in a Development build, console run pending): the comfort page's
+# bench, in stereo. Three cases of 600 frames: 256 sprites and 16 cubes with no 2D depth (the frame as without spec
+# 041), the same with two layers at a depth (no extra submission; the frame time should not move), and 64 cubes with a
+# HUD zone (the readout's own scope, target < 0.05 ms). One line per case:
+#   comfort bench: <case> avg <ms> worst <ms> missed <n>/600 sub <ms> readout <ms> submissions <n>
+# The numbers go into docs/api/gfx3d.md "Costs" with the case and the date. On the PC (pc-dev for the scopes):
+#   MODELS_BENCH_FRAMES=60 nnh run models --pc --script examples/models/tests/comfort_bench.nnhs
+# Console: nnh run models --script examples/models/tests/comfort_bench.nnhs   (Homebrew Launcher open, press Y)
+fail-on "] E "
+
+wait 30
+tap RIGHT
+expect "comfort: page" 20
+wait 10
+slider 1
+wait 10
+tap Y
+expect "comfort bench: started" 10
+expect "comfort bench: 2d flat 256 avg" 700
+expect "comfort bench: 2d at depth 256 avg" 700
+expect "comfort bench: readout 64 draws avg" 700
+expect "comfort bench: done" 10
+wait 10
+slider off
+end

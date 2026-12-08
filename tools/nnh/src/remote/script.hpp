@@ -4,7 +4,7 @@
 //
 //   # comment              wait N                 press B[+B…]          release B[+B…] | release all
 //   hold B[+B…] N          tap B[+B…]             stick circle|cstick X Y   touch X Y   drag X Y N
-//   untouch                screenshot NAME [eyes] expect "TEXT" N       fail-on "TEXT"        end
+//   untouch                screenshot NAME [eyes|anaglyph]   expect "TEXT" N   fail-on "TEXT"   end
 //   slider V|off           (spec 026: the 3D slider 0…1, or back to the script's default 0)
 //   language CODE|off      (spec 029: the system language, e.g. ja or pt-BR, or back to the script's default en)
 //   set NAME VALUE         reset NAME|GROUP|all   action NAME   dump   pause   resume   step [N]
@@ -34,7 +34,8 @@ struct Step {
     std::uint8_t stick = 0;     ///< Stick: 0 Circle Pad, 1 C-Stick
     std::int16_t x = 0;         ///< Stick: thousandths −1000…1000; Touch, Drag: 0…319; Slider: thousandths 0…1000
     std::int16_t y = 0;         ///< Stick: thousandths, up; Touch, Drag: 0…239
-    bool eyes = false;          ///< Screenshot: the top screen's right eye too (`eyes`, spec 026)
+    bool eyes = false;          ///< Screenshot: the top screen's right eye too (`eyes`, spec 026; `anaglyph` too)
+    bool anaglyph = false;      ///< Screenshot: also an anaglyph and a side-by-side pair (`anaglyph`, spec 041)
     std::string text;           ///< Screenshot: NAME; Expect, FailOn: the pattern (log_match.hpp); Language: the code;
                                 ///< live commands: the NAME (Reset: or "all")
     std::string value;          ///< Set, ExpectValue: the VALUE as written (resolved against the game's catalogue)

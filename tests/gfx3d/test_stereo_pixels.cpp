@@ -34,6 +34,15 @@ bool any_red(std::uint8_t eye) {
     return false;
 }
 
+/// Field by field (the struct's padding bytes are not part of the draw).
+bool same_draw(const nnh::platform::Draw3D& a, const nnh::platform::Draw3D& b) {
+    return a.mesh == b.mesh && a.first_index == b.first_index && a.index_count == b.index_count &&
+           std::memcmp(a.model_view, b.model_view, sizeof a.model_view) == 0 &&
+           std::memcmp(a.normal, b.normal, sizeof a.normal) == 0 && a.material.alpha == b.material.alpha &&
+           std::memcmp(a.material.base, b.material.base, sizeof a.material.base) == 0 && a.depth == b.depth &&
+           std::memcmp(a.fade, b.fade, sizeof a.fade) == 0;
+}
+
 const nnh::Material3D kRed{.base_color = {255, 0, 0, 255}, .lit = false};
 
 } // namespace
@@ -86,7 +95,7 @@ NNH_TEST(stereo_pixels_no_limit_order_unchanged) {
         CHECK(last_draws(d, 6) == 6);
         for (int i = 0; i < 6; ++i) {
             if (run == 0) before[i] = *d[i];
-            else CHECK(std::memcmp(&before[i], d[i], sizeof before[i]) == 0);
+            else CHECK(same_draw(before[i], *d[i]));
         }
     }
     release();

@@ -77,7 +77,7 @@ meshes convex.
 ## Comfortable stereo
 
 Spec 041's tools (experimental; [gfx3d.md#comfort](../api/gfx3d.md#comfort), [stereo.md](../api/stereo.md)), as
-`examples/models`' comfort page uses them (DOWN twice in the showcase, `MODELS_SHOT=comfort`):
+`examples/models`' comfort page uses them (RIGHT in the showcase, `MODELS_SHOT=comfort`):
 
 - **Put the focal plane where the player looks** (the ship, the character): that depth is at the screen, everything
   behind it behind. Say it in pixels: `nnh::gfx3d::set_stereo_intent(cam, 6, 8)` puts depth 6 at the screen and

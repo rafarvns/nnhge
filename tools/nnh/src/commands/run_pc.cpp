@@ -54,6 +54,7 @@ int run_on_pc(const Options& options, const GameRun& run) {
     }
     set_remote_env("127.0.0.1:" + std::to_string(listener.local_port())); // inherited by the simulator
     set_env("NNH_HOLD", options.hold ? "1" : "0"); // spec 030: --tunes/--hold start the game held
+    if (!options.eye.empty()) set_env("NNH_SIM_EYE", options.eye); // spec 041: what the window shows
     std::atomic<bool> ended{false};
     int status = 0;
     std::thread simulator([&] {

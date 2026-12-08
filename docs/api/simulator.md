@@ -58,7 +58,8 @@ The title shows "3D slider 0.50, right eye" for two seconds. The game reads the 
 the same in every view. The anaglyph (left eye × red + right eye × cyan, added by the renderer) is a preview for red/cyan
 glasses; the console has the real thing. Slider and view are remembered with the window settings (`slider=0.50`,
 `eye=left|right|anaglyph` in `window.ini`); screenshots and scripted runs start at slider 0, left eye, unless
-`NNH_SIM_SLIDER` / `NNH_SIM_EYE` say otherwise; a run driven by `nnh run --pc` shows the left eye, and while a script
+`NNH_SIM_SLIDER` / `NNH_SIM_EYE` say otherwise; a run driven by `nnh run --pc` shows the left eye unless
+`nnh run --pc --eye right|anaglyph` (spec 041, which sets `NNH_SIM_EYE`) asks for another, and while a script
 runs the slider is the script's (`slider V`), not the simulator's.
 
 ```sh

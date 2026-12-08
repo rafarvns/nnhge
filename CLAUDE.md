@@ -255,6 +255,25 @@ spec 026's order bit for bit without them), the eye's loop in `pass_draws.cpp`; 
 `mesh_dynamic_vertices`/`mesh_dynamic_written`; `Stats3D::submissions`/`max_billboards`; self-check `02D1A0A8`
 ([api/gfx3d.md](docs/api/gfx3d.md#presentation), guide [models](docs/guides/models.md#presentation-patterns)). Part B
 (fog, saturation, D65) after its console spikes.
+Stereo comfort and 2D at a depth (spec 041 part A, implemented, PC checks passed, **review, Linux pass and console
+checks pending**; D66, D67, experimental; demo `examples/models` comfort page, RIGHT in the showcase): `<nnh/gfx3d.hpp>` —
+`view_depth`, `parallax` (runs `make_eyes`' projections: the per-eye `to_screen` difference bit for bit),
+`depth_at_parallax`, `pixels_per_unit`, `visible_size`, `set_stereo_intent`, `comfort_depth` (`stereo_math.cpp`, pure,
+no `init()`); `StereoSettings::max_pop_out`/`max_behind`/`comfort_fade` (`comfort.cpp`: the separation capped by
+`max_behind`; the comfort depth is each eye's near plane in `make_eyes` and spec 040's near pair moved out to it in
+`record_fades`/`billboard_run_fades`, background untouched; no limits = spec 026's matrices bit for bit);
+`set_layer_depth` (`layer_depth.cpp`, resolved per frame); `set_hud_zones`/`stereo_readout` (Debug/Development, Release
+zeros: spheres → parallaxes in `stereo_readout.cpp`, state in `stereo_readout_state.cpp`, its own "stereo readout" scope,
+the overlay's Stats line through `Gfx3DOps::stereo_line`). `<nnh/stereo.hpp>` (new): `set_layer_parallax`/
+`layer_parallax`/`reset_layers` (`gfx/stereo_layers.cpp`, `GfxState::layer_parallax`/`layer_depth`), `ParallaxScope`
+(the draw list stamps `DrawCommand::parallax`, int16 1/16 px, its flags now bit-fields: still 72 B), `eye_shift`
+(whole pixels, the right eye takes the odd one; `gfx/stereo_shift.cpp`); the 3D pass moves the built top pass per eye
+(`stereo_2d_left/right`, items in place, tile quads by `TileBatches::expand(dx)`, particles by the ops' `dx`), clamped
+to the limits; budgets once, debug pass unmoved; `GfxState::item_parallax` only with 3D on. `nnh`: `screenshot NAME
+anaglyph` (`stereo_pictures.cpp`, `script_runner_stereo.cpp`: `-top-anaglyph.png`, `-top-sbs.png`), `nnh run --pc --eye
+left|right|anaglyph` (`NNH_SIM_EYE` now wins over nnh run's left eye). Self-check `13D25C09`
+([api/stereo.md](docs/api/stereo.md), [gfx3d.md#comfort](docs/api/gfx3d.md#comfort), guide
+[models](docs/guides/models.md#comfortable-stereo)). Part B (stereo for 2D-only games) after the console run.
 UI widgets (spec 028, implemented, console and Linux checks passed, budgets set; D48; demo `examples/ui`, guide
 [menus](docs/guides/menus.md)): `<nnh/ui.hpp>` — `Ui::create(desc)` (one block, 88 B per widget on the 3DS, roots per
 screen), widgets built in code under a parent (`label` with wrap/`...`/typewriter reveal, `image`, `progress`, `panel`
@@ -427,6 +446,10 @@ build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/st
 build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/presentation.nnhs  # spec 040: self-check 02D1A0A8, probes mono + stereo, pages
 build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/presentation_bench.nnhs  # spec 040 costs (judged on the console)
 MODELS_SHOT=overlay NNH_EXIT_AFTER_FRAMES=40 NNH_SCREENSHOT=build/overlay.png build/pc-debug/examples/models/models.exe   # billboards|additive|overlay|nearfade|sky
+build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/comfort.nnhs   # spec 041: self-check 13D25C09, readout at the cut, anaglyph PNGs
+build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/comfort_bench.nnhs   # spec 041 costs (judged on the console; MODELS_BENCH_FRAMES)
+NNH_SIM_SLIDER=1 MODELS_SHOT=comfort NNH_EXIT_AFTER_FRAMES=130 NNH_SCREENSHOT=build/comfort.png build/pc-debug/examples/models/models.exe   # NNH_SIM_EYE=left|right|anaglyph
+build/pc-debug/tools/nnh/nnh run models --pc --eye anaglyph   # the simulator's window shows the anaglyph (or right)
 build/pc-debug/tools/nnh/nnh run localization [--pc] --script examples/localization/tests/check.nnhs  # languages, self-check 21809981, bench
 LOC_SHOT=ja NNH_EXIT_AFTER_FRAMES=200 NNH_SCREENSHOT=build/ja.png build/pc-debug/examples/localization/localization.exe   # title|options|dialog|shop|gallery|ja|ru|qps|pages; LOC_DEMO=check|bench; NNH_SIM_LANGUAGE=ja
 NNH_SIM_SLIDER=1 NNH_SIM_EYE=right NNH_EXIT_AFTER_FRAMES=30 NNH_SCREENSHOT=build/right.png build/pc-debug/examples/models/models.exe   # left|right|anaglyph

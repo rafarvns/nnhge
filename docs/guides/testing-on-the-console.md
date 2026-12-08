@@ -222,6 +222,11 @@ can read the PNG files to check a result without a person.
 `frame-<n>-<NAME>-top-right.png` (400×240) beside the top (left eye) and the bottom. After a frame drawn with one
 picture for both eyes (slider at 0, no 3D draws) the right eye is the top screen again.
 
+`screenshot NAME anaglyph` (spec 041) writes the same three files plus `frame-<n>-<NAME>-top-anaglyph.png` (red from
+the left eye, green and blue from the right) and `frame-<n>-<NAME>-top-sbs.png` (the two eyes side by side, 800×240),
+composed by `nnh` on the PC: depth can be checked from a console run on any monitor. Example:
+`examples/models/tests/comfort.nnhs`.
+
 ## The 3D slider
 
 `slider V` (0 to 1, at most 3 decimals) sets the 3D slider the game reads (`nnh::system::stereo_slider()`) from that

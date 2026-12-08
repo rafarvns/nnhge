@@ -23,7 +23,7 @@ struct World {
     bool load();
 };
 
-/// Which scene starts (MODELS_DEMO = showcase | check | bench | smoke | presentation).
+/// Which scene starts (MODELS_DEMO = showcase | check | bench | smoke | presentation | comfort).
 bool demo_is(const char* name);
 
 /// The scenes, for switching between them.
@@ -33,4 +33,5 @@ struct Demos {
     nnh::Scene* bench = nullptr;
     nnh::Scene* smoke = nullptr; ///< the console smoke test of the 3D backend (spec 026 T7.6)
     nnh::Scene* presentation = nullptr; ///< spec 040's presentation pages
+    nnh::Scene* comfort = nullptr;      ///< spec 041's comfort page
 };

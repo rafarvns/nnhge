@@ -27,10 +27,24 @@ namespace {
 
 bool blended_alpha(AlphaMode a) { return a == AlphaMode::Blend || a == AlphaMode::Add; }
 
+/// Spec 041 (Debug/Development stereo frames): the visible records' spheres into the stereo readout. Its own loop, so
+/// the "stereo readout" scope measures it alone (Development).
+void read_stereo(const State3D& g, const Mat4& view) {
+#if defined(NNH_FLAVOR_DEVELOPMENT)
+    NNH_PROFILE_SCOPE("stereo readout"); // the comfort bench reads it (examples/models comfort_bench.cpp)
+#endif
+    for (int i = 0; i < g.count; ++i) {
+        if (!g.visible[i]) continue;
+        const bool background = g.groups[i] == static_cast<std::uint8_t>(DrawGroup3D::Background);
+        const Vec3 c = transform_point(view, g.spheres[i].center);
+        stereo_readout_add(c, g.spheres[i].radius, background, g.records[i].call);
+    }
+    stereo_readout_finish();
+}
+
 /// Culls every record (background ones never), marks the ones drawn blended (a blended or additive part, or a fade that
 /// can bite this frame, spec 040 and spec 041's comfort fade), their view depths and groups, and orders them.
-/// `readout`: the visible records go to the stereo readout (spec 041, Debug/Development stereo frames).
-Order prepare(State3D& g, const Camera3D& cam, const Mat4& view, const EyeCull& cull, bool readout) {
+Order prepare(State3D& g, const Camera3D& cam, const Mat4& view, const EyeCull& cull) {
 #if defined(NNH_FLAVOR_DEVELOPMENT)
     NNH_PROFILE_SCOPE("gfx3d prepare"); // inside "gfx submit"; AC-8's CPU-alone case reads it (examples/models bench)
 #endif
@@ -48,8 +62,6 @@ Order prepare(State3D& g, const Camera3D& cam, const Mat4& view, const EyeCull& 
         g.frame_culled += present && !g.visible[i] ? 1 : 0;
         g.keys[i] = c.z;
         g.groups[i] = static_cast<std::uint8_t>(group);
-        if (readout && g.visible[i])
-            stereo_readout_add(c, g.spheres[i].radius, group == DrawGroup3D::Background, r.call);
         bool blend = billboard && blended_alpha(r.material.alpha);
         if (mesh != nullptr) {
             const int first = r.submesh < 0 ? 0 : r.submesh, last = r.submesh < 0 ? mesh->submesh_count : r.submesh + 1;
@@ -88,9 +100,9 @@ bool gfx3d_submit_screen(Screen screen) {
     const ComfortPair comfort = stereo ? comfort_pair(cam, slider) : ComfortPair{};
     g.comfort_cut = comfort.cut;
     g.comfort_full = comfort.full;
-    const bool readout = build::kDevToolsEnabled && stereo && stereo_readout_begin(readout_view(cam, slider));
-    const Order order = prepare(g, cam, camera_view(cam), make_eye_cull(cam, eyes), readout); // the centre camera
-    if (readout) stereo_readout_finish();
+    const Mat4 view = camera_view(cam); // the centre camera's
+    const Order order = prepare(g, cam, view, make_eye_cull(cam, eyes));
+    if (build::kDevToolsEnabled && stereo && stereo_readout_begin(readout_view(cam, slider))) read_stereo(g, view);
     else stereo_readout_mono();
     std::int16_t split_dx[2][kMaxTileBatches + kMaxParticleBatches];
     const bool shift_2d = stereo && stereo_2d_left(cam, slider, pass, split_dx[0], split_dx[1]);

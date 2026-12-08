@@ -47,6 +47,38 @@ NNH_TEST(runner_end_waits_for_all_three_screens_of_an_eyes_screenshot) {
     CHECK(r.verdict() == Verdict::Pass && c.screens.size() == 3);
 }
 
+// Spec 041 (T5.2; AC-6): `screenshot NAME anaglyph` asks for what `eyes` asks for and writes five files: the three
+// screens, the anaglyph (red from the left eye, green and blue from the right) and the side-by-side pair.
+NNH_TEST(runner_anaglyph_five_files_named) {
+    ScriptRunner r = runner_for("wait 60\nscreenshot depth anaglyph\n");
+    FakeConsole c(r);
+    r.start();
+    c.run_until_finished(200);
+    CHECK(r.verdict() == Verdict::Pass);
+    const auto shots = c.of_type(wire::MessageType::Screenshot);
+    CHECK(shots.size() == 1 && shots[0].screens == (wire::kScreenTop | wire::kScreenBottom | wire::kScreenTopRight));
+    CHECK(c.screens.size() == 5);
+    if (c.screens.size() != 5) return;
+    CHECK(c.screens[0].file_name == "frame-000061-depth-top.png");
+    CHECK(c.screens[1].file_name == "frame-000061-depth-top-right.png");
+    CHECK(c.screens[2].file_name == "frame-000061-depth-top-anaglyph.png");
+    CHECK(c.screens[3].file_name == "frame-000061-depth-top-sbs.png");
+    CHECK(c.screens[4].file_name == "frame-000061-depth-bottom.png");
+    const RgbImage& left = c.screens[0].image;
+    const RgbImage& right = c.screens[1].image;
+    const RgbImage& ana = c.screens[2].image;
+    CHECK(ana.width == 400 && ana.rgb[0] == left.rgb[0] && ana.rgb[1] == right.rgb[1] && ana.rgb[2] == right.rgb[2]);
+    CHECK(c.screens[3].image.width == 800 && c.screens[3].image.height == 240);
+}
+
+NNH_TEST(runner_eyes_unchanged_by_anaglyph) {
+    ScriptRunner r = runner_for("wait 2\nscreenshot a eyes\nscreenshot b\nscreenshot c anaglyph\n");
+    FakeConsole c(r);
+    r.start();
+    c.run_until_finished(200);
+    CHECK(r.verdict() == Verdict::Pass && c.screens.size() == 3 + 2 + 5);
+}
+
 NNH_TEST(runner_sends_the_slider_at_its_frame) {
     ScriptRunner r = runner_for("wait 10\nslider 0.5\nwait 5\nslider off\n");
     FakeConsole c(r);

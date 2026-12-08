@@ -119,6 +119,9 @@ private:
         int line = 0;
         std::string name; ///< Screenshot NAME
         int screens_left = 0;
+        bool anaglyph = false; ///< spec 041: the top's two eyes are kept until both arrived
+        RgbImage eyes[2];
+        int eyes_in = 0;
     };
     struct Watch {
         std::string pattern;
@@ -128,7 +131,9 @@ private:
     };
 
     // shared (script_runner.cpp)
-    void send(wire::Message message, int line, const std::string& name);
+    void send(wire::Message message, int line, const std::string& name, bool anaglyph = false);
+    /// Spec 041: an `anaglyph` screenshot's eye arrived; with both, the anaglyph and side-by-side jobs are added.
+    void keep_eye(Sent& sent, const Record& record, const RgbImage& image, const std::string& stem);
     void send_hello();
     // the Hello's answer or refusal (script_runner_hello.cpp, spec 033 FR-22)
     void hello_record(const Record& record);

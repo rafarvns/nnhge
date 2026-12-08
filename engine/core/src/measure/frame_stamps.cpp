@@ -42,6 +42,7 @@ void stamp_present() {
 }
 
 void stamps_reset() {
+    g_present_hook = nullptr; // a probe of an earlier init() ends
     g_stamps = FrameStamps{};
     g_have_present = false;
     g_interval = 0;

@@ -720,12 +720,17 @@ endif()
 # Measuring a frame (spec 038, D70, D71). The meter's arithmetic and its lines work in every build and are linked only
 # when called; the stamps, the parts and the new count are reached from Debug/Development branches of app.cpp only.
 set(_nnh_measure_sources
+    src/measure/busy.cpp
     src/measure/frame_meter.cpp
     src/measure/frame_parts.cpp
     src/measure/frame_stamps.cpp
+    src/measure/headroom_run.cpp
+    src/measure/headroom_search.cpp
     src/measure/meter_line.cpp
     src/measure/new_count.cpp
     src/measure/slot_rule.cpp
+    src/remote/probe_wire.cpp
+    src/remote/remote_probe.cpp
 )
 target_sources(nnh_core_objects PRIVATE ${_nnh_measure_sources})
 target_include_directories(nnh_core_objects PUBLIC include PRIVATE src)

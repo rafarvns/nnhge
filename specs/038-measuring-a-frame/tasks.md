@@ -60,34 +60,34 @@ warning; every earlier golden unchanged (`ui: PASS 30400DA6`, localization `2180
 
 ## Stage 3 — where the frame went
 
-- [ ] **T3.1** The parts' split, pure — files: `src/measure/frame_parts.hpp/.cpp`, `tests/measure/test_frame_parts.cpp`
+- [x] **T3.1** The parts' split, pure — files: `src/measure/frame_parts.hpp/.cpp`, `tests/measure/test_frame_parts.cpp`
   — test: `parts_add_up_to_interval`, `gpu_split_wait`, `gpu_beyond_wait_clamped`, `gpu_unknown_wait_one_part`,
   `load_reported_apart` — covers FR-8 (AC-5)
-- [ ] **T3.2** Contract `gpu_frame_time`; stamps ①–③; `frame_parts()`, `can_measure_gpu()`; fake settable, PC false,
+- [x] **T3.2** Contract `gpu_frame_time`; stamps ①–③; `frame_parts()`, `can_measure_gpu()`; fake settable, PC false,
   3DS `C3D_GetDrawingTime()` — files: `contract/nnh/platform/video.hpp`, `engine/platforms/3ds/src/gpu_time_3ds.cpp`,
   `pc/…`, `fake/…`, `app.cpp`, `dev_pause.cpp`, `test_frame_parts.cpp` — test: `fake_frames_parts_add_up`,
   `fake_gpu_unknown_capability_false` — covers FR-8 (AC-5)
-- [ ] **T3.3** `profile::scope(name, out)` — files: `src/debug/profiler.cpp`, `tests/debug/test_profile_scope.cpp` —
+- [x] **T3.3** `profile::scope(name, out)` — files: `src/debug/profiler.cpp`, `tests/debug/test_profile_scope.cpp` —
   test: `engine_scope_found_by_text`, `unknown_name_false` — covers FR-9 (AC-5)
-- [ ] **T3.4** [P] Submissions of a four-submesh mesh — files: `tests/gfx3d/test_submeshes.cpp` — test:
+- [x] **T3.4** [P] Submissions of a four-submesh mesh — files: `tests/gfx3d/test_submeshes.cpp` — test:
   `four_submeshes_one_draw_four_submissions` — covers FR-10 (AC-6)
 
 ## Stage 4 — headroom
 
-- [ ] **T4.1** `busy()` and the fake clock's step per read — files: `src/measure/busy.cpp`, `platform_fake.hpp`,
+- [x] **T4.1** `busy()` and the fake clock's step per read — files: `src/measure/busy.cpp`, `platform_fake.hpp`,
   `engine/platforms/fake/src/time_fake.cpp`, `tests/measure/test_busy.cpp` — test: `busy_500us_within_one_step`,
   `busy_over_100ms_asserts`, `release_busy_empty` — covers FR-7 (AC-3)
-- [ ] **T4.2** The search, pure — files: `src/measure/headroom_search.hpp/.cpp`, `tests/measure/test_headroom_search.cpp`
+- [x] **T4.2** The search, pure — files: `src/measure/headroom_search.hpp/.cpp`, `tests/measure/test_headroom_search.cpp`
   — test: `finds_headroom_within_one_step` (fixed cost 10 ms + load), `confirmations_counted`, `step_down_on_failed_confirm`,
   `drifting_clock_inconclusive`, `losing_baseline_none`, `window_count_under_budget` — covers FR-4 (AC-3)
-- [ ] **T4.3** The engine side: start/cancel/result, the load after the present point, the internal meter, the line
+- [x] **T4.3** The engine side: start/cancel/result, the load after the present point, the internal meter, the line
   — files: `src/measure/headroom_run.cpp`, `meter_line.cpp`, `app.cpp`, `dev_pause.cpp`,
   `tests/measure/test_headroom_run.cpp` — test: `probe_on_fake_frames_finds_headroom`, `probe_while_paused_uses_ticks`,
   `start_twice_refused`, `result_line_measured_only`, `release_start_false` — covers FR-4, FR-5 (AC-3)
-- [ ] **T4.4** The wire: message 18, record 16 — files: `src/remote/probe_wire.hpp/.cpp`, `remote_wire.*`,
+- [x] **T4.4** The wire: message 18, record 16 — files: `src/remote/probe_wire.hpp/.cpp`, `remote_wire.*`,
   `tests/remote/test_probe_wire.cpp` — test: `probe_message_round_trip`, `out_of_range_rejected`,
   `result_record_round_trip`, `record_length_exact` — covers FR-6
-- [ ] **T4.5** The session: a Probe message starts a probe, the record follows its end — files:
+- [x] **T4.5** The session: a Probe message starts a probe, the record follows its end — files:
   `src/remote/remote_probe.cpp`, `remote_session.cpp`, `tests/remote/test_remote_probe.cpp` — test:
   `message_starts_probe_record_sent`, `no_record_without_message`, `cancel_message` — covers FR-6
 - [ ] **T4.6** `nnh`: the `.nnhs` line and the typed command — files: `tools/nnh/src/remote/script.hpp`,

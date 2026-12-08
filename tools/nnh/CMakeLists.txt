@@ -142,6 +142,8 @@ add_library(nnh_tool_lib STATIC
     ${PROJECT_SOURCE_DIR}/engine/core/src/reload/reload_names.cpp
     ${PROJECT_SOURCE_DIR}/engine/core/src/reload/reload_overlay.cpp
     ${PROJECT_SOURCE_DIR}/engine/core/src/reload/reload_wire.cpp
+    # measuring a frame (spec 038): the probe's message and record, the same code as the game's
+    ${PROJECT_SOURCE_DIR}/engine/core/src/remote/probe_wire.cpp
 )
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     set_source_files_properties(${PROJECT_SOURCE_DIR}/engine/core/src/live/live_steps.cpp

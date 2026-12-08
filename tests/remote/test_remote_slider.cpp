@@ -73,7 +73,7 @@ NNH_TEST(remote_slider_message_refuses_bad_values) {
     pad.b[9] = 1;
     CHECK(decode(pad, out) == wire::Reject::Range);
     Bytes type18 = slider_bytes(0, 10);
-    type18.b[1] = 18; // 8 is the language (spec 029), 9–11 live values (spec 030), 12–17 reloads (spec 031)
+    type18.b[1] = 19; // 8 the language (spec 029), 9–11 live values (030), 12–17 reloads (031), 18 the probe (038)
     CHECK(decode(type18, out) == wire::Reject::Type);
 }
 

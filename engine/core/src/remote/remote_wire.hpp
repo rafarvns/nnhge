@@ -44,6 +44,7 @@ enum class MessageType : std::uint8_t {
     Hello = 1, Buttons = 2, Stick = 3, Touch = 4, Screenshot = 5, Bye = 6, Slider = 7, Language = 8,
     LiveSet = 9, Live = 10, Pause = 11,
     ReloadBegin = 12, ReloadFile = 13, ReloadChunk = 14, ReloadApply = 15, ReloadCancel = 16, ReloadNotice = 17,
+    Probe = 18, ///< spec 038 (remote/probe_wire.hpp): start or cancel the headroom probe
 };
 
 /// The system language (spec 029 FR-27): bytes 8–15 hold a code NUL-padded, or are all zero for `language off`. The
@@ -130,6 +131,8 @@ enum class RecordType : std::uint8_t {
     ReloadStaged = 13,
     ReloadApplied = 14,
     ReloadRefused = 15,
+    // spec 038 (remote/probe_wire.hpp): sent only after a Probe message in this attachment
+    ProbeResult = 16,
 };
 
 /// Payload sizes: exact for every type but Screen, whose fixed part is followed by the pixels.

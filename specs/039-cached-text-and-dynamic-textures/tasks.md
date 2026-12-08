@@ -1,6 +1,6 @@
 # Tasks 039: Cheap static 2D: cached text and textures that change
 
-Status: approved 2026-12-08 (with plan.md, under the maintainer's delegation); part A implemented (stages 0-6); stage 7 (review, Linux) and stage 8 (console checks) pending
+Status: approved 2026-12-08 (with plan.md, under the maintainer's delegation); part A implemented (stages 0-6; Linux `fast` passed); stage 7 (independent review + Linux `final`) and stage 8 (console checks) pending
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
 Each task is one or a few TDD loops (test first, then code). `[P]` = can be done in parallel with the previous task.

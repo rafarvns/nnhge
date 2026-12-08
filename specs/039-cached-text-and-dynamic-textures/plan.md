@@ -399,6 +399,28 @@ None (spec IV: a cache is queried; changes are followed through a counter).
   later tags were counted as "other" (the pool and cache tag tests failed depending on the link order); a game using
   many modules and its own tags would meet the same limit.
 
+## Part A results (2026-12-08)
+
+- `ctest --preset pc-debug`: 421 tests passed (one disabled by design). `ctest --preset pc-release`: every test passed
+  after one fix — a line-strips test added a font after loading another, which restarts the engine with a font still
+  alive; Release settles that font's accounting only when the path is loaded again, so a later font-tag test saw it
+  (the test now adds every font first). `nnh_tests` passes in both link orders in both presets.
+- `scripts/vm_check.sh fast` (Linux, GCC 13, ASan/UBSan): 4613 unit, 418 `nnh`, 333 `nnh-assetc` tests, 0 failures.
+  No new fuzz target (the cache parses nothing).
+- 3DS: `3ds-release` and `3ds-dev` build without a warning. `hello.elf` text 202 540 (+80: the GPU wait in `app.cpp`),
+  bss 106 360 (+256: 16 more memory tags); the `hello_links_no_text_cache_or_texture_update` ctest passes (Release PC).
+  `text.elf` grew (text 260 076) with its cached page, fonts and the cache.
+- Simulator: `examples/text` `cached.nnhs` PASS (two pairs of glyph/cached frames, the same pictures on both screens;
+  sum `E3F6CE03`), `cached_bench.nnhs` PASS (pc-debug: caching 200 characters 47 ms, the gain a frame 0.02 ms: the PC
+  says nothing about the console); `examples/pixels` `check.nnhs` PASS (self-check `FBD3587B`), its mutation (the late
+  update writing the other pattern) fails with 11 755 pixels; `bench.nnhs` PASS. Manual mutations of the GPU wait, the
+  shadow offset, the overlap rule, the in-place fit and the span reset each fail a test; the quarantine's same-frame
+  guard is equivalent code (a cache's first call of a frame comes before any release in it).
+- An outlined word in a game font differs from `draw_text` where neighbouring outlines overlap (20 pixels for
+  "OUTLINE" at 24 px with a 2-pixel outline): FR-4's allowed difference; the example's case spaces the letters.
+- `scripts/check_release_strings.sh` flags `dev_pause.hpp` in every 3DS release `.elf`, also with spec 041's
+  `app.cpp` (pre-existing, not this spec's; a file name in the debug line table).
+
 ## Constitution Check (after design)
 
 Unchanged from the check before design. The contract gains two functions, declared last in `video.hpp`; every

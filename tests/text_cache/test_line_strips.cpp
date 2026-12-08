@@ -116,13 +116,13 @@ NNH_TEST(box_flagged) {
     FontBuilder b = outlined();
     b.no_replacement = true;
     add_font("fonts/n", b);
+    add_font("fonts/col", colour()); // every font added before any is loaded: adding one restarts the engine
     nnh::Font n = load("fonts/n");
     nnh::detail::StripScan scan;
     strips_of("A\xE2\x82\xAC", {.font = n}, &scan); // U+20AC isn't in the font, nor a replacement: the hollow box
     CHECK(scan.box);
     strips_of("AV", {.font = n}, &scan);
     CHECK(!scan.box);
-    add_font("fonts/col", colour());
     nnh::Font col = load("fonts/col");
     strips_of("Ab", {.font = col}, &scan);
     CHECK(scan.colour);

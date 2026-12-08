@@ -43,4 +43,32 @@ merging, malformed or out-of-range data. Split a large level into several models
 
 glTF has no Blinn-Phong specular: converted materials have no highlight. Give one in code with a material override
 (`DrawOptions3D::material`, see [gfx3d.md](../api/gfx3d.md)) or build the mesh with `create_mesh` and your own
-`Material3D`.
+`Material3D`. glTF has no additive mode either: an engine glow uses a material override with `AlphaMode::Add`.
+
+## Presentation patterns
+
+Spec 040's options (experimental; [gfx3d.md](../api/gfx3d.md#presentation)), as `examples/models`' presentation page
+uses them (UP in the showcase):
+
+- **A lock-on reticle** that nothing hides, at its target's depth (right in stereo), the same size at any distance:
+
+  ```cpp
+  static const nnh::Material3D reticle{.texture = reticle_id, .alpha = nnh::AlphaMode::Cutout, .lit = false};
+  nnh::gfx3d::draw_billboard(nnh::Screen::Top, {.position = target, .size = {24, 24}, .size_in_pixels = true,
+                                                .material = &reticle}, {.group = nnh::DrawGroup3D::Overlay});
+  ```
+
+- **A halo, sparks, a muzzle flash**: billboards with an additive material; many of one texture in a row cost one
+  submission. Reserve them once: `nnh::gfx3d::reserve_billboards(256)`.
+- **Trees, flames, beams**: `.facing = nnh::Facing3D::Axis, .axis = {0, 1, 0}` and `.pivot = {0.5f, 1}` (the base at
+  the position).
+- **A sky**: one sphere (`make_sphere(1, …)`), its material unlit with `cull_back = false`, drawn with
+  `{.group = nnh::DrawGroup3D::Background}` at `Transform3D{}` (its model is relative to the camera). Any radius works:
+  the engine fits it inside the far plane, so keep the far plane as close as the world needs. A sun is a background
+  billboard at a direction (`{.position = {0.35f, 0.25f, -1}}`).
+- **Things that pass the camera**: `{.near_fade = 3}` fades them out over the 3 units in front of the near plane
+  instead of slicing them. A large surface (a floor, a wall) needs vertices about that far apart:
+  `make_plane(40, 40, 32)` has 1.25-unit cells.
+- **The far end of rain or streaks**: `{.fade_start = 20, .fade_end = 30}` with a blended or additive material.
+
+A draw that can fade is drawn blended that frame (sorted, no depth write): keep fading meshes convex, or cut-out.

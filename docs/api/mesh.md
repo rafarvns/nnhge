@@ -26,6 +26,7 @@ if (!ship || !ball) return false;
 | `make_cube(size, material)` | 24 vertices, 12 triangles, texture coordinates 0..1 per face |
 | `make_plane(width, depth, subdivisions, material)` | x/z plane facing +y, `subdivisions` (1..64) cells per side |
 | `make_sphere(radius, rings, segments, material)` | rings 2..64, segments 3..128 |
+| `make_quad(QuadDesc, material)` | spec 040 (experimental): 4 vertices, 2 triangles in x/y facing +z; `size`, `pivot` (0..1 from the top-left, placed at the origin), `region` (pixels of `material.texture`; empty = all), `two_sided` (cull_back off). Turn it to the camera with `gfx3d::facing_rotation`; for many small camera-facing quads prefer `gfx3d::draw_billboard` ([gfx3d.md](gfx3d.md#billboards)) |
 | `load_mesh("models/ship")` | `<path>.nnhmesh` from the assets, validated (never trusted); its textures are loaded and owned by the mesh |
 | `texture_id(texture)` | the `TextureId` a material names a texture by |
 
@@ -61,7 +62,7 @@ Example: 6 100 vertices × 20 B + 36 000 indices × 2 B ≈ 194 KB.
 | `specular` | black | highlight colour (black = none) |
 | `texture` | `{}` | a `TextureId` (untextured when empty; a destroyed texture draws untextured and asserts) |
 | `shininess` | 3 | level 0..7 = exponent 2^(level+1): 2, 4, 8, 16, 32, 64, 128, 256 |
-| `alpha` | `Opaque` | `Cutout` (pixels below `alpha_cutoff` discarded) or `Blend` (mixed, after opaque draws, back to front) |
+| `alpha` | `Opaque` | `Cutout` (pixels below `alpha_cutoff` discarded), `Blend` (mixed, after opaque draws, back to front) or `Add` (spec 040, experimental: colour × alpha added to what is behind, clamped; with the blended draws, depth tested, not written; [gfx3d.md](gfx3d.md#additive-blending)). The glTF converter never writes `Add`; a material override or `create_mesh` can |
 | `alpha_cutoff` | 128 | 0..255 |
 | `filter` | `Nearest` | or `Linear` |
 | `wrap_u`, `wrap_v` | `Repeat` | `Clamp`, `Mirror` |

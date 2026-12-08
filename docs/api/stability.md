@@ -128,7 +128,7 @@ marker fails the check.
 | `<nnh/font.hpp>` | stable | [fonts.md](fonts.md) |  |
 | `<nnh/fs.hpp>` | stable | [fs.md](fs.md) |  |
 | `<nnh/gfx.hpp>` | stable | [gfx.md](gfx.md) | spec 036's `TextOptions::first_line`/`line_count`/`max_chars`, `TextLine` and `measure_lines` were born stable |
-| `<nnh/gfx3d.hpp>` | experimental | [gfx3d.md](gfx3d.md) | 3D (spec 026): no game has used it before 1.0 |
+| `<nnh/gfx3d.hpp>` | experimental | [gfx3d.md](gfx3d.md) | 3D (spec 026; presentation options, spec 040): no game has used it before 1.0 |
 | `<nnh/hierarchy.hpp>` | stable | [hierarchy.md](hierarchy.md) |  |
 | `<nnh/input.hpp>` | stable | [input.md](input.md) |  |
 | `<nnh/live.hpp>` | experimental | [live.md](live.md) | Development tooling (spec 030), young; nothing in a shipped game depends on it |
@@ -138,7 +138,7 @@ marker fails the check.
 | `<nnh/math.hpp>` | stable | [math.md](math.md) |  |
 | `<nnh/math3d.hpp>` | stable | [math3d.md](math3d.md) | plain value types with the same bits everywhere |
 | `<nnh/memory.hpp>` | stable | [memory.md](memory.md) |  |
-| `<nnh/mesh.hpp>` | experimental | [mesh.md](mesh.md) | 3D (spec 026): no game has used it before 1.0 |
+| `<nnh/mesh.hpp>` | experimental | [mesh.md](mesh.md) | 3D (spec 026; `make_quad`, `AlphaMode::Add`, spec 040): no game has used it before 1.0 |
 | `<nnh/nnh.hpp>` | stable |  | the umbrella header: includes the headers it lists |
 | `<nnh/particles.hpp>` | stable | [particles.md](particles.md) |  |
 | `<nnh/pathfinding.hpp>` | stable | [pathfinding.md](pathfinding.md) |  |

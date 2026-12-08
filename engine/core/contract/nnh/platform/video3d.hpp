@@ -4,8 +4,9 @@
 /// 3D module (so a 2D-only game links none of it). Not for games. See docs/architecture/rendering.md.
 ///
 /// Core does every decision (culling, order, matrices, materials resolved, lights in view space) and calls, per frame
-/// and screen with 3D draws: begin_3d → draw_3d × n (opaque and cut-out first, then blended back to front) → end_3d,
-/// between the screen's draw_2d calls. Nothing here allocates after video3d_init and mesh_create.
+/// and screen with 3D draws: begin_3d → draw_3d × n (spec 040's background draws first, then opaque and cut-out, then
+/// blended and additive back to front, then overlays) → end_3d, between the screen's draw_2d calls. Nothing here
+/// allocates after video3d_init, mesh_create and mesh_create_dynamic.
 
 #include <cstddef>
 #include <cstdint>

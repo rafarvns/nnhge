@@ -242,6 +242,19 @@ at the world layer (default 8), opaque then blended back to front, culling, `to_
 ([api/gfx3d.md](docs/api/gfx3d.md)); on by `AppConfig::gfx.max_draws_3d` (default 0: a 2D game links no 3D code); the
 simulator draws 3D with the engine's CPU rasteriser (`engine/platforms/shared/raster3d/`), the 3DS with citro3d
 (`engine/platforms/3ds/shaders/mesh3d.v.pica`).
+3D presentation (spec 040 part A, implemented, **console checks pending**; D64, experimental; demo `examples/models`
+presentation page, UP in the showcase): `gfx3d::reserve_billboards(n)` (load time: records + two dynamic meshes, 104 B heap
++ 184 B linear each) and `draw_billboard(screen, Billboard, options)` (screen/axis facing, size in world units or
+pixels, region, tint, rotation, pivot; placed with the frame's camera in `billboard_batch.cpp`, consecutive ones with
+the same material, group and fades one submission, quads written once a frame into the parity's dynamic mesh by
+`billboard_write.cpp`); `make_quad(QuadDesc)` and `facing_rotation`; `AlphaMode::Add`; `DrawOptions3D::group`
+(`Background`: first, camera-relative, rotation-only view scaled into the frustum, `background.cpp`; `Overlay`: last,
+call order) with `Draw3D::depth = 1`; `near_fade`/`fade_start`/`fade_end` as a per-vertex alpha factor
+(`Draw3D::fade`, `fades.cpp`; a draw that can fade is blended that frame); the order in `order.cpp` (groups optional,
+spec 026's order bit for bit without them), the eye's loop in `pass_draws.cpp`; contract `mesh_create_dynamic`/
+`mesh_dynamic_vertices`/`mesh_dynamic_written`; `Stats3D::submissions`/`max_billboards`; self-check `02D1A0A8`
+([api/gfx3d.md](docs/api/gfx3d.md#presentation), guide [models](docs/guides/models.md#presentation-patterns)). Part B
+(fog, saturation, D65) after its console spikes.
 UI widgets (spec 028, implemented, console and Linux checks passed, budgets set; D48; demo `examples/ui`, guide
 [menus](docs/guides/menus.md)): `<nnh/ui.hpp>` — `Ui::create(desc)` (one block, 88 B per widget on the 3DS, roots per
 screen), widgets built in code under a parent (`label` with wrap/`...`/typewriter reveal, `image`, `progress`, `panel`
@@ -411,6 +424,9 @@ MODELS_DEMO=check NNH_EXIT_AFTER_FRAMES=70 build/pc-debug/examples/models/models
 UI_SHOT=options NNH_EXIT_AFTER_FRAMES=30 NNH_SCREENSHOT=build/ui.png build/pc-debug/examples/ui/ui.exe   # title|options|list|grid|dialog|modal|theme2
 build/pc-debug/tools/nnh/nnh run ui [--pc] --script examples/ui/tests/check.nnhs   # self-check 30400DA6, the showcase by buttons and touch, bench
 build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/stereo.nnhs  # stereo: slider 1, both eyes, golden B3550D40
+build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/presentation.nnhs  # spec 040: self-check 02D1A0A8, probes mono + stereo, pages
+build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/presentation_bench.nnhs  # spec 040 costs (judged on the console)
+MODELS_SHOT=overlay NNH_EXIT_AFTER_FRAMES=40 NNH_SCREENSHOT=build/overlay.png build/pc-debug/examples/models/models.exe   # billboards|additive|overlay|nearfade|sky
 build/pc-debug/tools/nnh/nnh run localization [--pc] --script examples/localization/tests/check.nnhs  # languages, self-check 21809981, bench
 LOC_SHOT=ja NNH_EXIT_AFTER_FRAMES=200 NNH_SCREENSHOT=build/ja.png build/pc-debug/examples/localization/localization.exe   # title|options|dialog|shop|gallery|ja|ru|qps|pages; LOC_DEMO=check|bench; NNH_SIM_LANGUAGE=ja
 NNH_SIM_SLIDER=1 NNH_SIM_EYE=right NNH_EXIT_AFTER_FRAMES=30 NNH_SCREENSHOT=build/right.png build/pc-debug/examples/models/models.exe   # left|right|anaglyph

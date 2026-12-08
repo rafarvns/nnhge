@@ -120,6 +120,14 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
 - 3D: meshes from code or glTF, materials, lights and a 3D camera on the top screen, mono and stereo
   ([mesh.md](docs/api/mesh.md), [gfx3d.md](docs/api/gfx3d.md); spec [026](specs/026-3d-foundation/spec.md)). The 3D
   maths (`<nnh/math3d.hpp>`) is stable. Probe pixels (`gfx3d::request_probes`) can read the bottom screen too.
+- 3D presentation: camera-facing billboards (`gfx3d::reserve_billboards`, `draw_billboard`: screen- or axis-facing,
+  sized in world units or screen pixels, one submission for a run of the same material), `make_quad` and
+  `gfx3d::facing_rotation`, additive blending (`AlphaMode::Add`), draws over everything (`DrawGroup3D::Overlay`) and
+  at infinity (`DrawGroup3D::Background`: a sky of any size, never cut by the far plane), fades near the camera and by
+  distance (`DrawOptions3D::near_fade`, `fade_start`, `fade_end`), `Stats3D::submissions` and `max_billboards`
+  ([gfx3d.md](docs/api/gfx3d.md#presentation), guide [models](docs/guides/models.md#presentation-patterns); spec
+  [040](specs/040-3d-presentation/spec.md) part A; console checks pending). A `.nnhmesh` material may now hold alpha
+  mode 3 (`Add`).
 - Live values: tunables and watches on the debug overlay and through `nnh run` ([live.md](docs/api/live.md); spec
   [030](specs/030-live-values/spec.md)).
 - Hot reload of assets under `nnh run`, and the queries that tell a game what was reloaded

@@ -123,11 +123,11 @@ tests, `dialogue` `30B775F9`, `audio` speech `2611094F`, `determinism` `56A3FAFD
 
 ## Stage 6 — docs
 
-- [ ] **T6.1** `docs/api/gfx3d.md` (billboards, groups, fades, additive, stats' `submissions`, how the options
+- [x] **T6.1** `docs/api/gfx3d.md` (billboards, groups, fades, additive, stats' `submissions`, how the options
   combine, tolerance, Costs placeholders naming the bench cases), `docs/api/mesh.md` (`make_quad`, `Add`),
   `docs/guides/models.md` (a reticle, a halo, a sky, fades; subdivide for the near fade), `docs/architecture/rendering.md`
   (groups, dynamic meshes), header comments — covers AC-11, VIII
-- [ ] **T6.2** `CHANGELOG.md` (`### Experimental`), `docs/api/stability.md` (the additions experimental, no stable
+- [x] **T6.2** `CHANGELOG.md` (`### Experimental`), `docs/api/stability.md` (the additions experimental, no stable
   header), `docs/ROADMAP.md` and `specs/README.md` ("part A implemented, console checks pending"), `CLAUDE.md`'s
   feature paragraph, this file and plan.md's results — covers VIII, XII
 

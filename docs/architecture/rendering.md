@@ -44,6 +44,17 @@ only mesh and 3D entry points link: a 2D-only game links no 3D code (its cost: t
   decision D41): into a 400×240 colour and depth buffer that starts as the clear colour or as the top target read back
   when 2D was drawn below the world, put back opaque, so every blend happens on the CPU and screenshots are the same on
   every renderer. The fake platform records every call and can run the same rasteriser for pixel tests.
+- **Presentation (spec 040 part A, D64)**: a record also holds its group (world, background, overlay) and fades
+  (100 bytes). The order becomes background (call order) → world opaque (call order) → world blended, additive and
+  fading back to front → overlays (call order); without groups it is spec 026's, bit for bit. Background and overlay
+  draws reach the backend with depth mode 1 (neither tested nor written); a background draw's view is the eye view's
+  rotation alone, scaled about the eye into the frustum (`gfx3d/background.cpp`). Fades are one per-vertex alpha
+  factor linear in view z (`Draw3D::fade`, two pairs), computed by the 3DS vertex shader and the rasteriser alike; a
+  draw that can fade this frame goes to the blended part. **Billboards** are records without a mesh: at the frame's
+  end core places them with the camera (`billboard_batch.cpp`), marks runs of compatible consecutive ones over the
+  order and writes their quads once (before the first eye) into a **dynamic mesh** — a platform vertex buffer core
+  rewrites every frame (`mesh_create_dynamic` / `mesh_dynamic_vertices` / `mesh_dynamic_written`; two, alternated by
+  frame so the GPU never reads one being written) — each run one platform draw. `AlphaMode::Add` is blend mode 3.
 - **Stereo (026b, FR-14/FR-15)**: core reads `system::stereo_slider()` and, when it is above 0 with a perspective camera
   whose stereo is on, makes two eyes (`gfx3d/eye_setup.cpp`: the view moved by ∓separation/2 along the camera's right,
   an off-axis projection that keeps the focal plane on the same pixels). Culling runs once with both eyes' frusta (a

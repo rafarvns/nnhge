@@ -9,8 +9,10 @@
 /// (docs/api/stability.md).
 ///
 /// 3D is enabled by a capacity: AppConfig::gfx.max_draws_3d (default 0 = off). Recording is O(1) and allocates
-/// nothing; culling, order (opaque and cut-out in call order, then blended back to front) and submission happen at the
-/// end of the frame. Everything a game reads (to_screen, screen_ray, stats) gives the same bits on PC and 3DS.
+/// nothing; culling, order (spec 040's background draws, opaque and cut-out in call order, then blended and additive
+/// back to front, then overlays) and submission happen at the end of the frame. Spec 040 (experimental) adds
+/// billboards, draw groups, additive blending and fades: docs/api/gfx3d.md#presentation. Everything a game reads
+/// (to_screen, screen_ray, stats) gives the same bits on PC and 3DS.
 /// The bottom screen draws no 3D in this version: draws there assert and do nothing.
 ///
 /// Note: 2D drawn on layers below the world layer (text's default layer 0 included) is under the 3D world in frames

@@ -106,6 +106,91 @@ are dropped, counted and assert. Misuse — outside a frame, 3D off, the bottom 
 or destroyed mesh, a submesh out of range, a non-finite or non-affine matrix, an out-of-range material value — asserts
 in Debug/Development and records nothing (or clamps) in Release.
 
+## Presentation
+
+Spec 040 part A (experimental; [decision D64](../architecture/decisions.md)): small options that make a 3D world look
+right. Each is off by default; with none used a frame records, orders and submits exactly as before. Demo:
+`examples/models` presentation page (UP in the showcase), guide [models](../guides/models.md#presentation-patterns).
+Console checks pending (plan 040, stage 8); fog and saturation are part B.
+
+### Draw groups
+
+`DrawOptions3D::group`:
+
+- `World` (default): as above — opaque and cut-out parts in call order, then blended and additive back to front.
+- `Background`: drawn **first**, depth neither tested nor written. Its model is **relative to the camera's position**:
+  only the camera's rotation moves it on the screen. Core scales it uniformly about the eye so its bounding sphere fits
+  inside 0.9 × the far plane (the picture doesn't change), so a sky sphere of any radius is never cut by the far plane,
+  hides nothing, and sits at the parallax of infinity in stereo. Never culled; takes no fade (asserts). A sky is a
+  sphere or box seen from inside: give its material `cull_back = false`.
+- `Overlay`: drawn **last**, in call order, depth neither tested nor written: no 3D draw hides it, the later of two
+  overlays is on top whichever is nearer. It keeps its world position, so its size, perspective and stereo parallax
+  are those of its depth. 2D layers above the world layer still cover it.
+
+### Additive blending
+
+`AlphaMode::Add` (in `<nnh/mesh.hpp>`): the surface colour × its alpha is **added** to what is behind, clamped. Drawn
+with the blended draws (back to front), depth tested, not written — glows over a bright planet brighten it. Any mesh,
+material override or billboard may use it.
+
+### Fades
+
+Per draw, in view depth (what `ScreenPoint::depth` reports):
+
+- `near_fade = d` (> 0): alpha 0 at the near plane rising to 1 at `near + d` — things that pass the camera fade
+  instead of being sliced.
+- `fade_start < fade_end`: alpha 1 at `fade_start` falling to 0 at `fade_end` — the far end of streaks or rain.
+
+The factor is computed per **vertex** and interpolated (the 3DS's vertex shader and the simulator do the same), so a
+large mesh crossing a fade needs vertices about the fade's length apart (`make_plane` subdivisions). A draw whose
+bounding sphere can reach a fade's range this frame is drawn **blended** that frame (sorted back to front, no depth
+write), even with an opaque or cut-out material; otherwise exactly as without the fade. A concave mesh drawn blended
+may show its own far side: prefer convex or cut-out meshes near the camera. Invalid values (negative, not finite,
+`fade_end ≤ fade_start` when set, any fade on a background draw) assert and record nothing in Release.
+
+### Billboards
+
+```cpp
+nnh::gfx3d::reserve_billboards(256);            // load time: records + two vertex buffers (linear memory)
+...
+nnh::gfx3d::draw_billboard(Screen::Top, {.position = p, .size = {0.5f, 0.5f}, .texture = spark_id});
+nnh::gfx3d::draw_billboard(Screen::Top, {.position = target, .size = {16, 16}, .size_in_pixels = true,
+                                         .material = &reticle}, {.group = nnh::DrawGroup3D::Overlay});
+```
+
+A `Billboard` is a camera-facing quad at a world point: `size` in world units, or in screen pixels with
+`size_in_pixels` (the same size at any distance; its depth, and so its parallax and order, stay its position's),
+`texture` (then unlit, cut-out at 128, both faces) or `material` (copied; vertex colours on), a texture `region`,
+`tint`, `rotation` about the view axis and `pivot` (0..1 from the top-left). `Facing3D::Screen` is parallel to the
+picture; `Facing3D::Axis` turns only about `axis` (trees, flames, beams; an axis along the view falls back to Screen).
+In stereo both eyes use the centre camera's orientation: a billboard is flat at its position's depth.
+
+A billboard is a 3D draw like the others: culled by its sphere, placed in the group its material and `options.group`
+give (fades apply by its world depth), counted in `stats().draws` and against `AppConfig::gfx.max_draws_3d`, and past
+the reservation dropped and counted (`dropped_total`). **Consecutive billboards in the order with the same material,
+group and fade settings are one submission**: core writes their quads at the frame's end into one of two dynamic
+meshes (alternated by frame) and draws them as one index range (blended ones back to front within it). Different
+tints don't split a batch (the tint rides on the vertex colours); a mesh draw between them does; a background billboard
+(position relative to the camera) is always alone. Without `reserve_billboards()`, `draw_billboard` asserts.
+`reserve_billboards(0)` frees; a new reservation replaces the old one (not while billboards are recorded this frame);
+`Unsupported` with 3D off. Memory per reserved billboard: 104 B heap + 184 B linear (two buffers of 4 vertices of 20 B
+and 6 indices).
+
+For a game's own lit or shaped quad: `make_quad()` ([mesh.md](mesh.md#making-meshes)) and
+`facing_rotation(camera, position, facing, axis)`, the rotation that turns it as `draw_billboard` would.
+
+### How the options combine
+
+| Option | World | Background | Overlay | Billboard (any group) |
+|--------|-------|------------|---------|-----------------------|
+| Culling | yes | never | yes | yes (its sphere) |
+| Near and distance fades | yes | asserts | yes | yes, by its world depth (also sized in pixels) |
+| Additive | with the blended draws | drawn first anyway, no depth | in call order | as its group |
+| Stereo | its depth's parallax | infinity's parallax | its depth's parallax | flat at its position's depth |
+
+`stats().submissions`: the platform draws of the frame's first picture — one per drawn submesh, one per billboard
+batch (16 billboards of one texture: 1; alternating two materials: 16). `stats().max_billboards`: the reservation.
+
 ## Materials and the shading formula
 
 Each pixel: `surface = texture × vertex colour × base colour`; unlit: `surface`; lit:
@@ -115,8 +200,8 @@ fragment lighting (lookup tables) and texture combiners; the simulator computes 
 
 ## Order, depth and transparency
 
-Opaque and cut-out parts are drawn first, in call order, with depth test and write. Then the draws with blended
-submeshes, **back to front** by the view depth of their bounding sphere's centre (ties in call order), depth tested
+Background draws come first and overlays last ([draw groups](#draw-groups)). Opaque and cut-out parts are drawn first, in call order, with depth test and write. Then the draws with blended
+or additive submeshes (and those that can fade this frame), **back to front** by the view depth of their bounding sphere's centre (ties in call order), depth tested
 but not written. Triangles inside one blended draw are not sorted. The depth is cleared each frame; 2D drawn before
 the world never hides it, 2D drawn after is never hidden by it.
 
@@ -145,7 +230,9 @@ pass ending on an opaque material is still blended.
 Everything a game reads (math, `to_screen`, `screen_ray`, culling, order, stats) gives the same values on PC and 3DS.
 Pixels are each backend's: the simulator's CPU rasteriser (D41) gives the same PNG bytes on every PC (golden hashes),
 the console's are close: probes at least 2 px from an edge within ±2 per channel (flat, nearest-textured), ±3
-(blended), ±10 (lit) — proposed values, confirmed by the first console run.
+(blended), ±10 (lit) — proposed values, confirmed by the first console run. Spec 040 (proposed, console pending):
+additive ±3, faded pixels ±6 (the PICA200's 24-bit vertex floats), the rest as above. `facing_rotation` and the
+billboards' placement are pure core math: the same bits everywhere (the presentation page's self-check `02D1A0A8`).
 
 ## Costs
 
@@ -163,3 +250,10 @@ dropped (the Old 3DS's CPU slows down beside it; D47). Budgets (measurement + �
 under 35.5 ms with the CPU's share under 14.8 ms; 512 recorded and culled draws under 8.8 ms of CPU. Draw fewer, larger meshes where you
 can; consecutive draws with the same mesh and material are the cheapest (the vertex buffer, texture and colour aren't
 sent again).
+
+Spec 040 (presentation; **console measurements pending**, AC-10 — each number will be written here with its bench case
+of `examples/models/tests/presentation_bench.nnhs` and its date): `billboards 64 one texture` (target < 0.5 ms in
+stereo; the first game measured 16 separate small draws at 1.00 ms), `quads 64 separate` (the same as draws, for
+comparison), `additive full screen` (fill), `background sphere` against `sphere normal` (target: no dearer), `pages`
+(60 Hz). CPU per billboard: one corner computation and four 20-byte vertex writes; with no option used, one branch per
+record.

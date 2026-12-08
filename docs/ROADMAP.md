@@ -467,7 +467,9 @@ spec; the order below is a proposal.
      [reviewed](reviews/2026-12-08-spec-041.md) and checked on Linux; pending: on the Old 3DS XL `comfort.nnhs` (sum, readout, five PNGs, six yes/no answers),
      `comfort_bench.nnhs` (costs into gfx3d.md) and `stereo.nnhs`/`presentation.nnhs` again; part B (stereo for
      2D-only games) after that console run
-   - [ ] [039 Cached text and textures that change](../specs/039-cached-text-and-dynamic-textures/spec.md)
+   - [ ] [039 Cached text and textures that change](../specs/039-cached-text-and-dynamic-textures/spec.md): planned (2026-12-08: D68, D69;
+     [plan](../specs/039-cached-text-and-dynamic-textures/plan.md), [tasks](../specs/039-cached-text-and-dynamic-textures/tasks.md));
+     part A (the text cache, textures made and changed in code) next, part B (UI labels, font roles, colour fonts) later
    - [ ] [038 Measuring a frame](../specs/038-measuring-a-frame/spec.md)
    - [ ] [042 3D motion and collision](../specs/042-3d-motion-and-collision/spec.md)
 2. **M9 — 3DS hardware features.** Interfaces that cover every 3DS feature a homebrew game can use. Each one follows

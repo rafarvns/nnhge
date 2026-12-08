@@ -451,6 +451,7 @@ endif()
 set(_nnh_mesh_sources
     src/mesh/create_mesh.cpp
     src/mesh/load_mesh.cpp
+    src/mesh/make_quad.cpp
     src/mesh/mesh_reload.cpp
     src/mesh/mesh.cpp
     src/mesh/mesh_build.cpp
@@ -472,6 +473,11 @@ set(_nnh_gfx3d_sources
     src/gfx/gfx3d_hook.cpp
     src/gfx/world_split.cpp
     src/gfx3d/background.cpp
+    src/gfx3d/billboard_batch.cpp
+    src/gfx3d/billboard_geometry.cpp
+    src/gfx3d/billboard_record.cpp
+    src/gfx3d/billboard_reserve.cpp
+    src/gfx3d/billboard_write.cpp
     src/gfx3d/camera3d.cpp
     src/gfx3d/cull.cpp
     src/gfx3d/debug_draw3d.cpp

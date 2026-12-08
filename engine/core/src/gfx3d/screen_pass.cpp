@@ -8,6 +8,7 @@
 #include "gfx/gfx_state.hpp"
 #include "gfx/particle_batches.hpp"
 #include "gfx/world_split.hpp"
+#include "gfx3d/billboard_batch.hpp"
 #include "gfx3d/fades.hpp"
 #include "gfx3d/pass3d.hpp"
 #include "mesh/mesh_internal.hpp"
@@ -26,17 +27,19 @@ Order prepare(State3D& g, const Camera3D& cam, const Mat4& view, const EyeCull& 
 #if defined(NNH_FLAVOR_DEVELOPMENT)
     NNH_PROFILE_SCOPE("gfx3d prepare"); // inside "gfx submit"; AC-8's CPU-alone case reads it (examples/models bench)
 #endif
+    if (g.billboard_count > 0) billboards_place(g, cam, view); // their spheres need the frame's camera
     for (int i = 0; i < g.count; ++i) {
         DrawRecord& r = g.records[i];
         const MeshRecord* mesh = mesh_get(r.mesh_slot, r.mesh_generation);
         const DrawGroup3D group = record_group(r);
         const Vec3 c = transform_point(view, g.spheres[i].center);
-        const bool present = mesh != nullptr;
+        const bool billboard = (r.flags & kRecordBillboard) != 0;
+        const bool present = mesh != nullptr || billboard;
         g.visible[i] = present && (group == DrawGroup3D::Background || sphere_in_eyes(cull, c, g.spheres[i].radius));
         g.frame_culled += present && !g.visible[i] ? 1 : 0;
         g.keys[i] = c.z;
         g.groups[i] = static_cast<std::uint8_t>(group);
-        bool blend = false;
+        bool blend = billboard && blended_alpha(r.material.alpha);
         if (mesh != nullptr) {
             const int first = r.submesh < 0 ? 0 : r.submesh, last = r.submesh < 0 ? mesh->submesh_count : r.submesh + 1;
             for (int s = first; s < last; ++s) blend = blend || blended_alpha(draw_material(r, *mesh, s).alpha);
@@ -47,7 +50,9 @@ Order prepare(State3D& g, const Camera3D& cam, const Mat4& view, const EyeCull& 
         r.flags = static_cast<std::uint8_t>(fading ? (r.flags | kRecordFading) : (r.flags & ~kRecordFading));
         g.blended[i] = blend || fading;
     }
-    return order_draws(g.visible, g.blended, g.keys, g.count, g.order, g.scratch, g.groups);
+    const Order order = order_draws(g.visible, g.blended, g.keys, g.count, g.order, g.scratch, g.groups);
+    if (g.billboard_count > 0) billboards_batch(g, order, cam); // written once, before the first eye
+    return order;
 }
 
 } // namespace

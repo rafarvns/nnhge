@@ -5,6 +5,7 @@
 // eye 0 (the frame's first picture).
 
 #include "gfx/gfx_internal.hpp"
+#include "gfx3d/billboard_batch.hpp"
 #include "gfx3d/fades.hpp"
 #include "gfx3d/pass3d.hpp"
 #include "mesh/mesh_internal.hpp"
@@ -33,6 +34,16 @@ void draw_parts(State3D& g, int i, Parts which, const EyeView& e, int eye) {
     const Mat4 view = record_group(r) == DrawGroup3D::Background
                           ? background_view(e.view, background_scale(g.spheres[i], cam.far_plane))
                           : e.view;
+    if ((r.flags & kRecordBillboard) != 0) { // spec 040: a batch, drawn by its run's first record
+        const bool part = fading || blended_alpha(r.material.alpha);
+        if (which != Parts::All && part != (which == Parts::Blended)) return;
+        platform::Draw3D d;
+        if (!billboard_batch_draw(g, i, view, d)) return;
+        billboard_run_fades(r, cam.near_plane, fade);
+        apply_presentation(r, fade, d);
+        submit(g, d, eye);
+        return;
+    }
     const MeshRecord* mesh = mesh_get(r.mesh_slot, r.mesh_generation);
     if (mesh == nullptr) return;
     const int first = r.submesh < 0 ? 0 : r.submesh, last = r.submesh < 0 ? mesh->submesh_count : r.submesh + 1;

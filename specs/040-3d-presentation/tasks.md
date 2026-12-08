@@ -1,6 +1,6 @@
 # Tasks 040: 3D presentation: billboards, overlays, fades and blend modes
 
-Status: approved 2026-12-07 (with plan.md, under the maintainer's delegation); part A in progress (stages 0–2 built)
+Status: approved 2026-12-07 (with plan.md, under the maintainer's delegation); part A in progress (stages 0–4 built)
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
 Each task is one or a few TDD loops (test first, then code). `[P]` = can be done in parallel with the previous task.
@@ -72,11 +72,11 @@ tests, `dialogue` `30B775F9`, `audio` speech `2611094F`, `determinism` `56A3FAFD
 
 ## Stage 3 — `make_quad` and the facing helper
 
-- [ ] **T3.1** `QuadDesc`, `make_quad` — files: `include/nnh/mesh.hpp`, `src/mesh/make_quad.cpp`, core
+- [x] **T3.1** `QuadDesc`, `make_quad` — files: `include/nnh/mesh.hpp`, `src/mesh/make_quad.cpp`, core
   `CMakeLists.txt`, `tests/mesh/test_make_quad.cpp` — test: `quad_two_triangles_normals_plus_z`,
   `quad_region_uv_over_texture_size`, `quad_pivot_at_origin`, `bad_size_refused`, `one_sided_culled_from_behind`,
   `two_sided_drawn_from_behind` (fake pixels) — covers FR-1 (AC-1)
-- [ ] **T3.2** `[P]` Billboard geometry and `facing_rotation`, pure — files: `include/nnh/gfx3d.hpp`,
+- [x] **T3.2** `[P]` Billboard geometry and `facing_rotation`, pure — files: `include/nnh/gfx3d.hpp`,
   `src/gfx3d/billboard_geometry.hpp`, `billboard_geometry.cpp`, `tests/gfx3d/test_billboard_geometry.cpp` — test:
   `screen_facing_normal_is_view_axis` (a set of rotations), `axis_facing_keeps_axis`, `axis_parallel_to_view_falls_back`,
   `rotation_and_pivot_move_corners`, `pixel_size_16_at_three_distances` (perspective, orthographic),
@@ -85,26 +85,26 @@ tests, `dialogue` `30B775F9`, `audio` speech `2611094F`, `determinism` `56A3FAFD
 
 ## Stage 4 — billboards and batches
 
-- [ ] **T4.1** The dynamic mesh in the contract, pc and fake — files: `contract/nnh/platform/video3d.hpp`,
+- [x] **T4.1** The dynamic mesh in the contract, pc and fake — files: `contract/nnh/platform/video3d.hpp`,
   `engine/platforms/pc/src/video3d_pc.cpp`, `engine/platforms/fake/src/video3d_fake.cpp`,
   `fake/include/nnh/platform_fake.hpp`, `tests/platform_conformance/` (the 3D contract cases) — test:
   `dynamic_mesh_written_vertices_drawn`, `dynamic_mesh_destroyed_frees` — covers FR-5
-- [ ] **T4.2** `reserve_billboards`, `draw_billboard` — files: `src/gfx3d/billboard_record.cpp`, `gfx3d_state.hpp`,
+- [x] **T4.2** `reserve_billboards`, `draw_billboard` — files: `src/gfx3d/billboard_record.cpp`, `gfx3d_state.hpp`,
   `gfx3d_init.cpp`, `stats3d.cpp`, core `CMakeLists.txt`, `tests/gfx3d/test_billboard_record.cpp` — test:
   `without_reservation_asserts`, `reserve_with_3d_off_unsupported`, `record_carries_region_tint_rotation_pivot`,
   `outside_view_counted_culled`, `past_max_draws_dropped`, `past_reservation_dropped`, `negative_size_asserts`,
   `zero_axis_asserts`, `reserve_0_frees` — covers FR-2, FR-15 (AC-1, AC-12)
-- [ ] **T4.3** Batches — files: `src/gfx3d/billboard_batch.hpp`, `billboard_batch.cpp`, `screen_pass.cpp`,
+- [x] **T4.3** Batches — files: `src/gfx3d/billboard_batch.hpp`, `billboard_batch.cpp`, `screen_pass.cpp`,
   `pass_draws.cpp`, `tests/gfx3d/test_billboard_batch.cpp` — test: `sixteen_same_material_one_submission`,
   `sixteen_alternating_sixteen_submissions`, `group_or_fade_change_breaks_run`, `blended_run_written_back_to_front`,
   `quantised_corners_within_a_step`, `parity_alternates_meshes` — covers FR-5 (AC-2)
-- [ ] **T4.4** Billboard pixels — files: `tests/gfx3d/test_presentation_pixels.cpp` — test:
+- [x] **T4.4** Billboard pixels — files: `tests/gfx3d/test_presentation_pixels.cpp` — test:
   `billboard_faces_camera_pixels`, `pixel_sized_billboard_16px_wide`, `overlay_billboard_reticle_over_sphere`,
   `additive_billboards_add` — covers FR-2 – FR-7
-- [ ] **T4.5** The 3DS dynamic mesh — files: `engine/platforms/3ds/src/mesh_dynamic_3ds.cpp`, `video3d_3ds.cpp`,
+- [x] **T4.5** The 3DS dynamic mesh — files: `engine/platforms/3ds/src/mesh_dynamic_3ds.cpp`, `video3d_3ds.cpp`,
   platform `CMakeLists.txt` — test: 3DS builds clean; the console's `billboards` page in stage 8 — covers FR-5,
   FR-13
-- [ ] **T4.6** Allocation over a frame with every option — files: `tests/gfx3d/test_presentation_pixels.cpp` — test:
+- [x] **T4.6** Allocation over a frame with every option — files: `tests/gfx3d/test_presentation_pixels.cpp` — test:
   `frame_with_every_option_allocates_nothing` (the tests' allocation counter) — covers FR-15 (AC-12)
 
 ## Stage 5 — the example page and benches

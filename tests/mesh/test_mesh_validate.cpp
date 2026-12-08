@@ -67,7 +67,8 @@ NNH_TEST(mesh_validate_refuses_each_corruption) {
     CHECK(refusal(std::uint16_t{4}, sub + 10) == "submesh vertex range");
     CHECK(refusal(INFINITY, sub + 12) == "non-finite uv decode");
     CHECK(refusal(std::uint8_t{8}, sub + 28 + 7) == "invalid material");    // shininess
-    CHECK(refusal(std::uint8_t{3}, sub + 28 + 9) == "invalid material");    // alpha mode
+    CHECK(refusal(std::uint8_t{3}, sub + 28 + 9) == "");                    // alpha mode 3: Add (spec 040)
+    CHECK(refusal(std::uint8_t{4}, sub + 28 + 9) == "invalid material");    // alpha mode
     CHECK(refusal(std::uint8_t{1}, sub + 28 + 8) == "texture index out of range");
     CHECK(refusal(std::uint8_t{'.'}, tex + 3) == "");                       // "art.checker" is a fine path
     CHECK(refusal(std::uint16_t{0x2E2E}, tex + 3) == "bad texture path");   // "art..ecker"

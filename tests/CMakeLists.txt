@@ -1499,6 +1499,9 @@ target_compile_definitions(nnh_tests PRIVATE NNH_TEST_SPRITES_DIR="${_ase_out}")
 target_sources(nnh_tests PRIVATE
     gfx3d/test_eyes.cpp
     gfx3d/test_background.cpp
+    gfx3d/test_billboard_batch.cpp
+    gfx3d/test_billboard_geometry.cpp
+    gfx3d/test_billboard_record.cpp
     gfx3d/test_draw_groups.cpp
     gfx3d/test_draw_options_check.cpp
     gfx3d/test_fades.cpp
@@ -1520,6 +1523,7 @@ target_sources(nnh_tests PRIVATE
     math3d/test_vec3.cpp
     mesh/test_create_mesh.cpp
     mesh/test_load_mesh.cpp
+    mesh/test_make_quad.cpp
     mesh/test_mesh_build.cpp
     mesh/test_mesh_validate.cpp
     mesh/test_primitives.cpp

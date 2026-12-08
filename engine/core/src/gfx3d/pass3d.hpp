@@ -82,6 +82,11 @@ const Material3D& draw_material(const DrawRecord& record, const MeshRecord& mesh
 void apply_presentation(const DrawRecord& record, const float fade[4], platform::Draw3D& out);
 /// The normal matrix of `m` (inverse transpose of its 3×3, rows), identity when singular.
 void normal_matrix(const Mat4& m, float out[9]);
+/// A model-view's rows 0..2 with a quantisation decode folded in: mv × T(offset) × S(scale).
+void fold_decode(const Mat4& model_view, const float scale[3], const float offset[3], float out[12]);
+/// A material for the platform: the tint multiplied into the base colour, the texture's platform handle (a destroyed
+/// texture draws untextured and asserts).
+void resolve_material(const Material3D& material, Color tint, platform::Material3DGpu& out);
 
 /// pass_draws.cpp: one eye's 3D pass: begin with its projection and lights, background draws (rotation-only, scaled
 /// views), world opaque and cut-out parts, world blended and additive parts, overlays, end. Counts triangles per eye

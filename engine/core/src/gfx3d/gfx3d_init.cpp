@@ -66,6 +66,7 @@ bool gfx3d_init(const GfxConfig& config) {
 
 void gfx3d_shutdown() {
     if (!g_3d.ready) return;
+    billboards_free(); // spec 040: the GPU is done (core waited before shutting down)
     mesh_table_shutdown();
     platform::video3d_shutdown();
     mem::free(g_block);
@@ -96,7 +97,8 @@ void gfx3d_frame_done() {
     }
     s.dropped_total = g_3d.dropped_total;
     s.meshes = mesh_count();
-    s.mesh_bytes = mesh_bytes();
+    s.mesh_bytes = mesh_bytes() + g_3d.dynamic_bytes;
+    billboards_after_frame();
     g_3d.count = g_3d.dropped = g_3d.frame_culled = g_3d.frame_eyes = g_3d.frame_submissions = 0;
     g_3d.frame_triangles[0] = g_3d.frame_triangles[1] = 0;
 }

@@ -106,6 +106,31 @@ bool mesh_create(const MeshUpload& up, MeshInfo& out) {
 
 void mesh_destroy(MeshHandle handle) { std::free(reinterpret_cast<PcMesh*>(handle)); }
 
+bool mesh_create_dynamic(std::uint32_t capacity, const std::uint16_t* indices, std::uint32_t index_count,
+                         MeshInfo& out) {
+    out = {};
+    const std::size_t vbytes = static_cast<std::size_t>(capacity) * 20, ibytes = index_count * 2u;
+    auto* m = static_cast<PcMesh*>(std::calloc(1, sizeof(PcMesh) + vbytes + ibytes));
+    if (m == nullptr) {
+        pc::set_error("no memory for a dynamic mesh");
+        return false;
+    }
+    auto* bytes = reinterpret_cast<std::uint8_t*>(m + 1);
+    std::memcpy(bytes + vbytes, indices, ibytes);
+    m->view = {bytes, capacity, 20, 3, reinterpret_cast<const std::uint16_t*>(bytes + vbytes), index_count};
+    m->bytes = vbytes + ibytes;
+    out.handle = reinterpret_cast<MeshHandle>(m);
+    out.bytes = m->bytes;
+    return true;
+}
+
+void* mesh_dynamic_vertices(MeshHandle handle) {
+    auto* m = reinterpret_cast<PcMesh*>(handle);
+    return m != nullptr ? reinterpret_cast<std::uint8_t*>(m + 1) : nullptr;
+}
+
+void mesh_dynamic_written(MeshHandle, std::uint32_t) {} // the rasteriser reads the same memory
+
 void begin_3d(Screen screen, const Pass3D& pass) {
     if (g == nullptr) return;
     g->pass = pass;

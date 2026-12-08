@@ -60,6 +60,13 @@ struct BatchRun {
     float pos_offset[3] = {0, 0, 0};
 };
 
+/// A dynamic mesh freed once the GPU is done with every frame that may read it (billboard_reserve.cpp).
+struct RetiredMesh {
+    std::uintptr_t handle = 0;
+    std::size_t bytes = 0;
+    std::uint8_t stage = 0; ///< 0 free, 1 released this frame, 2 retired (freed at the next GPU wait)
+};
+
 struct State3D {
     bool ready = false;
     int max_draws = 0;
@@ -82,11 +89,15 @@ struct State3D {
     // Billboards (spec 040, reserve_billboards): records, runs, two dynamic meshes alternated by frame.
     BillboardRecord* billboards = nullptr;
     BatchRun* runs = nullptr;
+    void* billboard_block = nullptr; ///< records and runs (Heap, tag gfx3d)
     int max_billboards = 0;
-    int billboard_count = 0;
+    int billboard_count = 0;         ///< recorded this frame
+    int run_count = 0;               ///< batches this frame
     std::uintptr_t dynamic[2] = {0, 0};
     std::size_t dynamic_bytes = 0;   ///< linear bytes of both (accounted Linear/meshes)
-    int parity = 0;
+    int parity = 0;                  ///< the dynamic mesh this frame writes
+    bool billboards_written = false; ///< this frame wrote quads (the parity flips when it ends)
+    RetiredMesh retired[4];          ///< replaced dynamic meshes waiting for the GPU (D47)
     Camera3D cameras[2];
     Lighting lighting[2];
     int world_layer[2] = {8, 8};
@@ -121,7 +132,11 @@ bool camera_valid(const Camera3D& camera);
 /// material_check.cpp: false when `m` has an out-of-range value; then `m` is clamped to a valid one.
 bool check_material(Material3D& m);
 
-/// billboard_record.cpp: frees the billboards' records and dynamic meshes (reserve_billboards(0), shutdown).
+/// billboard_reserve.cpp: frees the billboards' records and dynamic meshes now (shutdown, after the GPU finished).
 void billboards_free();
+/// After a frame was submitted: dynamic meshes replaced this frame wait for the next GPU wait; the parity flips.
+void billboards_after_frame();
+/// After the platform waited for the GPU: frees the retired dynamic meshes.
+void billboards_gpu_idle();
 
 } // namespace nnh::detail

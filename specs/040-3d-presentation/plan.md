@@ -364,6 +364,19 @@ kept as `build/logs/040-models-before.png`.
   radius > fade_start`). The 3DS shader's fade is seven instructions (the two pairs in `.xy` lanes), not four; the
   depth mode is part of the pass's blend state (`PassState::depth`), not of `PassCache3D`, whose constants run is 12
   floats (`kPassConstants`).
+- **Stage 3.** `region_uv` lives in `billboard_geometry.cpp` and `make_quad` (in the mesh module) uses it, so the
+  quad and the billboard read a region the same way. `facing_rotation` ignores its `position` (every billboard faces
+  the camera's orientation); Axis facing falls back to Screen facing when `|axis × back|² ≤ 10⁻⁶`.
+- **Stage 4.** The reservation is in its own file, `billboard_reserve.cpp` (records and runs in one heap block, the
+  two dynamic meshes, replaced meshes retired until the next GPU wait like released meshes: `State3D::retired`,
+  `billboards_after_frame`/`billboards_gpu_idle` on the 3D hook); the quads are written by `billboard_write.cpp`.
+  Measured: 104 heap bytes per reserved billboard (`BillboardRecord` 76 + `BatchRun` 28 on a 64-bit PC) and 184
+  linear (two × 4 × 20 B of vertices + two × 6 × 2 B of indices); 256 billboards ≈ 26 KB heap + 46 KB linear. A batch
+  is marked over the order as the pass draws it (the run list sits in the free sort scratch); a mesh draw between two
+  billboards ends a run, a background billboard is always alone (its own scaled view). A run's fade pairs come from its
+  settings whether or not they bite (`billboard_run_fades`: a pair that can't bite is 1 there). The billboard's
+  texture coordinates are quantised over 0..1 with a fixed decode. `AlphaMode::Add` in a `.nnhmesh` passes the
+  validator (`create_mesh` validates its built bytes), so the validator test's refused alpha mode is now 4.
 
 ## Part B (later)
 

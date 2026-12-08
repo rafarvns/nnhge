@@ -187,6 +187,45 @@ void mesh_destroy(MeshHandle handle) {
     delete m;
 }
 
+bool mesh_create_dynamic(std::uint32_t capacity, const std::uint16_t* indices, std::uint32_t index_count,
+                         MeshInfo& out) {
+    out = {};
+    if (g_mesh_fails) {
+        platform_fake::detail::set_last_error("fake: no linear memory for the dynamic mesh");
+        return false;
+    }
+    const std::size_t vbytes = static_cast<std::size_t>(capacity) * 20, ibytes = static_cast<std::size_t>(index_count) * 2;
+    auto* m = new (std::nothrow) FakeMesh;
+    auto* bytes = new (std::nothrow) std::uint8_t[vbytes + ibytes]();
+    if (m == nullptr || bytes == nullptr) {
+        delete m;
+        delete[] bytes;
+        return false;
+    }
+    std::memcpy(bytes + vbytes, indices, ibytes);
+    m->size = vbytes + ibytes;
+    m->bytes = bytes;
+    m->view = {bytes, capacity, 20, 3, reinterpret_cast<const std::uint16_t*>(bytes + vbytes), index_count};
+    out.handle = reinterpret_cast<MeshHandle>(m);
+    out.bytes = m->size;
+    ++g_3d.meshes_created;
+    ++g_3d.dynamic_meshes;
+    ++g_3d.live_meshes;
+    g_3d.live_mesh_bytes += out.bytes;
+    return true;
+}
+
+void* mesh_dynamic_vertices(MeshHandle handle) {
+    auto* m = reinterpret_cast<FakeMesh*>(handle);
+    return m != nullptr ? m->bytes : nullptr;
+}
+
+void mesh_dynamic_written(MeshHandle handle, std::uint32_t vertex_count) {
+    ++g_3d.dynamic_writes;
+    g_3d.last_dynamic_mesh = handle;
+    g_3d.last_dynamic_count = vertex_count;
+}
+
 void begin_3d(Screen screen, const Pass3D& pass) {
     log_char('[');
     if (platform_fake::Fake3DCall* c = next_call('b')) c->screen = screen, c->pass = pass;

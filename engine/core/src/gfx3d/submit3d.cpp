@@ -48,28 +48,34 @@ const Material3D& draw_material(const DrawRecord& r, const MeshRecord& mesh, int
     return (r.flags & kRecordHasMaterial) != 0 ? r.material : mesh.submeshes[submesh].material;
 }
 
+void fold_decode(const Mat4& mv, const float scale[3], const float offset[3], float out[12]) {
+    const Vec4 t = mv * Vec4{offset[0], offset[1], offset[2], 1};
+    const float tc[3] = {t.x, t.y, t.z};
+    for (int row = 0; row < 3; ++row) {
+        for (int col = 0; col < 3; ++col) out[row * 4 + col] = mv.m[col * 4 + row] * scale[col];
+        out[row * 4 + 3] = tc[row];
+    }
+}
+
 bool make_draw(const DrawRecord& r, const MeshRecord& mesh, int submesh, const Mat4& view, platform::Draw3D& d) {
     const SubmeshRuntime& sm = mesh.submeshes[submesh];
     const Mat4 mv = view * model_of(r);
-    const float s[3] = {mesh.pos_scale[0], mesh.pos_scale[1], mesh.pos_scale[2]};
-    const Vec4 t = mv * Vec4{mesh.pos_offset[0], mesh.pos_offset[1], mesh.pos_offset[2], 1};
-    const float tc[3] = {t.x, t.y, t.z};
-    for (int row = 0; row < 3; ++row) {
-        for (int col = 0; col < 3; ++col) d.model_view[row * 4 + col] = mv.m[col * 4 + row] * s[col];
-        d.model_view[row * 4 + 3] = tc[row];
-    }
+    fold_decode(mv, mesh.pos_scale, mesh.pos_offset, d.model_view);
     normal_matrix(mv, d.normal);
     d.mesh = mesh.handle;
     d.first_index = sm.first_index;
     d.index_count = sm.index_count;
     d.uv_scale[0] = sm.uv_scale[0], d.uv_scale[1] = sm.uv_scale[1];
     d.uv_offset[0] = sm.uv_offset[0], d.uv_offset[1] = sm.uv_offset[1];
-    const Material3D& m = draw_material(r, mesh, submesh);
-    platform::Material3DGpu& g = d.material;
-    g.base[0] = unit(m.base_color.r) * unit(r.tint.r);
-    g.base[1] = unit(m.base_color.g) * unit(r.tint.g);
-    g.base[2] = unit(m.base_color.b) * unit(r.tint.b);
-    g.base[3] = unit(m.base_color.a) * unit(r.tint.a);
+    resolve_material(draw_material(r, mesh, submesh), r.tint, d.material);
+    return true;
+}
+
+void resolve_material(const Material3D& m, Color tint, platform::Material3DGpu& g) {
+    g.base[0] = unit(m.base_color.r) * unit(tint.r);
+    g.base[1] = unit(m.base_color.g) * unit(tint.g);
+    g.base[2] = unit(m.base_color.b) * unit(tint.b);
+    g.base[3] = unit(m.base_color.a) * unit(tint.a);
     g.specular[0] = unit(m.specular.r), g.specular[1] = unit(m.specular.g), g.specular[2] = unit(m.specular.b);
     g.shininess = m.shininess;
     g.alpha = static_cast<std::uint8_t>(m.alpha);
@@ -84,7 +90,6 @@ bool make_draw(const DrawRecord& r, const MeshRecord& mesh, int submesh, const M
         NNH_ASSERT(tex != nullptr, "a 3D material uses a texture destroyed earlier (drawn untextured)");
         if (tex != nullptr) g.texture = tex->platform;
     }
-    return true;
 }
 
 } // namespace nnh::detail

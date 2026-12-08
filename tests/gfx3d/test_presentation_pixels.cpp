@@ -2,8 +2,10 @@
 // blending, overlays over everything (mono and stereo), distance and near fades, background draws, billboards, and no
 // allocation over a frame using every option.
 
+#include "alloc_counter.hpp"
 #include "gfx3d/gfx3d_state.hpp"
 #include "gfx3d_fixture.hpp"
+#include "nnh/memory.hpp"
 #include "presentation_fixture.hpp"
 
 using namespace gfx3d_test;
@@ -158,5 +160,123 @@ NNH_TEST(object_beyond_small_background_drawn_over_it) {
     const nnh::Color corner = fake::pixel_3d(10, 10), top = fake::pixel_3d(200, 30);
     std::printf("    corner %d %d %d top %d %d %d\n", corner.r, corner.g, corner.b, top.r, top.g, top.b);
     CHECK(same(corner, {0, 0, 255})); // the sky, not cut by the far plane
+    release();
+}
+
+// ---- Billboards (T4.4) -------------------------------------------------------------------------------------------
+
+namespace {
+
+/// The number of pure red pixels on row `y` of the last picture.
+int red_run(int y) {
+    int n = 0;
+    for (int x = 0; x < 400; ++x) n += same(fake::pixel_3d(x, y), {255, 0, 0}) ? 1 : 0;
+    return n;
+}
+
+} // namespace
+
+NNH_TEST(billboard_faces_camera_pixels) {
+    restart_pixels();
+    CHECK(nnh::gfx3d::reserve_billboards(4).ok());
+    next_frame();
+    nnh::Camera3D cam;
+    cam.position = {4, 3, 6};
+    nnh::gfx3d::point_at(cam, {});
+    nnh::gfx3d::set_camera(Screen::Top, cam);
+    const nnh::Material3D red = unlit({255, 0, 0, 255});
+    nnh::gfx3d::draw_billboard(Screen::Top, {.position = {0, 0, 0}, .size = {2, 2}, .material = &red});
+    next_frame();
+    const nnh::ScreenPoint c = nnh::gfx3d::to_screen(cam, {});
+    CHECK(same(fake::pixel_3d(int(c.pixel.x), int(c.pixel.y)), {255, 0, 0}));
+    // Facing the camera: a square on the screen (equal width and height through the centre).
+    int w = 0, h = 0;
+    for (int x = 0; x < 400; ++x) w += same(fake::pixel_3d(x, int(c.pixel.y)), {255, 0, 0}) ? 1 : 0;
+    for (int y = 0; y < 240; ++y) h += same(fake::pixel_3d(int(c.pixel.x), y), {255, 0, 0}) ? 1 : 0;
+    std::printf("    billboard %d x %d pixels\n", w, h);
+    CHECK(w > 20 && std::abs(w - h) <= 1);
+    release();
+}
+
+NNH_TEST(pixel_sized_billboard_16px_wide) {
+    restart_pixels();
+    CHECK(nnh::gfx3d::reserve_billboards(4).ok());
+    next_frame();
+    const nnh::Material3D red = unlit({255, 0, 0, 255});
+    for (const float z : {3.0f, -25.0f, -80.0f}) {
+        nnh::gfx3d::draw_billboard(Screen::Top, {.position = {0, 0, z}, .size = {16, 16}, .size_in_pixels = true,
+                                                 .material = &red});
+        next_frame();
+        std::printf("    at view depth %g: %d pixels\n", 5 - z, red_run(120));
+        CHECK(red_run(120) == 16);
+    }
+    release();
+}
+
+NNH_TEST(overlay_billboard_reticle_over_sphere) {
+    restart_pixels();
+    CHECK(nnh::gfx3d::reserve_billboards(4).ok());
+    g_a = sphere(2);
+    next_frame();
+    const nnh::Material3D white = unlit({255, 255, 255, 255}), red = unlit({255, 0, 0, 255});
+    nnh::gfx3d::draw(Screen::Top, g_a, at({}), {.material = &white});
+    nnh::gfx3d::draw_billboard(Screen::Top, {.position = {0, 0, -1}, .size = {12, 12}, .size_in_pixels = true,
+                                             .material = &red},
+                               {.group = DrawGroup3D::Overlay});
+    next_frame();
+    CHECK(same(fake::pixel_3d(200, 120), {255, 0, 0}) && red_run(120) == 12);
+    release();
+}
+
+NNH_TEST(additive_billboards_add) {
+    restart_pixels();
+    CHECK(nnh::gfx3d::reserve_billboards(4).ok());
+    next_frame();
+    const nnh::Material3D red = unlit({255, 0, 0, 255}, nnh::AlphaMode::Add);
+    const nnh::Material3D blue = unlit({0, 0, 255, 255}, nnh::AlphaMode::Add);
+    nnh::gfx3d::draw_billboard(Screen::Top, {.position = {0, 0, 0}, .material = &red});
+    nnh::gfx3d::draw_billboard(Screen::Top, {.position = {0.3f, 0, 1}, .material = &blue});
+    next_frame();
+    CHECK(same(fake::pixel_3d(205, 120), {255, 0, 255}));
+    CHECK(nnh::gfx3d::stats().submissions == 2);
+    release();
+}
+
+// ---- No allocation (T4.6, AC-12) ---------------------------------------------------------------------------------
+
+namespace {
+
+void every_option() {
+    static const nnh::Material3D glow = unlit({255, 160, 40, 200}, nnh::AlphaMode::Add);
+    static const nnh::Material3D white = unlit({255, 255, 255, 255});
+    nnh::gfx3d::draw(Screen::Top, g_a, at({}), {.material = &white, .group = DrawGroup3D::Background});
+    nnh::gfx3d::draw(Screen::Top, g_b, at({0, 0, 2}), {.near_fade = 4});
+    nnh::gfx3d::draw(Screen::Top, g_b, at({1, 0, -10}), {.material = &glow, .fade_start = 5, .fade_end = 30});
+    nnh::gfx3d::draw(Screen::Top, g_b, at({0, 0, 0}), {.group = DrawGroup3D::Overlay});
+    for (int i = 0; i < 8; ++i)
+        nnh::gfx3d::draw_billboard(Screen::Top, {.position = {static_cast<float>(i) - 4, 1, 0}, .size = {10, 10},
+                                                 .size_in_pixels = i % 2 == 0, .material = &glow, .rotation = 0.2f},
+                                   {.fade_start = 4, .fade_end = 9});
+    nnh::gfx3d::draw_billboard(Screen::Top, {.position = {0, -1, 0}, .facing = nnh::Facing3D::Axis},
+                               {.group = DrawGroup3D::Overlay});
+}
+
+} // namespace
+
+NNH_TEST(frame_with_every_option_allocates_nothing) {
+    restart_pixels(1.0f); // stereo too
+    CHECK(nnh::gfx3d::reserve_billboards(16).ok());
+    g_a = sphere(1, false), g_b = cube(1);
+    next_frame();
+    every_option(); // warm-up frame
+    next_frame();
+    const int live = nnh::mem::live_allocations();
+    nnh::test::alloc_counter::reset();
+    nnh::test::alloc_counter::enable(true);
+    every_option();
+    next_frame();
+    nnh::test::alloc_counter::enable(false);
+    CHECK(nnh::test::alloc_counter::count() == 0 && nnh::mem::live_allocations() == live);
+    CHECK(nnh::gfx3d::stats().draws == 13 && nnh::gfx3d::stats().eyes == 2);
     release();
 }

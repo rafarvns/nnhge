@@ -50,10 +50,9 @@ NNH_TEST(curve_frame_vertical_stretch_is_documented) {
     for (int i = -20; i <= 20; ++i) check_basis(c.frame_at(mid + float(i) * 0.5f));
     // Straight up: up turns to +z (look_rotation's rule: looking along +y, north is +z), right stays +x.
     const nnh::CurveFrame f = c.frame_at(mid);
-    if (std::fabs(f.forward.x) < 1e-6f && std::fabs(f.forward.z) < 1e-6f) {
-        CHECK(f.up.z > 0.999f);
-        CHECK(f.right.x > 0.999f);
-    }
+    CHECK(std::fabs(f.forward.x) < 1e-6f && std::fabs(f.forward.z) < 1e-6f); // the case really is vertical
+    CHECK(f.up.z > 0.999f);
+    CHECK(f.right.x > 0.999f);
     // A reference up along z on a path along z: never NaN (the +y fallback).
     const nnh::Vec3 line[] = {{0, 0, 0}, {0, 0, -10}, {0, 0, -20}, {0, 0, -30}};
     const nnh::Result<nnh::Curve3> z = nnh::Curve3::create({.points = line, .count = 4, .up = {0, 0, 1}});

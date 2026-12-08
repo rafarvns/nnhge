@@ -1,6 +1,7 @@
 # Plan 042: 3D motion and collision
 
-Status: approved 2026-12-08 (written under the maintainer's delegation of 2026-12-07; decisions D72, D73 proposed)
+Status: approved 2026-12-08 (written under the maintainer's delegation of 2026-12-07; decisions D72, D73 proposed);
+**implemented, console checks pending** ([review](../../docs/reviews/2026-12-07-spec-042.md) and final Linux pass 2026-12-08)
 Spec: [spec.md](spec.md) · Tasks: [tasks.md](tasks.md)
 
 Everything here is pure logic on plain values: a curve and a cursor that moves along it by distance, closed-form
@@ -278,7 +279,7 @@ Time budgets (targets until the console run replaces them, AC-11; each names its
 |-------------|-------------|
 | FR-1 | `tests/curve/test_curve_create.cpp`: through every point (open, closed), `create_in` allocates 0 (counter) and answers the same bits as `create`; `test_curve_shape.cpp`: on the uneven path the unit tangent never reverses between 10,000 neighbouring samples, no self-crossing (AC-1) |
 | FR-2 | `tests/curve/test_curve_distance.cpp`: 1,000 equal steps on a short-between-long path, chords within 0.1 %; total length vs a dense numerical integration (10⁵ chords in double, test-side) within 0.1 %; closed curve returns to its start; param ↔ distance agree; `samples_per_segment` 8 and 64 |
-| FR-3 | `tests/curve/test_curve_frame.cpp`: unit and perpendicular at 1,000 distances, no flip between neighbours; a vertical stretch gives the documented ∓z up, never NaN (AC-2) |
+| FR-3 | `tests/curve/test_curve_frame.cpp`: unit and perpendicular at 1,000 distances, no flip between neighbours; a vertical stretch gives the documented ±z up (+z along +up), never NaN (AC-2) |
 | FR-4 | `tests/curve/test_curve_nearest.cpp`: 500 points sampled from the curve round-trip within tolerance; points off the curve against a brute-force scan; the windowed form agrees inside its window |
 | FR-5 | `tests/curve/test_curve_create.cpp`: 3 points, a repeated point, NaN, too many points: `InvalidArgument` naming the index ("point 3 repeats point 2"); nothing allocated after a failure (AC-3) |
 | FR-6 | `tests/curve/test_curve_cursor.cpp`: three-stretch profile at golden distances on fixed frames; Stop, Loop, Bounce; `reached_end` on exactly one frame; by hand on a 3/10 `StepClock`'s 30 of 100 frames = 30 `advance()` calls (AC-4) |

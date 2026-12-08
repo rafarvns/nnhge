@@ -12,25 +12,6 @@ namespace {
 // a × wa + b × wb, component by component, in a fixed order.
 Vec3 blend(Vec3 a, float wa, Vec3 b, float wb) { return a * wa + b * wb; }
 
-// The four points (relative to P1) and knots (relative to t1) of segment s.
-struct Local {
-    Vec3 origin, p0, p2, p3; // p1 = 0
-    float t0, t2, t3;        // t1 = 0
-};
-
-Local local_terms(const CurveBlock& b, int s) {
-    Local l;
-    l.origin = curve_point(b, s);
-    l.p0 = curve_point(b, s - 1) - l.origin;
-    l.p2 = curve_point(b, s + 1) - l.origin;
-    l.p3 = curve_point(b, s + 2) - l.origin;
-    const float* k = b.knots();
-    l.t0 = -k[s];
-    l.t2 = k[s + 1];
-    l.t3 = k[s + 1] + k[s + 2];
-    return l;
-}
-
 } // namespace
 
 Vec3 curve_point(const CurveBlock& b, int i) {
@@ -42,8 +23,20 @@ Vec3 curve_point(const CurveBlock& b, int i) {
     return p[i];
 }
 
-Vec3 curve_eval(const CurveBlock& b, int s, float u) {
-    const Local l = local_terms(b, s);
+CurveSegment curve_segment(const CurveBlock& b, int s) {
+    CurveSegment l;
+    l.origin = curve_point(b, s);
+    l.p0 = curve_point(b, s - 1) - l.origin;
+    l.p2 = curve_point(b, s + 1) - l.origin;
+    l.p3 = curve_point(b, s + 2) - l.origin;
+    const float* k = b.knots();
+    l.t0 = -k[s];
+    l.t2 = k[s + 1];
+    l.t3 = k[s + 1] + k[s + 2];
+    return l;
+}
+
+Vec3 curve_eval(const CurveSegment& l, float u) {
     const Vec3 p1{};
     const float t0 = l.t0, t1 = 0.0f, t2 = l.t2, t3 = l.t3;
     const float t = t2 * u;
@@ -55,10 +48,9 @@ Vec3 curve_eval(const CurveBlock& b, int s, float u) {
     return l.origin + blend(b1, (t2 - t) / (t2 - t1), b2, (t - t1) / (t2 - t1));
 }
 
-Vec3 curve_derivative(const CurveBlock& b, int s, float u) {
+Vec3 curve_derivative(const CurveSegment& l, float u) {
     // The pyramid differentiated by t (each level: the difference quotient plus the blended derivatives below), then
     // × dt/du = t2.
-    const Local l = local_terms(b, s);
     const Vec3 p1{};
     const float t0 = l.t0, t1 = 0.0f, t2 = l.t2, t3 = l.t3;
     const float t = t2 * u;
@@ -74,12 +66,21 @@ Vec3 curve_derivative(const CurveBlock& b, int s, float u) {
     return dt * t2;
 }
 
-float curve_speed(const CurveBlock& b, int s, float u) { return length(curve_derivative(b, s, u)); }
+float curve_speed(const CurveSegment& l, float u) { return length(curve_derivative(l, u)); }
+
+float curve_simpson(const CurveSegment& l, float a, float b_u, float speed_a, float speed_b) {
+    const float mid = (a + b_u) * 0.5f;
+    const float sum = (speed_a + curve_speed(l, mid) * 4.0f) + speed_b;
+    return (b_u - a) / 6.0f * sum;
+}
+
+Vec3 curve_eval(const CurveBlock& b, int s, float u) { return curve_eval(curve_segment(b, s), u); }
+Vec3 curve_derivative(const CurveBlock& b, int s, float u) { return curve_derivative(curve_segment(b, s), u); }
+float curve_speed(const CurveBlock& b, int s, float u) { return curve_speed(curve_segment(b, s), u); }
 
 float curve_arc_between(const CurveBlock& b, int s, float a, float b_u) {
-    const float mid = (a + b_u) * 0.5f;
-    const float sum = (curve_speed(b, s, a) + curve_speed(b, s, mid) * 4.0f) + curve_speed(b, s, b_u);
-    return (b_u - a) / 6.0f * sum;
+    const CurveSegment l = curve_segment(b, s);
+    return curve_simpson(l, a, b_u, curve_speed(l, a), curve_speed(l, b_u));
 }
 
 Vec3 curve_unit(Vec3 v, Vec3 fallback) {

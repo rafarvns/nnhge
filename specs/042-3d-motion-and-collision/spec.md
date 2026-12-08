@@ -3,7 +3,7 @@
 Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open
 questions); the eleven open questions decided 2026-12-08 under that delegation; [plan](plan.md) and
 [tasks](tasks.md) written 2026-12-08 (D72, D73); **part A implemented, console checks pending** (2026-12-08, on the
-PC; the independent review and the final Linux pass are the next step)
+PC and Linux; [reviewed](../../docs/reviews/2026-12-07-spec-042.md) with the final Linux pass the same day)
 Author: NNHGE maintainers · Date: 2026-12-07
 Depends on: [spec 026](../026-3d-foundation/spec.md) (`Vec3`, `Quat`, `Ray3`, `Sphere`, `Aabb3`, meshes),
 [spec 015](../015-tweens-and-timers/spec.md) (tween sets, the frame clock), [spec 014](../014-data-assets/spec.md)
@@ -224,7 +224,8 @@ All eleven are decided (2026-12-08, under the maintainer's delegation of 2026-12
   carried along the path (no flips, but roll depends on the path's history), and is a roll per control point
   (banking) wanted?
   **Decided (2026-12-08, delegated by the maintainer):** a fixed reference up per curve (default +y); the frame is
-  built by `look_rotation`'s rule, so where forward is parallel to the reference the up is ∓z, documented and never
+  built by `look_rotation`'s rule, so where forward is parallel to the reference the up is ±z (+z along +up, −z along −up, as measured
+  in the plan's T2.1 refinement), documented and never
   NaN. No carried frame and no roll per point (a game rolls the frame itself). Why: the smallest choice that meets
   FR-3; queries stay stateless (any distance, any order, the same bits), and it is what the first game's rail does.
 - [x] **Q5 Accuracy and memory.** The error bound of FR-2 (0.1 % proposed) against the table size per segment;
@@ -284,7 +285,7 @@ two written data forms are not):
    "models/drone"`.
 2. **No rotation kind in data files** (Q7) and **only a mesh reference** (Q8).
 3. **A fixed up direction** (Q4): the frame along a curve follows `look_rotation`'s rule; where the path runs along
-   the reference up, the frame's up turns to ∓z. No banking per point.
+   the reference up, the frame's up turns to ±z (+z along +up, −z along −up). No banking per point.
 4. **3D edges differ from 2D on purpose** (FR-10): a tangent ray hits and a start inside hits at distance 0, while
    spec 019's 2D queries count touching as not hitting.
 5. **`Sphere` and `Aabb3` move** from `<nnh/mesh.hpp>` to the new `<nnh/collision3d.hpp>` (Q9); the mesh header

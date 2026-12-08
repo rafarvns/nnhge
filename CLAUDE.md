@@ -358,7 +358,7 @@ gone). Release: the meter's arithmetic only, no stamp ([api/profile.md](docs/api
 [memory.md](docs/api/memory.md#what-each-region-s-stats-count), guide
 [testing on the console](docs/guides/testing-on-the-console.md#holding-60-hz)). Part B (the measured "Costs") after
 the console run.
-3D motion and collision (spec 042 part A, implemented, PC checks passed, **review, Linux final pass and console checks
+3D motion and collision (spec 042 part A, implemented, reviewed, PC and Linux checks passed, **console checks
 pending**; D72, D73; experimental; demo `examples/rail`, guide [models](docs/guides/models.md#moving-things-in-3d)):
 `<nnh/curve.hpp>` — `Curve3::create(CurveDesc{points, count 4..1024, closed, up, samples_per_segment 8..64})` (one
 block, tag `curve`; `bytes_for` + `create_in` over the game's storage allocates nothing; refusals name the point:

@@ -43,11 +43,28 @@ inline std::size_t curve_block_bytes(int count, bool closed, int samples) {
 
 /// Control point i with the phantom ends (open) or wrapped (closed), for i in −1..count.
 Vec3 curve_point(const CurveBlock& b, int i);
-/// Position and d(position)/du of segment `s` at local parameter u (0..1), by the pyramid in local terms.
+
+/// One segment's points (relative to P1) and knots (relative to t1), read once and reused by every evaluation in the
+/// segment: the same values, so the same bits, without four point lookups (and a closed curve's integer divisions,
+/// done in software on the 3DS) per evaluation.
+struct CurveSegment {
+    Vec3 origin, p0, p2, p3; // p1 = 0
+    float t0, t2, t3;        // t1 = 0
+};
+CurveSegment curve_segment(const CurveBlock& b, int s);
+/// Position, d(position)/du and |d(position)/du| of a segment at local parameter u (0..1), by the pyramid.
+Vec3 curve_eval(const CurveSegment& l, float u);
+Vec3 curve_derivative(const CurveSegment& l, float u);
+float curve_speed(const CurveSegment& l, float u);
+/// Simpson's rule for the arc length from u = a to b given the speeds at both ends (the one expression every caller
+/// shares, so a table entry and a Newton step agree bit for bit).
+float curve_simpson(const CurveSegment& l, float a, float b_u, float speed_a, float speed_b);
+
+/// The same, by segment index (the segment read each call).
 Vec3 curve_eval(const CurveBlock& b, int s, float u);
 Vec3 curve_derivative(const CurveBlock& b, int s, float u);
-/// |d(position)/du| and the arc length of segment `s` from u = a to b (Simpson's rule).
 float curve_speed(const CurveBlock& b, int s, float u);
+/// The arc length of segment `s` from u = a to b (Simpson's rule).
 float curve_arc_between(const CurveBlock& b, int s, float a, float b_u);
 /// The local parameter of sample j of a segment.
 inline float curve_sample_u(const CurveBlock& b, int j) { return static_cast<float>(j) / static_cast<float>(b.samples); }

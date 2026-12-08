@@ -57,9 +57,14 @@ detail::CurveBlock* build_block(const CurveDesc& d, void* raw, bool owned) {
     arc[0] = 0.0f;
     int at = 1;
     for (int s = 0; s < b->segments; ++s) {
+        // The segment read once; each sample's end speed is the next sample's start speed (the same value).
+        const detail::CurveSegment seg = detail::curve_segment(*b, s);
+        float speed_a = detail::curve_speed(seg, 0.0f);
         for (int j = 1; j <= b->samples; ++j, ++at) {
             const float a = detail::curve_sample_u(*b, j - 1), e = detail::curve_sample_u(*b, j);
-            arc[at] = arc[at - 1] + detail::curve_arc_between(*b, s, a, e);
+            const float speed_e = detail::curve_speed(seg, e);
+            arc[at] = arc[at - 1] + detail::curve_simpson(seg, a, e, speed_a, speed_e);
+            speed_a = speed_e;
         }
     }
     b->length = arc[b->sample_count() - 1];

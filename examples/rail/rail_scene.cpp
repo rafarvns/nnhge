@@ -118,6 +118,7 @@ void RailScene::pick(nnh::Vec2 pixel) {
     }
     picked_ = hit.index;
     tweens_.kill_target(&pop_[picked_]);
+    tweens_.kill_target(&spin_[picked_]); // a second pick turns on from where the first left it (no two writers)
     tweens_.from_to(&pop_[picked_], nnh::Vec3{1.8f, 1.8f, 1.8f}, kOne, nnh::Frames{24}, {.ease = nnh::Ease::BackOut});
     tweens_.by(&spin_[picked_], nnh::quat_axis_angle({0, 1, 0}, 3.0f), nnh::Frames{30}, {.ease = nnh::Ease::CubicOut});
     NNH_LOG_INFO(example, "rail: touch %.0f,%.0f picked marker %d (%s)", static_cast<double>(pixel.x),

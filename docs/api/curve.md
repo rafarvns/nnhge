@@ -155,7 +155,14 @@ binary search; the answers are the same bits.
 ## Costs
 
 Targets until the console run (spec 042 AC-11, pending): 64 position-and-frame queries under 0.2 ms on an Old 3DS
-(`examples/rail`, `bench curve`). If they miss, a smaller table (16 samples) is the lever.
+(`examples/rail`, `bench curve`).
+
+What a query by distance does: a search of the table (a binary search, or a cursor's short walk), the segment's four
+points read once, the speed at the sample's start, then three Newton steps of two speed evaluations each, then the
+position (and, for a frame, the derivative). The Newton steps are most of the cost and do not depend on the table's
+density: a smaller table saves memory and one step of the search, not time. A query per object per frame is the
+expected use; when many objects share one distance, ask once and reuse the answer. Measured in the simulator
+(`pc-dev`, 2026-12-08, `bench curve`): 0.060 ms for 64 frames, which is not the console's number.
 
 ## See also
 

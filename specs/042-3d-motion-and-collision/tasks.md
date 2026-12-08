@@ -1,7 +1,7 @@
 # Tasks 042: 3D motion and collision
 
 Status: approved 2026-12-08 (with plan.md, under the maintainer's delegation); **part A implemented 2026-12-08 (stages
-0–7 on the PC), console checks pending**; T7.4 (the independent review and the final Linux pass) is the next step
+0–7 on the PC and Linux, reviewed), console checks pending**; stage 8 (the console) is the next step
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
 Each task is one or a few TDD loops (test first, then code). `[P]` = can be done in parallel with the previous task.
@@ -54,7 +54,7 @@ data example's sum, the saves and localization goldens); `python -I scripts/docs
 - [x] **T2.1** The basis helper shared with `look_rotation` (no behaviour change: its tests unchanged) and
   `frame_at` — files: `engine/core/src/math3d/frame_basis.hpp`, `frame_basis.cpp`, the quaternion source that uses
   it, `curve_queries.cpp`, `tests/curve/test_curve_frame.cpp` — test: `curve_frame_is_orthonormal` (1,000
-  distances), `curve_frame_never_flips`, `curve_frame_vertical_stretch_is_documented` (∓z, never NaN), the existing
+  distances), `curve_frame_never_flips`, `curve_frame_vertical_stretch_is_documented` (±z: +z along +up; never NaN), the existing
   `math3d` tests and goldens unchanged — covers FR-3, AC-2
 - [x] **T2.2** Both `nearest` — files: `curve_nearest.cpp`, `tests/curve/test_curve_nearest.cpp` — test:
   `curve_nearest_round_trips_sampled_points` (500), `curve_nearest_matches_brute_force_off_the_curve`,
@@ -153,7 +153,7 @@ data example's sum, the saves and localization goldens); `python -I scripts/docs
   release — covers XII
 - [x] **T7.3** `CHANGELOG.md` Unreleased line; `docs/ROADMAP.md` (042 implemented, **console checks pending**);
   `CLAUDE.md` module paragraph and build lines (`nnh run rail [--pc] --script ...`); `specs/README.md` row
-- [ ] **T7.4** (next step; `scripts/vm_check.sh fast` passed with stage 7, see below) One independent review (`nnh-reviewer`) and one `final` Linux pass together
+- [x] **T7.4** ([review](../../docs/reviews/2026-12-07-spec-042.md), 2026-12-08) One independent review (`nnh-reviewer`) and one `final` Linux pass together
   (`scripts/vm_check.sh final`, `FUZZ="tests/fuzz_curve_ops tests/fuzz_data tests/fuzz_data_index"`); fixes
   re-checked with `fast`; the review in `docs/reviews/`
 - [x] **T7.5** spec, plan and tasks status → implemented, console checks pending
@@ -163,8 +163,10 @@ data example's sum, the saves and localization goldens); `python -I scripts/docs
 - [ ] **T8.1** `nnh run rail --script examples/rail/tests/check.nnhs` on the Old 3DS XL: the self-check sum equals
   the PC's and Linux's (FR-7), flight lines, pick, PNGs looked at — covers AC-10
 - [ ] **T8.2** `nnh run rail --script examples/rail/tests/bench.nnhs` (Development): the three costs and 60 Hz; the
-  budgets replace the targets in `curve.md`, `collision3d.md` and `tween.md` with the bench case and the date; if
-  the curve misses 0.2 ms, the Q5 fallback (S = 16, re-measured on the PC) — covers AC-11, Q5
+  budgets replace the targets in `curve.md`, `collision3d.md` and `tween.md` with the bench case and the date. A
+  smaller table does not make a query cheaper (the review found that the three Newton steps dominate and do not
+  depend on S): if the curve misses 0.2 ms, the budget is set from the run, and a cheaper query (fewer Newton steps,
+  which changes the bits and the error bound) is a new decision — covers AC-11, Q5
 
 ## Part B (later, not planned here)
 

@@ -10,8 +10,9 @@ namespace detail {
 
 CurveFrame curve_frame(const CurveBlock& b, const CurvePlace& at) {
     CurveFrame f;
-    f.position = curve_eval(b, at.segment, at.u);
-    const Vec3 derivative = curve_derivative(b, at.segment, at.u);
+    const CurveSegment seg = curve_segment(b, at.segment);
+    f.position = curve_eval(seg, at.u);
+    const Vec3 derivative = curve_derivative(seg, at.u);
     if (!usable(dot(derivative, derivative))) return f; // a standstill: the default basis
     const Vec3 tangent = curve_unit(derivative, {0, 0, -1});
     // look_basis falls back to a ±z up when the reference is parallel; if that is parallel too (a reference along z

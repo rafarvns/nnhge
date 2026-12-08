@@ -80,11 +80,14 @@ CurvePlace curve_locate(const CurveBlock& b, float d, int hint) {
     const int j = k - p.segment * b.samples;
     const float u_lo = curve_sample_u(b, j), u_hi = curve_sample_u(b, j + 1);
     float u = u_lo + (u_hi - u_lo) * f;
-    // Newton on arc(u_lo, u) = wanted, a fixed number of steps (the same work everywhere), kept in the sample.
+    // Newton on arc(u_lo, u) = wanted, a fixed number of steps (the same work everywhere), kept in the sample. The
+    // segment is read once and the speed at u_lo found once: each step evaluates the speed at u and at the midpoint.
+    const CurveSegment seg = curve_segment(b, p.segment);
+    const float speed_lo = curve_speed(seg, u_lo);
     for (int i = 0; i < kNewtonSteps; ++i) {
-        const float speed = curve_speed(b, p.segment, u);
+        const float speed = curve_speed(seg, u);
         if (!(speed > 0.0f)) break;
-        u -= (curve_arc_between(b, p.segment, u_lo, u) - wanted) / speed;
+        u -= (curve_simpson(seg, u_lo, u, speed_lo, speed) - wanted) / speed;
         u = u < u_lo ? u_lo : (u > u_hi ? u_hi : u);
     }
     p.u = u;

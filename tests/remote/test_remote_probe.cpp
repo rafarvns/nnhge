@@ -63,6 +63,7 @@ NNH_TEST(remote_probe_message_starts_probe_record_sent) {
     CHECK(r.frame == nnh::frame_count());
     CHECK(nnh::frame());
     CHECK(sent().count_of(wire::RecordType::ProbeResult) == 1); // once
+    nnh::shutdown();
 }
 
 NNH_TEST(remote_probe_no_record_without_message) {
@@ -77,6 +78,7 @@ NNH_TEST(remote_probe_no_record_without_message) {
     }
     CHECK(nnh::profile::headroom_result().state == HeadroomState::Done);
     CHECK(sent().count_of(wire::RecordType::ProbeResult) == 0);
+    nnh::shutdown();
 }
 
 NNH_TEST(remote_probe_cancel_message) {
@@ -99,4 +101,5 @@ NNH_TEST(remote_probe_cancel_message) {
     send(stamped(wire::probe_cancel_message(), 5)); // nothing runs: the last state again
     CHECK(nnh::frame());
     CHECK(result_record(r) && r.seq == 5 && r.state == static_cast<std::uint8_t>(HeadroomState::Cancelled));
+    nnh::shutdown();
 }

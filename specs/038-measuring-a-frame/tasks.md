@@ -1,6 +1,6 @@
 # Tasks 038: Measuring a frame
 
-Status: approved 2026-12-08 (with plan.md, under the maintainer's delegation); part A in progress
+Status: approved 2026-12-08 (with plan.md, under the maintainer's delegation); part A implemented 2026-12-08 (stages 0–7 but T7.5: the review and the final Linux pass are the next step), console checks pending (stage 8)
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
 Each task is one or a few TDD loops (test first, then code). `[P]` = can be done in parallel with the previous task.
@@ -130,7 +130,7 @@ warning; every earlier golden unchanged (`ui: PASS 30400DA6`, localization `2180
 
 ## Stage 7 — Release, docs, review
 
-- [ ] **T7.1** Release: an example calling the meter, the probe, `busy`, the parts and the `new` count builds in
+- [x] **T7.1** Release: an example calling the meter, the probe, `busy`, the parts and the `new` count builds in
   `pc-release` and `3ds-release`; `scripts/check_release_strings.sh` finds none of the spec's strings; `hello`'s
   Release `.text` = stage 0's — files: plan.md ("Stage 7 results") — covers FR-17 (AC-12)
 - [x] **T7.2** `examples/models/tests/parts.nnhs` (the Q1 spike: a fill-heavy and a draw-heavy case of the same CPU

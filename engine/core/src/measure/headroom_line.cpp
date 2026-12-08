@@ -9,8 +9,8 @@ namespace nnh::profile {
 int format(char* out, std::size_t size, const HeadroomResult& r) {
     if (size == 0) return 0;
     const std::size_t room = size < kMeterLineChars ? size : kMeterLineChars;
-    char headroom[16];
-    char grid[16];
+    char headroom[48];
+    char grid[48];
     nnh::detail::ms_text(headroom, sizeof headroom, r.headroom, 2);
     nnh::detail::ms_text(grid, sizeof grid, r.grid, 2);
     const char* measured = r.verdict == Verdict::MeasuredOnly ? " measured only" : "";

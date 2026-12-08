@@ -48,6 +48,11 @@ forbidden="$forbidden"'|rebuild and restart|chunk at the wrong offset|reload_rec
 
 # The subnormal watch (spec 037 FR-15, AC-7): the warnings and the watch's symbols (Release watches nothing).
 forbidden="$forbidden"'|too small for the 3DS|cannot treat tiny floats|subnormal_watch'
+# Measuring a frame (spec 038 FR-17, AC-12): the probe's refusal and the engine side's symbols, the Frame page, the
+# busy load's assert, the stamps and the operator new hook (Release takes no stamp and hooks nothing). The meter's and
+# the probe's lines stay possible in a game that formats them itself (format() works in every build).
+forbidden="$forbidden"'|headroom: refused|busy[(][)]: at most|gpu: not measured here|targets %[.]2f MB'
+forbidden="$forbidden"'|headroom_run|stamp_present|frame_page_draw|count_new_hook|busy_for|probe_wire'
 if grep -aEq "$forbidden" "$binary"; then
     echo "FAIL: $binary contains debug-only strings:"
     grep -aEo "$forbidden" "$binary" | sort -u

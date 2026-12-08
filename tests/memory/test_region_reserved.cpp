@@ -1,6 +1,7 @@
 // VRAM in use (spec 038 T6.2, FR-13, AC-8): the bytes a platform holds outside alloc() are in region_stats(), under the
 // engine tag "targets", and the region's total is the sum of its tags.
 
+#include "nnh/app.hpp"
 #include "nnh/memory.hpp"
 #include "nnh/platform_fake.hpp"
 #include "test.hpp"
@@ -11,11 +12,17 @@ using nnh::MemRegion;
 
 namespace {
 NNH_MEM_TAG(reserved_test);
+
+/// No engine running (its blocks would outlive mem::reset()), fresh stats and fake.
+void fresh() {
+    nnh::shutdown();
+    fake::reset();
+    mem::reset();
+}
 } // namespace
 
 NNH_TEST(reserved_in_region_stats) {
-    fake::reset();
-    mem::reset();
+    fresh();
     CHECK(mem::region_stats(MemRegion::Vram).bytes == 0);
     fake::set_region_reserved(MemRegion::Vram, 1'036'800);
     CHECK(mem::region_reserved(MemRegion::Vram) == 1'036'800);
@@ -27,8 +34,7 @@ NNH_TEST(reserved_in_region_stats) {
 }
 
 NNH_TEST(targets_tag_reads_reserved) {
-    fake::reset();
-    mem::reset();
+    fresh();
     CHECK(mem::tag_stats(mem::engine_targets_tag()).bytes == 0);
     fake::set_region_reserved(MemRegion::Vram, 4096);
     fake::set_region_reserved(MemRegion::Linear, 100);
@@ -41,8 +47,7 @@ NNH_TEST(targets_tag_reads_reserved) {
 }
 
 NNH_TEST(sum_of_tags_is_total) {
-    fake::reset();
-    mem::reset();
+    fresh();
     fake::set_region_reserved(MemRegion::Vram, 768'000);
     void* block = mem::alloc(MemRegion::Vram, NNH_MEM_TAG_REF(reserved_test), 8192);
     CHECK(block != nullptr);

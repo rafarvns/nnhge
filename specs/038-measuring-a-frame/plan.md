@@ -1,6 +1,6 @@
 # Plan 038: Measuring a frame
 
-Status: approved 2026-12-08 (written under the maintainer's delegation of specs 035–042; decisions D70, D71); part A to be built next
+Status: approved 2026-12-08 (written under the maintainer's delegation of specs 035–042; decisions D70, D71); part A implemented 2026-12-08, console checks pending
 Spec: [spec.md](spec.md) · Tasks: [tasks.md](tasks.md)
 
 **Part A** is built now, on the PC, the Linux VM and in the 3DS code: the frame meter and its verdict (FR-1 – FR-3), the
@@ -390,6 +390,43 @@ With the defaults (K = 64): 1 + 7 + 2 windows of 70 frames ≈ 700 frames ≈ 12
 - Refinements: `kMeterLineChars` is 128 (the door run's label and a measured-only line need 121); a frame of 0 or less is not
   a frame (`add()`), so a Release build's `update()` counts nothing; `FrameMeter` has a non-explicit default constructor
   (arrays of meters); the gate's trial lines say `lost N slots in M frames` (a stall loses several).
+
+## Stages 3–6 refinements
+
+- `profile::scope(name)` adds up every scope of that text (the engine records `transition` from two places).
+- The probe's search state lives in `headroom_search.*` (pure), its engine side in `headroom_run.cpp`, reached through a
+  present hook (`g_present_hook`, null unless a probe runs), so a game that never probes links none of it. An
+  out-of-range `HeadroomDesc` is refused with a log line rather than an assert (the remote checks the same ranges).
+  `busy()` gives up after a million equal clock reads (a test's stopped clock never hangs).
+- The probe's line (`format(HeadroomResult)`) is its own pure file, `headroom_line.cpp`, compiled into `nnh` too: the
+  script runner prints the console's text. A ProbeResult's `frame` is the frame starting when it was sent; after a
+  `headroom` line the script's clock goes on at that frame + 1, or at it while the script has the game paused.
+- Measuring one part of a *held* frame needs `step 1` after the `set`: the held frame is a replay of recorded draws.
+- `examples/models`' probe page registers its live values in its constructor (a script resolves names when it sends
+  them) and lives in `frame_probe_scene.*` (LEFT; `MODELS_DEMO=probe`); it also logs `vram:` (T6.3 in this page, not the
+  check mode) and the clock read's cost (T7.2). `examples/foundation` holds the instruments (`news.*`).
+- The overlay's live pages keep their numbers (1 Tunables, 2 Watches); the Frame page is 3, second in the cycle. Its
+  meter skips the first draw after opening (it reads the frame before).
+- `nnh::count_new` is an object library, linked by `COUNT_NEW` only in Debug and Development; the test framework's counter
+  feeds the count through `alloc_counter::on_new()` (the tool tests link the framework without the engine).
+- The model report is `nnh_meshes/<name>.nnhmesh.txt` (beside `<name>.nnhmesh.d`); "in the file" counts each POSITION
+  accessor the placed primitives use once.
+
+## Stage 7 results (2026-12-08)
+
+- `ctest` pc-release: 367 of 367 (consumer-full included). pc-debug: see the final pass below.
+- 3ds-release and 3ds-dev build without a warning (a `-Wformat-truncation` warning in the line helpers fixed).
+- `hello` Release: 3DS `.text` 202 556 bytes (stage 0: 202 540; +16: `region_stats()` asks the platform for the targets'
+  bytes, FR-13's own cost). PC: the spec's symbols in `hello.exe` are about 300 bytes (`region_reserved`,
+  `engine_targets_tag`, the three platform queries); the stage 0 figure of the PC binary was from an older build and is
+  not comparable.
+- `scripts/check_release_strings.sh` (with spec 038's strings): the `.3dsx` of hello, foundation and models and the
+  `.exe` of the same pass. The 3DS `hello.elf` lists `dev_pause.hpp` in its DWARF line tables (no symbol): the `.elf`
+  keeps DWARF, so check the `.3dsx`, as the script's comment says for live values.
+- Measured in the simulator (pc-debug, software renderer): a clock read about 112 ns (four per frame: 0.45 µs); the
+  console's number is stage 8's (`parts.nnhs`).
+- Found, not fixed (not this spec's): after a script fails with messages already sent for later frames, `nnh`'s Bye
+  (frame 0 = "now") is refused as out of order, so the game never quits and `nnh` waits until stopped.
 
 ## Constitution Check (after design)
 

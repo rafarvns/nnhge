@@ -29,8 +29,8 @@ int FrameMeter::format(char* out, std::size_t size, const char* label) const {
     if (counts_.frames == 0) {
         return nnh::detail::line_finish(out, size, std::snprintf(out, room, "%s%sno frames", label, sep));
     }
-    char worst[16];
-    char avg[16];
+    char worst[48];
+    char avg[48];
     nnh::detail::ms_text(worst, sizeof worst, counts_.worst, 1);
     nnh::detail::ms_text(avg, sizeof avg, counts_.average(), 1);
     const int n = std::snprintf(out, room, "%s%s%d frames, %d slots lost, %d late, %d stalls, worst %s ms, avg %s ms: %s",

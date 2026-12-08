@@ -83,7 +83,8 @@ function(nnh_add_game target)
     add_executable(${target} ${G_SOURCES})
     target_link_libraries(${target} PRIVATE nnh::engine)
     if(G_COUNT_NEW)
-        target_link_libraries(${target} PRIVATE nnh::count_new) # spec 038: its object replaces operator new
+        # spec 038: its object replaces operator new; Release links nothing (the file is empty there too)
+        target_link_libraries(${target} PRIVATE $<$<NOT:$<CONFIG:Release,MinSizeRel>>:nnh::count_new>)
     endif()
     _nnh_game_target_defaults(${target})
     # The game's title is the default window title (AppConfig::title), escaped for a C string.

@@ -1,6 +1,6 @@
 # Plan 038: Measuring a frame
 
-Status: approved 2026-12-08 (written under the maintainer's delegation of specs 035–042; decisions D70, D71); part A implemented 2026-12-08, console checks pending
+Status: approved 2026-12-08 (written under the maintainer's delegation of specs 035–042; decisions D70, D71); part A implemented 2026-12-08, console checks pending; [reviewed](../../docs/reviews/2026-12-07-spec-038.md) and checked on Linux (final pass) the same day
 Spec: [spec.md](spec.md) · Tasks: [tasks.md](tasks.md)
 
 **Part A** is built now, on the PC, the Linux VM and in the 3DS code: the frame meter and its verdict (FR-1 – FR-3), the

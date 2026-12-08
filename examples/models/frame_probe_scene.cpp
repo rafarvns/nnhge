@@ -36,6 +36,8 @@ FrameProbeScene::FrameProbeScene(World& world, Demos& demos) : world_(world), de
     tunes_[3] = nnh::live::action("probe/parts", &parts_action, this);
     tunes_[4] = nnh::live::action("probe/vram", &vram_action, this);
     tunes_[5] = nnh::live::action("probe/clock", &clock_action, this);
+    tunes_[6] = nnh::live::action("probe/keep", &keep_action, this);
+    tunes_[7] = nnh::live::action("probe/judge", &judge_action, this);
 }
 
 void FrameProbeScene::on_enter() {
@@ -154,3 +156,19 @@ void FrameProbeScene::log_clock() const {
 void FrameProbeScene::parts_action(void* self) { static_cast<FrameProbeScene*>(self)->log_parts(); }
 void FrameProbeScene::vram_action(void* self) { static_cast<FrameProbeScene*>(self)->log_vram(); }
 void FrameProbeScene::clock_action(void* self) { static_cast<FrameProbeScene*>(self)->log_clock(); }
+
+void FrameProbeScene::keep_action(void* self) {
+    auto& s = *static_cast<FrameProbeScene*>(self);
+    if (s.kept_count_ == kProbeKept) s.kept_count_ = 0; // an eighth starts a new set
+    s.kept_[s.kept_count_++] = nnh::profile::headroom_result();
+    char line[nnh::profile::kMeterLineChars];
+    nnh::profile::format(line, sizeof line, s.kept_[s.kept_count_ - 1]);
+    NNH_LOG_INFO(example, "probe: kept %d, %s", s.kept_count_, line);
+}
+
+void FrameProbeScene::judge_action(void* self) {
+    auto& s = *static_cast<FrameProbeScene*>(self);
+    char line[160];
+    judge_probes(s.kept_, s.kept_count_, line, static_cast<int>(sizeof line));
+    NNH_LOG_INFO(example, "%s", line);
+}

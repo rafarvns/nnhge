@@ -1,6 +1,6 @@
 # Spec 038: Measuring a frame
 
-Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions); the twelve open questions decided under that delegation when the plan was written (2026-12-08): [plan](plan.md), [tasks](tasks.md), decisions D70 and D71; part A (the tooling) implemented 2026-12-08, console checks pending; part B (the measured "Costs", a console session) after part A's console run
+Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions); the twelve open questions decided under that delegation when the plan was written (2026-12-08): [plan](plan.md), [tasks](tasks.md), decisions D70 and D71; part A (the tooling) implemented 2026-12-08, console checks pending; [reviewed](../../docs/reviews/2026-12-07-spec-038.md) and checked on Linux (final pass) the same day; part B (the measured "Costs", a console session) after part A's console run
 Author: NNHGE maintainers · Date: 2026-12-07
 Depends on: [spec 002](../002-core-foundation/spec.md) (profile scopes, memory regions and stats, the debug
 overlay, build flavors), [spec 013](../013-console-remote/spec.md) (`.nnhs` scripts and the log connection),

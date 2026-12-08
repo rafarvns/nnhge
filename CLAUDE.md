@@ -506,7 +506,7 @@ build/pc-debug/tools/nnh/nnh run live [--pc] --tunes build/logs/<game>-<date>-<t
 NNH_SIM_SUBNORMALS=flush build/pc-debug/tools/nnh/nnh run determinism [--pc] --script examples/determinism/tests/check.nnhs   # the kit: frame sums, self-check 56A3FAFD, bench (also probe.nnhs; subnormals.nnhs is PC only)
 DETERMINISM_SHOT=slow NNH_EXIT_AFTER_FRAMES=60 NNH_SCREENSHOT=build/slow.png build/pc-debug/examples/determinism/determinism.exe   # stars|slow|hold; DETERMINISM_DEMO=check|bench|probe|walk
 NNH_SIM_SUBNORMALS=flush build/pc-debug/tests/nnh_tests.exe   # the unit tests with the console's float mode (three known differences: plan 037)
-build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/probe.nnhs   # spec 038: headroom of an empty frame, a 2 ms load, a held frame with a part hidden
+build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/probe.nnhs   # spec 038: seven probes (empty twice, a 2 ms load, the ship running and held), then probe/judge: PASS (AC-4)
 build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/parts.nnhs   # the frame's parts, fill vs draws, the Frame page (Q1 spike on the console)
 build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/vram.nnhs    # VRAM: the render targets (1996800 with 3D)
 build/pc-debug/tools/nnh/nnh run foundation [--pc] --script examples/foundation/tests/news.nnhs   # COUNT_NEW: 1 new per frame, 600 over 600

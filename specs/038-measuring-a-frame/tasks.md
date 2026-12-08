@@ -1,6 +1,6 @@
 # Tasks 038: Measuring a frame
 
-Status: approved 2026-12-08 (with plan.md, under the maintainer's delegation); part A implemented 2026-12-08 (stages 0–7 but T7.5: the review and the final Linux pass are the next step), console checks pending (stage 8)
+Status: approved 2026-12-08 (with plan.md, under the maintainer's delegation); part A implemented 2026-12-08 (stages 0–7); [reviewed](../../docs/reviews/2026-12-07-spec-038.md) and checked on Linux (final pass) the same day; console checks pending (stage 8)
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
 Each task is one or a few TDD loops (test first, then code). `[P]` = can be done in parallel with the previous task.
@@ -145,14 +145,17 @@ warning; every earlier golden unchanged (`ui: PASS 30400DA6`, localization `2180
   `.nnhs` line and the typed command stable from their release), `CHANGELOG.md` (Unreleased: the meter, the probe, the
   parts, `COUNT_NEW`, `region_stats(Vram)` now counts the targets), `docs/ROADMAP.md` (038 part A implemented,
   **console checks pending**), `CLAUDE.md`'s summary and commands, specs/README.md — covers FR-17
-- [ ] **T7.5** One independent review and one `final` Linux pass (VM 120), then fixes re-checked with `fast`; spec,
-  plan and tasks status → part A implemented, console checks pending
+- [x] **T7.5** One independent review and one `final` Linux pass (VM 120), then fixes re-checked with `fast`; spec,
+  plan and tasks status → part A implemented, console checks pending — done 2026-12-08
+  ([review](../../docs/reviews/2026-12-07-spec-038.md): three findings fixed, `count_new_nothrow`,
+  `headroom_settle_frames_left_out`, `probe/judge`)
 
 ## Stage 8 — part A's console checks (pending: the maintainer presses Y)
 
 - [ ] **T8.1** AC-2: `level.nnhs`, `doors.nnhs`, `gate.nnhs` (3ds-dev) give the PASS or FAIL they gave before
 - [ ] **T8.2** AC-4: `examples/models/tests/probe.nnhs`: empty vs 2 ms load differ by 2 ms within one grid step; two
-  runs agree within one step; a case under 30 s; held frame with a part off = running difference
+  runs agree within one step; a case under 30 s; held frame with a part off = running difference — judged by the
+  example itself since the review: the script's last line expects `probe: judge ...: PASS` (3ds-dev)
 - [ ] **T8.3** AC-5 and the Q1 spike: `parts.nnhs`: the Frame page's GPU share larger for the fill case; citro3d's time
   usable or the one-line fallback (`gpu_frame_time` false); the stamps' measured cost into `profile.md`
 - [ ] **T8.4** AC-7: `examples/foundation/tests/news.nnhs` on the console; AC-8: `vram.nnhs` (targets not 0, sum of tags

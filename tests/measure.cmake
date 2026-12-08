@@ -27,6 +27,14 @@ nnh_engine_options(count_new_own_operator)
 add_test(NAME count_new_own_operator COMMAND count_new_own_operator)
 set_tests_properties(count_new_own_operator PROPERTIES PASS_REGULAR_EXPRESSION "own operator new: [0-9]+ news, PASS")
 
+# The COUNT_NEW hook keeps the nothrow contract (review 2026-12-07): an allocation it can't serve returns null.
+add_executable(count_new_nothrow measure/count_new_nothrow.cpp)
+target_link_libraries(count_new_nothrow PRIVATE nnh::count_new nnh::core nnh::platform_fake)
+nnh_engine_options(count_new_nothrow)
+add_test(NAME count_new_nothrow COMMAND count_new_nothrow)
+set_tests_properties(count_new_nothrow PROPERTIES PASS_REGULAR_EXPRESSION "count_new nothrow: PASS"
+                     ENVIRONMENT "ASAN_OPTIONS=allocator_may_return_null=1")
+
 # The examples' scripts in the simulator (AC-3, AC-7, AC-8): measured only, so they pass on any PC.
 if(NNH_PLATFORM STREQUAL "pc" AND NOT CMAKE_BUILD_TYPE STREQUAL "Release")
     set(_me_env "SDL_VIDEO_DRIVER=offscreen;SDL_RENDER_DRIVER=software;NNH_SIM_RENDERER=sdl;SDL_AUDIO_DRIVER=dummy")

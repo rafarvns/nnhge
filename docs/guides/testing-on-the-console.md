@@ -230,7 +230,7 @@ headroom window 120 grid 0.5 strict within 3600
   frame is drawn again without it), `headroom`, `set game/clouds true`, `step 1`, `headroom`. `headroom` is allowed while
   paused: paused ticks are display frames for the probe.
 - Typed in interactive `nnh run`: `headroom [window N] [grid MS] [strict]` prints the line when it ends.
-- Example: `examples/models/tests/probe.nnhs` (an empty frame twice, a known 2 ms load, the scene running and held).
+- Example: `examples/models/tests/probe.nnhs` (an empty frame twice, a known 2 ms load, the scene running and held with a part on and off; `action probe/keep` after each probe, then `action probe/judge` prints the verdict).
 
 ## Checking that the console plays like the PC
 

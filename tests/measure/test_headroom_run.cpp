@@ -154,6 +154,39 @@ NNH_TEST(headroom_probe_overshooting_load_inconclusive) {
     nnh::shutdown();
 }
 
+namespace {
+
+/// A probe (grid 1 ms, settle 1, window 10, no confirmation) over 2 ms frames, but the frame at `slow_position` of every
+/// trial (0 = the settle frame, 1 = the window's first) takes 40 ms: two slots lost.
+nnh::profile::HeadroomResult probe_with_slow_frame(int slow_position) {
+    restart();
+    CHECK(nnh::frame());
+    CHECK(nnh::profile::headroom_start(quick(kMs, 0, 1)));
+    // Present point n (0 = the one that started it) closes the interval run before it; trials hold 11 of them from n = 1.
+    for (int n = 0; n < 3000 && nnh::profile::headroom_result().state == HeadroomState::Running; ++n) {
+        const bool slow = n >= 1 && (n - 1) % 11 == slow_position;
+        fake::advance_time(Duration{slow ? 40 * kMs : 2 * kMs});
+        CHECK(nnh::frame());
+    }
+    const auto r = nnh::profile::headroom_result();
+    nnh::shutdown();
+    return r;
+}
+
+} // namespace
+
+NNH_TEST(headroom_settle_frames_left_out) {
+    if constexpr (!nnh::build::kDevToolsEnabled) return;
+    const auto settled = probe_with_slow_frame(0); // the settle frame isn't measured: every trial holds
+    CHECK(settled.state == HeadroomState::Done);
+    CHECK(!settled.losing);
+    CHECK(settled.headroom.ns == 16 * kMs);
+    const auto measured = probe_with_slow_frame(1); // the window's first frame is: even the baseline loses slots
+    CHECK(measured.state == HeadroomState::Done);
+    CHECK(measured.losing);
+    CHECK(measured.windows == 2);
+}
+
 NNH_TEST(headroom_start_twice_refused) {
     if constexpr (!nnh::build::kDevToolsEnabled) return;
     restart();

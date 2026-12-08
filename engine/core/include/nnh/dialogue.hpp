@@ -209,8 +209,9 @@ struct CinematicSkipRequested {
 };
 
 /// The cinematic mode: a value the game owns. While active, the game's input reads idle (a blocker of its own; held
-/// controls wait for their release when it ends), the mode reads its advance and skip buttons below the block, and
-/// draw() shows the bars. Not movable; destroying it ends it (block lifted, no event).
+/// controls wait for their release when it ends), the mode reads its advance and skip buttons below the block (not
+/// while the debug overlay's live panel has the controls), and draw() shows the bars. Not movable; destroying it ends it
+/// (block lifted, no event).
 class Cinematic {
 public:
     Cinematic() = default;
@@ -275,7 +276,8 @@ struct SubtitleStyle {
 namespace dialogue {
 
 /// FR-12: a queue's shown line as pages in `box`: the speaker on top, the page (the lines that fit) holding the last
-/// visible character, a "more" mark when that page shows whole and more follow. Public gfx calls only; no allocation.
+/// visible character, a "more" mark when that page shows whole and more follow. A line of at most 32 wrapped lines (more
+/// asserts; Release draws the first 32). Public gfx calls only; no allocation.
 void draw_subtitle(Screen screen, Rect box, const DialogueQueue& queue, const SubtitleStyle& style = {});
 
 } // namespace dialogue

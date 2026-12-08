@@ -69,6 +69,10 @@ void detail::input_block(InputBlocker who, bool on) {
     g_input_filter = g_block.needed() ? &run_filter : nullptr;
 }
 
+bool detail::input_blocked_by(InputBlocker who) {
+    return g_input_filter != nullptr && (g_block.blockers & static_cast<std::uint8_t>(who)) != 0;
+}
+
 void input::set_blocked(bool blocked) { detail::input_block(detail::InputBlocker::Game, blocked); }
 
 bool input::blocked() { return detail::g_input_filter != nullptr && g_block.blocking(); }

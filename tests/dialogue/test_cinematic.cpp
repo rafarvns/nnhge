@@ -1,9 +1,10 @@
 // The cinematic mode (spec 036 FR-14 – FR-16, AC-6): the game reads idle controls while A and START reach the mode; a
 // button held when it ends reads released until released; hold-to-skip publishes once at N frames; started and ended
 // once each; advance reaches the queue; a button held at begin counts only after its release; two modes share one
-// blocker; a bound mode is over on the frame its scene exits.
+// blocker; a bound mode is over on the frame its scene exits; the live panel's controls don't reach it.
 
 #include "dialogue_fixture.hpp"
+#include "input/input_block.hpp"
 #include "nnh/input.hpp"
 #include "nnh/scene.hpp"
 
@@ -174,4 +175,29 @@ NNH_TEST(bound_mode_over_on_scene_exit_frame) {
         frame();
         CHECK(counts.started == 1 && counts.ended == 1);
     }
+}
+
+// Review 2026-12-07: while the debug overlay's live panel has the controls (the DevPanel blocker), A and START belong
+// to the panel: the mode reads neither, and a button still held when the panel lets go counts only after its release.
+NNH_TEST(dev_panel_controls_do_not_reach_mode) {
+    start();
+    Counts counts;
+    nnh::DialogueQueue q = make(simple());
+    q.say({.text = "Hello there", .id = 1});
+    Cinematic c;
+    c.begin({.queue = &q});
+    nnh::detail::input_block(nnh::detail::InputBlocker::DevPanel, true);
+    step(c, bit(Button::A));
+    step(c, 0);
+    step(c, bit(Button::Start));
+    CHECK(!q.fully_visible() && !c.skip_requested());
+    nnh::detail::input_block(nnh::detail::InputBlocker::DevPanel, false);
+    step(c, bit(Button::Start)); // held from the panel's time: not a press for the mode
+    CHECK(!c.skip_requested());
+    step(c, 0);
+    step(c, bit(Button::Start));
+    CHECK(c.skip_requested());
+    frame();
+    CHECK(counts.skips == 1);
+    c.end();
 }

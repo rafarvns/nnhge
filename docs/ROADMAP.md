@@ -444,8 +444,8 @@ spec; the order below is a proposal.
      queue timed in whole frames with voices on a `SoundChannel`, a cinematic mode with bars, its own input blocker,
      advance and skip, the ready subtitle), stable text additions (a line window and `max_chars` in `TextOptions`,
      `gfx::measure_lines`, `Ui::set_reveal_chars`), `examples/dialogue` (self-check `30B775F9`), the guide
-     [Dialogue and cutscenes](guides/dialogue-and-cutscenes.md); checked on the PC; pending: the independent review and
-     the final Linux pass, then `check.nnhs` and `bench.nnhs` on the Old 3DS XL (the sum, 60 Hz, the update costs, by
+     [Dialogue and cutscenes](guides/dialogue-and-cutscenes.md); reviewed ([review](reviews/2026-12-07-spec-036.md)) and checked on
+     the PC and Linux; pending: `check.nnhs` and `bench.nnhs` on the Old 3DS XL (the sum, 60 Hz, the update costs, by
      eye and ear: the subtitle keeps pace with the voice); part B (the bars' stereo depth with 041, pages from 039's
      cache) later
    - [ ] [040 3D presentation](../specs/040-3d-presentation/spec.md)

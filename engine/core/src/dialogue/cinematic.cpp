@@ -1,6 +1,7 @@
 // The cinematic mode (spec 036 FR-13 – FR-16, D62): bars in and out over whole frames, a blocker of its own (counted
 // over the active modes), the advance and skip buttons read from the engine's raw buttons below the block. A button
-// held when the mode begins counts only after its release, so the press that started a cutscene doesn't skip it.
+// held when the mode begins counts only after its release, so the press that started a cutscene doesn't skip it. While
+// the debug overlay's live panel has the controls (the DevPanel blocker), the mode reads none of them.
 
 #include "dialogue/cinematic_internal.hpp"
 #include "input/input_block.hpp"
@@ -71,6 +72,11 @@ void Cinematic::update() {
         phase_ = 0;
     }
     if (!active_) return;
+    if (detail::input_blocked_by(detail::InputBlocker::DevPanel)) { // the live panel's controls: buttons down now
+        advance_armed_ = skip_armed_ = false;                         // count only after their release
+        skip_held_ = 0;
+        return;
+    }
     const std::uint32_t held = detail::input_engine_held_mask();
     const std::uint32_t pressed = detail::input_engine_pressed_mask();
     if (!advance_armed_ && (held & options_.advance) == 0) advance_armed_ = true;

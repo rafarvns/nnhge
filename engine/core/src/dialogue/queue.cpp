@@ -69,7 +69,9 @@ Result<DialogueQueue> DialogueQueue::create(const DialogueDesc& desc) {
     const std::size_t records = detail::align8(sizeof(detail::LineRecord) * static_cast<std::size_t>(desc.capacity));
     const std::size_t bytes = header + records + static_cast<std::size_t>(desc.text_bytes);
     MemTag& tag = NNH_MEM_TAG_REF(dialogue);
-    auto* raw = static_cast<unsigned char*>(mem::alloc(MemRegion::Heap, tag, bytes, 8));
+    // aligned as the block asks: its resolver's storage is aligned as std::max_align_t (16 on i386 and x86-64)
+    constexpr std::size_t align = alignof(detail::DialogueBlock) > 8 ? alignof(detail::DialogueBlock) : 8;
+    auto* raw = static_cast<unsigned char*>(mem::alloc(MemRegion::Heap, tag, bytes, align));
     if (raw == nullptr) return Error::make(ErrorCode::OutOfMemory, "dialogue: no memory for a queue (%zu bytes)", bytes);
     auto* b = ::new (raw) detail::DialogueBlock{};
     b->records = reinterpret_cast<detail::LineRecord*>(raw + header);

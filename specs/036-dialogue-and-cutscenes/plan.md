@@ -1,6 +1,6 @@
 # Plan 036: Dialogue lines and cutscene presentation
 
-Status: approved 2026-12-07 (written under the maintainer's delegation of specs 035–042; decisions D62, D63); **part A implemented 2026-12-07, console checks pending** ([results](#part-a-results))
+Status: approved 2026-12-07 (written under the maintainer's delegation of specs 035–042; decisions D62, D63); **part A implemented 2026-12-07, console checks pending** ([results](#part-a-results), [review](../../docs/reviews/2026-12-07-spec-036.md))
 Spec: [spec.md](spec.md) · Tasks: [tasks.md](tasks.md)
 
 **Part A** is the whole spec (FR-1 to FR-17) and is built now, on the PC and the Linux VM; the console checks
@@ -377,8 +377,9 @@ Baseline at `1061408` (2026-12-07): `nnh_tests` 4301 tests, 0 failures (pc-debug
 
 ## Part A results
 
-Built 2026-12-07 on the PC (T7.2's independent review and `final` Linux pass come next; the console checks, stage 8,
-wait for the maintainer):
+Built 2026-12-07 on the PC, reviewed and checked on Linux the same day ([review](../../docs/reviews/2026-12-07-spec-036.md): the block now
+allocated with its type's alignment, which the 32-bit run needed; the mode reads no button while the live panel has the
+controls); the console checks, stage 8, wait for the maintainer:
 
 - **Tests.** 67 new unit tests (text window, `measure_lines`, `set_reveal_chars`, timing, ring, queue, events,
   voice, scenes, the cinematic mode, its bars, the subtitle, no allocation over 600 frames); mutation check: moving a
@@ -391,8 +392,9 @@ wait for the maintainer):
 - **Size.** 3ds-release `hello` `.text` 202 116 bytes, unchanged (growth 0 ≤ 32 B); `dialogue.elf` `.text` 335 040.
   3ds-release and 3ds-dev build without a warning; `check_release_strings.sh` is clean on the `.3dsx` files.
 - **Linux (`vm_check.sh fast`, GCC 13 and clang 18 ASan/UBSan):** `nnh_tests` 4368 tests, 0 failures in both;
-  `nnh_assetc_tests` 333 and `nnh_tool_tests` 403, 0 failures. No new fuzz target. The self-check on Linux comes with
-  T7.2's `final` pass (full ctest).
+  `nnh_assetc_tests` 333 and `nnh_tool_tests` 403, 0 failures. No new fuzz target. **`final`** (with the review):
+  GCC 13 full ctest green, the self-check `30B775F9` equal on Linux; GCC 14 and ASan/UBSan 0 failures; the 32-bit
+  run crashed in `create()` (a misaligned block), fixed, then 32-bit 4370 tests, 0 failures, plain and under ASan.
 - **Link.** `dialogue_queue_only_links_no_drawing` (pc-release): a queue-only program has no `gfx::draw_text`,
   `draw_text_layout`, `fill_rect`, `Cinematic`, `bar_rects` or `draw_subtitle`.
 

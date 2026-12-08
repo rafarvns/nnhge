@@ -1,6 +1,6 @@
 # Tasks 036: Dialogue lines and cutscene presentation
 
-Status: approved 2026-12-07 (with plan.md, under the maintainer's delegation); **part A implemented 2026-12-07** (stages 0–6 and T7.1 done on the PC; T7.2, the independent review and the `final` Linux pass, is next; **console checks pending**: stage 8)
+Status: approved 2026-12-07 (with plan.md, under the maintainer's delegation); **part A implemented 2026-12-07, console checks pending** (stages 0–7 done: reviewed, checked on the PC and Linux; stage 8, the console checks, waits for the maintainer)
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
 Each task is one or a few TDD loops (test first, then code). `[P]` = can be done in parallel with the previous task.
@@ -87,15 +87,17 @@ C5EF1A84`, `camera: PASS 5201E6CF`, `queries: PASS 4ACAA177`, `prefabs: PASS 7BB
 - [x] **T4.3** `begin`, `end`, `update`, controls, skip — files: `src/dialogue/cinematic.cpp`,
   `tests/dialogue/test_cinematic.cpp` — test: AC-6 (`game_reads_idle_controls_reach_mode`,
   `held_at_end_reads_released_until_released`, `hold_skip_one_event_at_n_none_at_n_minus_1`,
-  `started_and_ended_once`), `advance_calls_the_queue`, `scripted_press_reaches_mode`, `two_modes_one_blocker` —
-  covers FR-14, FR-15, FR-16
+  `started_and_ended_once`), `advance_calls_the_queue`, `button_held_at_begin_counts_after_release`,
+  `two_modes_one_blocker`; scripted presses reaching the mode: the ctest `dialogue_check_script_pc` (`tap A`, `tap
+  START` in `check.nnhs`); after the review, `dev_panel_controls_do_not_reach_mode` — covers FR-14, FR-15, FR-16
 - [x] **T4.4** Scene binding — files: `src/dialogue/cinematic_scene.cpp`, `tests/dialogue/test_cinematic.cpp` —
   test: `bound_mode_over_on_scene_exit_frame` (inactive, no bars, block lifted, ended published) — covers FR-16
 
 ## Stage 5 — the ready subtitle and the link check
 
 - [x] **T5.1** `dialogue::draw_subtitle` — files: `src/dialogue/subtitle.cpp`, `tests/dialogue/test_subtitle.cpp` —
-  test: `subtitle_page_of_last_visible`, `subtitle_speaker_and_more_mark`, `subtitle_equals_window_draw` — covers FR-12
+  test: `subtitle_page_of_last_visible` (each K compared with the same window drawn by `draw_text`),
+  `subtitle_speaker_and_more_mark` — covers FR-12
 - [x] **T5.2** No allocation — files: `tests/dialogue/test_dialogue_alloc.cpp` — test: `dialogue_makes_no_allocation`
   (600 frames: lines with and without voice, cuts, advances, a mode, the subtitle: 0 `operator new`, `nnh::mem`
   unchanged after `create`) — covers FR-17
@@ -128,10 +130,10 @@ C5EF1A84`, `camera: PASS 5201E6CF`, `queries: PASS 4ACAA177`, `prefabs: PASS 7BB
   experimental; the gfx and ui additions stable), `docs/architecture/decisions.md` (D62, D63 implemented),
   `CHANGELOG.md` (Unreleased), `CLAUDE.md`'s paragraph, `docs/ROADMAP.md` ("implemented, console checks pending"),
   `specs/README.md` — test: `python -I scripts/docs_tool.py check` — covers VIII, AC-10
-- [ ] **T7.2** One independent review (`nnh-reviewer`, against the branch's base) and the `final` Linux pass together
+- [x] **T7.2** One independent review (`nnh-reviewer`, against the branch's base) and the `final` Linux pass together
   (`scripts/vm_check.sh final`); fixes re-checked with `fast` — files: `docs/reviews/2026-12-07-spec-036.md`, plan.md
   ("Part A results") — covers X, the guards; the self-check golden equal on Linux (AC-7)
-- [ ] **T7.3** Status: spec, plan and tasks → "part A implemented, console checks pending"
+- [x] **T7.3** Status: spec, plan and tasks → "part A implemented, console checks pending" (done 2026-12-07, with the [review](../../docs/reviews/2026-12-07-spec-036.md): a 32-bit alignment blocker and the live panel's controls fixed, `queue_block_is_aligned_for_its_type`, `dev_panel_controls_do_not_reach_mode`)
 
 ## Stage 8 — console checks (pending, with the maintainer)
 

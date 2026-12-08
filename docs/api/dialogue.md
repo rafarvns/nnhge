@@ -148,8 +148,10 @@ mode.end();                                         // bars out, controls back
   ([input.md](input.md#blocking-input)), with a blocker of its own: the game's `input::set_blocked`, a transition and the
   mode never lift one another. Controls held when the mode ends read released until they are released. The mode reads
   its two buttons **below** the block, from the engine's raw buttons (scripted `.nnhs` input included). A button held
-  when the mode begins counts only after its release, so the press that started a cutscene doesn't skip it. A game that
-  remaps controls sets a button to 0 and calls `advance()` from its own action.
+  when the mode begins counts only after its release, so the press that started a cutscene doesn't skip it. While the
+  debug overlay's live panel has the controls (Debug/Development, [live.md](live.md)), the mode reads neither button,
+  and one still held when the panel lets go counts only after its release. A game that remaps controls sets a button to
+  0 and calls `advance()` from its own action.
 - **Skip is a request.** A press (or a hold of `skip_hold` frames, with `skip_progress()` 0..1 for a prompt) sets
   `skip_requested()` and publishes `CinematicSkipRequested{tag}` once; the game decides what skipping means and calls
   `clear_skip()`. The example covers the screen with a spec 023 `transition::cover` and ends everything while covered.

@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "crash/crash_internal.hpp"
+#include "dialogue/queue_block.hpp"
 #include "dialogue_fixture.hpp"
 #include "nnh/build.hpp"
 
@@ -30,6 +31,23 @@ bool crashes(void (*fn)()) {
 }
 
 } // namespace
+
+// Review 2026-12-07 (the final pass's 32-bit run): the block holds a SmallFunction aligned as std::max_align_t (16 on
+// i386, more than the 8 the block was allocated with), so its constructor crashed on a misaligned SSE store. Every
+// queue's block is aligned as its type asks.
+NNH_TEST(queue_block_is_aligned_for_its_type) {
+    start();
+    for (int i = 0; i < 16; ++i) {
+        DialogueDesc d = simple();
+        d.capacity = 1 + i;
+        d.text_bytes = 3 * i;
+        DialogueQueue q = make(d);
+        static_assert(sizeof(DialogueQueue) == sizeof(void*), "a queue is its block pointer");
+        void* block = nullptr;
+        std::memcpy(&block, &q, sizeof block);
+        CHECK(block != nullptr && reinterpret_cast<std::uintptr_t>(block) % alignof(nnh::detail::DialogueBlock) == 0);
+    }
+}
 
 NNH_TEST(three_lines_with_breath) {
     start();

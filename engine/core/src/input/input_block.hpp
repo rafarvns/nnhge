@@ -35,5 +35,7 @@ struct InputBlock {
 
 /// Turns one blocker on or off (input::set_blocked for the game; the transition module for transitions).
 void input_block(InputBlocker who, bool on);
+/// True while `who` blocks (the cinematic mode asks for DevPanel: the live panel's controls are not the mode's).
+bool input_blocked_by(InputBlocker who);
 
 } // namespace nnh::detail

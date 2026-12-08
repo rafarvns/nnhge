@@ -94,7 +94,7 @@ under the debug pause; `audio::fade`/`fade_out` (no event), `audio::position` (c
 `SoundChannel` (one voice, quiet replacement with `cut_fade`); `music::play/crossfade(const Sound&)` (a memory source of
 `MusicTrack`, `music_memory.cpp`; reset stops it quietly, reload goes on at the same sample); `audio::sound_info(path |
 bytes)` (`sound_facts.cpp`, bounded, fuzz target `fuzz_sound_facts`); `kMaxSoundBytes` public; self-check `2611094F`.
-Dialogue lines and cutscenes (spec 036 part A, implemented, PC checks passed, **review, Linux pass and console checks
+Dialogue lines and cutscenes (spec 036 part A, implemented, reviewed, PC and Linux checks passed, **console checks
 pending**; D62, D63; demo `examples/dialogue`, guide [dialogue and cutscenes](docs/guides/dialogue-and-cutscenes.md)):
 `<nnh/dialogue.hpp>` (experimental) — `DialogueQueue::create(desc)` (one block, tag `dialogue`: line records + a FIFO
 text ring, `src/dialogue/text_ring.*`), `say`/`cut`/`advance` (whole, then end; `advance_ends_line`)/`clear`/

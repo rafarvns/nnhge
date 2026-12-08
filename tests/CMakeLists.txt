@@ -1531,10 +1531,12 @@ target_sources(nnh_tests PRIVATE
     raster3d/test_raster.cpp
     ${PROJECT_SOURCE_DIR}/examples/models/self_check.cpp
     ${PROJECT_SOURCE_DIR}/examples/models/self_check_stereo.cpp
+    ${PROJECT_SOURCE_DIR}/examples/models/presentation_self_check.cpp
 )
 target_link_libraries(nnh_tests PRIVATE nnh::raster3d)
 set_source_files_properties(${PROJECT_SOURCE_DIR}/examples/models/self_check.cpp
-                            ${PROJECT_SOURCE_DIR}/examples/models/self_check_stereo.cpp PROPERTIES
+                            ${PROJECT_SOURCE_DIR}/examples/models/self_check_stereo.cpp
+                            ${PROJECT_SOURCE_DIR}/examples/models/presentation_self_check.cpp PROPERTIES
                             COMPILE_OPTIONS -ffp-contract=off)
 
 # libFuzzer executables (clang only): cmake --preset pc-debug -DNNH_BUILD_FUZZERS=ON -DCMAKE_CXX_COMPILER=clang++

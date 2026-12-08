@@ -93,6 +93,8 @@ void ShowcaseScene::update() {
     if (nnh::input::pressed(nnh::Button::Select) && demos_.check != nullptr) return nnh::scenes::replace(*demos_.check);
     if (nnh::input::pressed(nnh::Button::Y) && demos_.bench != nullptr) return nnh::scenes::replace(*demos_.bench);
     if (nnh::input::pressed(nnh::Button::Down) && demos_.smoke != nullptr) return nnh::scenes::replace(*demos_.smoke);
+    if (nnh::input::pressed(nnh::Button::Up) && demos_.presentation != nullptr) // spec 040
+        return nnh::scenes::replace(*demos_.presentation);
     const nnh::Stick pad = nnh::input::circle_pad();
     const bool moved = pad.x != 0 || pad.y != 0;
     yaw_ = yaw_ + pad.x * 0.03f;

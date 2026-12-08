@@ -1,6 +1,6 @@
 # Tasks 040: 3D presentation: billboards, overlays, fades and blend modes
 
-Status: approved 2026-12-07 (with plan.md, under the maintainer's delegation); part A in progress (stages 0–4 built)
+Status: approved 2026-12-07 (with plan.md, under the maintainer's delegation); part A in progress (stages 0–5 built)
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
 Each task is one or a few TDD loops (test first, then code). `[P]` = can be done in parallel with the previous task.
@@ -109,15 +109,15 @@ tests, `dialogue` `30B775F9`, `audio` speech `2611094F`, `determinism` `56A3FAFD
 
 ## Stage 5 — the example page and benches
 
-- [ ] **T5.1** `examples/models` presentation page: billboards (screen, axis, pixel-sized), additive glows over a
+- [x] **T5.1** `examples/models` presentation page: billboards (screen, axis, pixel-sized), additive glows over a
   bright plane, an overlay reticle inside a sphere, a faded streak field, a near pass of a subdivided plane, a
   background sphere — files: `examples/models/presentation_scene.hpp`, `presentation_scene.cpp`, `main.cpp`,
   `CMakeLists.txt` — test: `MODELS_SHOT=billboards|additive|overlay|nearfade|sky` screenshots read back — covers
   AC-9 (part A pages)
-- [ ] **T5.2** Probes and the script — files: `examples/models/presentation_probes.cpp`, `tests/presentation.nnhs`,
+- [x] **T5.2** Probes and the script — files: `examples/models/presentation_probes.cpp`, `tests/presentation.nnhs`,
   `tests/golden.txt` — test: `nnh run models --pc --script examples/models/tests/presentation.nnhs` PASS; the check
   and stereo scripts still `A3BF4EDF`, `B3550D40` — covers FR-13, FR-14 (AC-8)
-- [ ] **T5.3** `[P]` Bench cases — files: `examples/models/bench_scene.cpp`, `tests/bench.nnhs` — test: the cases
+- [x] **T5.3** `[P]` Bench cases — files: `examples/models/bench_scene.cpp`, `tests/bench.nnhs` — test: the cases
   run and print (64 billboards one texture; 64 separate quads; a full-screen additive quad; the background sphere and
   the same sphere drawn normally; the presentation page), verdicts judged in Development — covers FR-16 (AC-10 setup)
 

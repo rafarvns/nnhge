@@ -11,10 +11,13 @@
 //   bench      AC-8's workloads timed: "3d bench: <case> avg <ms> worst <ms> missed <n>/600 cpu <ms>" and a verdict;
 //              two stereo cases follow once the slider is up (tests/bench.nnhs sets it).
 //   smoke      (DOWN in the showcase) a flat cube, then (A) a lit textured one; the backend logs "3d tilt: ..." at init.
-// MODELS_DEMO picks the first scene: showcase (default), check, bench, smoke. Screenshots:
+//   presentation (UP in the showcase; spec 040) billboards, additive, overlay, nearfade and sky pages (L/R), their
+//              check (X: self-check and probes) and bench (Y); B back. MODELS_SHOT=<page> starts on a page.
+// MODELS_DEMO picks the first scene: showcase (default), check, bench, smoke, presentation. Screenshots:
 //   NNH_EXIT_AFTER_FRAMES=30 NNH_SCREENSHOT=build/models.png build/pc-debug/examples/models/models.exe
 // Console test (spec 013): nnh run models --script examples/models/tests/check.nnhs
 
+#include <cstdlib>
 #include <memory>
 #include <new>
 #include <nnh/app.hpp>
@@ -22,6 +25,7 @@
 
 #include "bench_scene.hpp"
 #include "check_scene.hpp"
+#include "presentation_scene.hpp"
 #include "showcase_scene.hpp"
 #include "smoke_scene.hpp"
 #include "world.hpp"
@@ -38,9 +42,11 @@ struct Game {
     CheckScene check{world, demos};
     BenchScene bench{world, demos};
     SmokeScene smoke{world};
+    PresentationScene presentation{world, demos};
 
-    Game() { demos = {&showcase, &check, &bench, &smoke}; }
+    Game() { demos = {&showcase, &check, &bench, &smoke, &presentation}; }
     nnh::Scene& first() {
+        if (demo_is("presentation") || std::getenv("MODELS_SHOT") != nullptr) return presentation;
         if (demo_is("check")) return check;
         if (demo_is("bench")) return bench;
         if (demo_is("smoke")) return smoke;

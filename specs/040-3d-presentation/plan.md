@@ -377,6 +377,13 @@ kept as `build/logs/040-models-before.png`.
   settings whether or not they bite (`billboard_run_fades`: a pair that can't bite is 1 there). The billboard's
   texture coordinates are quantised over 0..1 with a fixed decode. `AlphaMode::Add` in a `.nnhmesh` passes the
   validator (`create_mesh` validates its built bytes), so the validator test's refused alpha mode is now 4.
+- **Stage 5.** The page is a scene of its own, `PresentationScene` (UP in the showcase, `MODELS_DEMO=presentation`
+  or `MODELS_SHOT=<page>`), in `presentation_scene.cpp` (controls, the check), `presentation_pages.cpp` (the five
+  pages), `presentation_probes.cpp` (probes and their formula colours) and `presentation_self_check.cpp` (2 000
+  seeded cameras through `facing_rotation` and per-eye `to_screen`, golden `02D1A0A8`, also a unit test). The bench
+  cases are the page's own (`presentation_bench.cpp`, `tests/presentation_bench.nnhs`, Y on the page), not new cases
+  of spec 026's `bench_scene.cpp`, so that bench's flow and budgets stay as they are; nothing is judged until the
+  console sets budgets. The page's screenshots' hashes are in `tests/golden.txt`.
 
 ## Part B (later)
 

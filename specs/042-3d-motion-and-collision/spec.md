@@ -1,6 +1,8 @@
 # Spec 042: 3D motion and collision
 
-Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions: each is decided, with its reason, when this spec's plan is written)
+Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open
+questions); the eleven open questions decided 2026-12-08 under that delegation; [plan](plan.md) and
+[tasks](tasks.md) written 2026-12-08 (D72, D73)
 Author: NNHGE maintainers · Date: 2026-12-07
 Depends on: [spec 026](../026-3d-foundation/spec.md) (`Vec3`, `Quat`, `Ray3`, `Sphere`, `Aabb3`, meshes),
 [spec 015](../015-tweens-and-timers/spec.md) (tween sets, the frame clock), [spec 014](../014-data-assets/spec.md)
@@ -196,31 +198,97 @@ names them and leaves them to later work (open question Q1).
 
 ## Open questions
 
-- [ ] **Q1 The camera rig and the 3D hierarchy.** Later parts of this spec, or their own specs after this one
+All eleven are decided (2026-12-08, under the maintainer's delegation of 2026-12-07); the details are in the
+[plan](plan.md) and in decisions D72 and D73.
+
+- [x] **Q1 The camera rig and the 3D hierarchy.** Later parts of this spec, or their own specs after this one
   (numbered when they are written)? Recommendation: their own specs; this one stays pure math and data, with one
   console run.
-- [ ] **Q2 Kinds of curve.** One kind that passes through its points (what the first game used), or also Bézier
+  **Decided (2026-12-08, delegated by the maintainer):** their own specs, numbered when they are written; this spec
+  names them as later work only. Why: the spec's own recommendation; each needs its own design and console run.
+- [x] **Q2 Kinds of curve.** One kind that passes through its points (what the first game used), or also Bézier
   segments and straight polylines behind the same interface?
-- [ ] **Q3 2D curves.** The same curve and follower for `Vec2` (enemy routes in a 2D shooter) in this spec? A 2D
+  **Decided (2026-12-08, delegated by the maintainer):** one kind, the centripetal Catmull-Rom spline (knots spaced
+  by the square root of each chord), which passes through every point with no cusp and no self-intersection inside
+  a segment at any spacing (Yuksel, Schaefer and Keyser, 2011). The description struct can gain a `kind` member at
+  its end later. Why: the smallest choice that meets FR-1, and the curve the first game proved on the console.
+- [x] **Q3 2D curves.** The same curve and follower for `Vec2` (enemy routes in a 2D shooter) in this spec? A 2D
   follower would sit beside spec 025's `PathFollower` (waypoints from a path search, steering): the pages must
   say which to use when, and the names must differ (FR-6).
-- [ ] **Q4 The up direction.** A fixed reference up (simple; undefined when the path points along it), or a frame
+  **Decided (2026-12-08, delegated by the maintainer):** no 2D variant. A 2D route uses the 3D curve with z = 0 (the
+  same bits; `<nnh/math3d.hpp>` is light). The follower is `CurveCursor` (it owns a distance along a curve), a name
+  that cannot be mistaken for spec 025's `PathFollower`; each page points to the other. Why: no FR asks for `Vec2`,
+  and a second set of types would double the tests for no measured need.
+- [x] **Q4 The up direction.** A fixed reference up (simple; undefined when the path points along it), or a frame
   carried along the path (no flips, but roll depends on the path's history), and is a roll per control point
   (banking) wanted?
-- [ ] **Q5 Accuracy and memory.** The error bound of FR-2 (0.1 % proposed) against the table size per segment;
+  **Decided (2026-12-08, delegated by the maintainer):** a fixed reference up per curve (default +y); the frame is
+  built by `look_rotation`'s rule, so where forward is parallel to the reference the up is ∓z, documented and never
+  NaN. No carried frame and no roll per point (a game rolls the frame itself). Why: the smallest choice that meets
+  FR-3; queries stay stateless (any distance, any order, the same bits), and it is what the first game's rail does.
+- [x] **Q5 Accuracy and memory.** The error bound of FR-2 (0.1 % proposed) against the table size per segment;
   needs a measurement on the console before the plan fixes it.
-- [ ] **Q6 The shape set and the views.** Are boxes and planes needed now or only spheres, rays and segments
+  **Decided (2026-12-08, delegated by the maintainer):** the bound is 0.1 % (AC-1), met by an arc-length table of
+  32 samples per segment (Simpson's rule per sample) and a fixed three Newton steps inside a sample, the first
+  game's method: 4 bytes per sample, about 144 bytes per segment with its point and knot. The samples per segment
+  are a description field (8 to 64, default 32), so a game can trade memory for accuracy. The accuracy is checked
+  on the PC (the console computes the same bits); the **cost** is a pending console check
+  (`examples/rail/tests/bench.nnhs`). If 64 position-and-frame queries miss 0.2 ms there, the design's fallback is
+  already built: the cursor keeps its sample index (no binary search per frame), and a smaller table. Why: the
+  method the first game measured, whose whole-stage replay matched on the Old 3DS XL; only the cost needs the
+  console.
+- [x] **Q6 The shape set and the views.** Are boxes and planes needed now or only spheres, rays and segments
   (what the first game used)? Is FR-11 (queries over the game's arrays with layers) in scope, or do games loop?
-- [ ] **Q7 Rotations in data.** A `Quat` field written as four numbers, as three angles, or no rotation kind (games
+  **Decided (2026-12-08, delegated by the maintainer):** FR-8 to FR-11 as written: rays against spheres, boxes and
+  planes; segments against spheres and boxes; a moving sphere against a sphere; views over the game's **spheres**
+  with spec 019's `Layers` mask. Box views wait for a game that needs them. Why: each test is a few lines with
+  closed-form edges, and the views keep per-frame loops out of games.
+- [x] **Q7 Rotations in data.** A `Quat` field written as four numbers, as three angles, or no rotation kind (games
   write angles as floats, as the first game does)? If angles: the engine's API uses radians everywhere, and a
   hand-written file may read better in degrees or turns; the unit of a file is part of this question, and once
   shipped it is final for 1.x (Q11).
-- [ ] **Q8 References.** Only a mesh reference, or also references to sprite libraries, tilemaps and fonts while
+  **Decided (2026-12-08, delegated by the maintainer):** no rotation kind in this spec; games write angles as
+  floats, as the first game does. Why: the smallest choice; a written form is final for 1.x once shipped (Q11), so
+  its unit waits for a game that asks for it.
+- [x] **Q8 References.** Only a mesh reference, or also references to sprite libraries, tilemaps and fonts while
   the converter is open?
-- [ ] **Q9 Where the shape tests live.** A new header, or `<nnh/math3d.hpp>` (stable; `Ray3` is there, while
+  **Decided (2026-12-08, delegated by the maintainer):** only the mesh reference (`MeshRef`, written `model =
+  "models/drone"`, checked against the `.gltf` and `.glb` files of the assets). Why: the smallest choice that meets
+  FR-14; each further kind is one more written form frozen for 1.x.
+- [x] **Q9 Where the shape tests live.** A new header, or `<nnh/math3d.hpp>` (stable; `Ray3` is there, while
   `Sphere` and `Aabb3` are in the experimental mesh header and would have to move)?
-- [ ] **Q10 When.** The study ranks this last: every piece has a tested workaround in the first game. After the
+  **Decided (2026-12-08, delegated by the maintainer):** a new experimental header `<nnh/collision3d.hpp>`, in
+  spec 019's namespace `nnh::collision` (overloads by type). `Sphere` and `Aabb3` move there from the experimental
+  `<nnh/mesh.hpp>`, which includes the new header, so game code compiles unchanged; `Plane` is new. The stable
+  `<nnh/math3d.hpp>` is untouched. Why: the stable header stays as it is, the shapes become usable without the
+  drawing header, and 2D and 3D queries share one namespace and one mask.
+- [x] **Q10 When.** The study ranks this last: every piece has a tested workaround in the first game. After the
   other seven, or earlier because any second 3D game starts here?
-- [ ] **Q11 The class of the new data kinds.** Stable from their first release, as the stability page has it today
+  **Decided (2026-12-07, delegated by the maintainer):** last of the eight (037, 035, 036, 040, 041, 039, 038, 042).
+  Why: the study's ranking; the first game has a tested workaround for every piece.
+- [x] **Q11 The class of the new data kinds.** Stable from their first release, as the stability page has it today
   for source input formats, or experimental with a new class on that page? Shared with spec 035's Q12 and specs
   038 and 041.
+  **Decided (2026-12-08, delegated by the maintainer):** the written forms (`at = [x, y, z]` and a model path) are
+  stable from the release that ships them, as the stability page has it: the same answer as spec 035's Q12 and
+  spec 041's Q13. The C++ side (`MeshRef`, `Vec3` members, the tween kinds) is experimental. Why: no new class on
+  the page, and both written forms are the obvious ones, easy to keep.
+
+## For the maintainer
+
+Decisions taken for you that you may want to look at again (the C++ side is experimental and cheap to change; the
+two written data forms are not):
+
+1. **The written forms in data files are final once released** (Q11): `at = [40, 10, -400]` and `model =
+   "models/drone"`.
+2. **No rotation kind in data files** (Q7) and **only a mesh reference** (Q8).
+3. **A fixed up direction** (Q4): the frame along a curve follows `look_rotation`'s rule; where the path runs along
+   the reference up, the frame's up turns to ∓z. No banking per point.
+4. **3D edges differ from 2D on purpose** (FR-10): a tangent ray hits and a start inside hits at distance 0, while
+   spec 019's 2D queries count touching as not hitting.
+5. **`Sphere` and `Aabb3` move** from `<nnh/mesh.hpp>` to the new `<nnh/collision3d.hpp>` (Q9); the mesh header
+   includes it, so code compiles unchanged.
+6. **One curve kind and no 2D variant** (Q2, Q3); the follower is `CurveCursor`, with speeds in units per second.
+7. **An oversized data struct** (FR-15) is refused by the schema check the build already runs (the schema program),
+   not by a `static_assert`, so the message can give the struct's size, the limit and its three largest members
+   (D73). The game's own sources then compile and the build fails one step later, at the schema.

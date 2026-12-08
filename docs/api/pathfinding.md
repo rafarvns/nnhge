@@ -167,6 +167,9 @@ step to the neighbour with the **largest** distance — it runs into dead ends; 
 waypoint within `radius` (the last one only arrives), returns the point to walk toward, and `arrived()` says when the
 last is within the radius. Squared distances only: the same bits everywhere. Keep the radius ≥ the agent's speed per
 frame. It never moves anything: turn the point into a velocity and call `collision::move`.
+To move something along a fixed route by distance and speed (a rail, a patrol, a camera path), use a curve and its
+[`CurveCursor`](curve.md#curvecursor) instead: it owns the distance and the speed; this follower only points the way
+along a path a search found.
 
 ## Memory and cost
 

@@ -7,6 +7,10 @@ Header: `<nnh/data.hpp>` · Spec: [014](../../specs/014-data-assets/spec.md) · 
 > Status: implemented on PC and 3DS builds; the run on a console (the scripted check) and the Linux fuzz/sanitizer
 > runs are pending.
 
+> Experimental in 1.x: spec 042's additions — `nnh::Vec3` fields and `data::MeshRef` — may change in a minor release
+> on the C++ side ([stability](stability.md#experimental-in-1x)); their written forms in data files (`[x, y, z]`, a
+> model path) are source input, stable from their release.
+
 A game describes its enemies, items or a level's settings as plain C++ structs, writes one small text file per
 enemy or item in its assets folder, and loads a file into its struct by path. The **build** checks every file
 against the struct (unknown field, wrong kind, out of range, a missing or wrong reference) and stops with
@@ -61,13 +65,13 @@ nnh_add_game(mygame
 
 - A field the schema doesn't list is invisible to files and keeps its default. A file that doesn't set a listed field
   keeps the default too, unless the field is `.required`. `.min`/`.max` are for numbers (clamped to the member's
-  type).
+  type) and for each component of a `Vec3`.
 - Keys: 1 to 16 characters of `a-z 0-9 _`, starting with a letter, unique in the game. Reserved (other asset steps
   own them): `png wav ogg tmj tsj nnhmap nnh_data t3x nnhsprite ase aseprite`.
 - Mistakes are **compile errors** where C++ can see them (an unknown member, an unsupported member type, `.min` on a
-  string, a field listed twice, a struct over 16 KiB or 64 fields, an unknown enum name), and **build errors**
+  string, a field listed twice, a struct with over 64 fields, an unknown enum name), and **build errors**
   naming the schema source(s) otherwise (two types with one key, a nested struct without its own macro, nesting
-  deeper than 4).
+  deeper than 4, a struct over 16 KiB: [sizes](#sizes)).
 - **The schema source rule:** the build compiles the schema sources a second time, for your computer, into a small
   program that describes the schema (it is never linked against the engine). So schema sources and the headers they
   include must be plain C++ plus `<nnh/...>` headers, and contain declarations and these tables only — no calls to
@@ -89,6 +93,8 @@ nnh_add_game(mygame
 | `nnh::data::List<T, N>` (N ≤ 256) | `[a, b]` (0..N); of structs: `[[field]]` blocks |
 | `nnh::data::Ref<T>` (T has `NNH_DATA_TYPE`) | `"items/potion"` — a data asset's path without extension; `""` for none |
 | `nnh::data::TextureRef` / `SoundRef` / `MusicRef` | `"art/potion"`, `"sfx/hit"`, `"music/theme"` — what `load_texture` / `load_sound` / `music::play` take |
+| `nnh::Vec3` (experimental; include `<nnh/math3d.hpp>`) | `[40, 10, -400]` — `.min`/`.max` apply to each component |
+| `nnh::data::MeshRef` (experimental) | `"models/drone"` — what `load_mesh` takes; checked against the `.gltf`/`.glb` models |
 
 Not supported (a compile error): pointers, references, `double`, 64-bit integers, plain `char`, `std::string` and
 other non-trivially-copyable members, arrays or lists of arrays/lists, unions. Every supported kind is trivially
@@ -133,7 +139,8 @@ setting.
 ### References
 
 `Ref<T>` names another data asset of type T; `TextureRef`, `SoundRef` and `MusicRef` name a `.png`, or a `.wav`/`.ogg`
-asset, by the path a game passes to `load_texture`, `load_sound` and `music::play`. The build checks that every
+asset, by the path a game passes to `load_texture`, `load_sound` and `music::play`; `MeshRef` (experimental, spec 042)
+names a model (`.gltf` or `.glb` in the assets) by the path `load_mesh` takes. The build checks that every
 non-empty reference names an existing asset of the right kind. A reference is 4 bytes (a hash of the path): compare it
 with `==`, test it with `.empty()`, turn it back into its path with `data::path(ref)`. References are **never
 followed automatically** — loading an enemy doesn't load its drops or its sprite — so cycles (an item that summons
@@ -151,6 +158,8 @@ assets/enemies/goblin.enemy:7: unknown field 'damgae' (did you mean 'damage'?)
 assets/enemies/goblin.enemy:9: element: unknown Element 'Fier' (did you mean 'Fire'?)
 assets/enemies/goblin.enemy:14: drops[0].item: no item 'items/potoin' (no file assets/items/potoin.item; did you mean 'items/potion'?)
 assets/enemies/goblin.enemy:4: sprite: 'sfx/hit' is a sound, not a texture
+assets/courses/canyon.course:31: markers[0].model: no model 'models/dronee' (no file assets/models/dronee.gltf or .glb; did you mean 'models/drone'?)
+assets/courses/canyon.course:4: points[2].y: 1200 is out of range: from -1000 to 1000
 assets/items/potion.item:1: the data asset name 'items/potion' is also used by assets/items/potion.enemy: names must be unique across types
 ```
 
@@ -193,18 +202,45 @@ Values loaded are bit for bit the same on PC and 3DS (floats are parsed once, by
 | string | `String<N>`, N ≤ 255 bytes | compile time, build, load |
 | list | `List<T, N>`, N ≤ 256 | compile time, build, load |
 | nesting | 4 struct levels below a data type (`[a.b.c.d]`) | build, load |
-| fields per type / struct size | 64 / 16 KiB | compile time |
+| fields per type / struct size | 64 / 16 KiB ([sizes](#sizes)) | compile time / build (the schema step) |
 | types per game | 64 data types, 128 types and structs, 64 enums of ≤ 255 names | build |
-| data assets per game | 4096, plus 4096 referenced textures, sounds and music; 256 KiB of paths | build, load |
+| data assets per game | 4096, plus 4096 referenced textures, sounds, music and models; 256 KiB of paths | build, load |
 | converted file | 64 KiB | build, load |
 | errors printed | 20 per file | build |
+
+### Sizes
+
+A data type is at most 16 KiB (`data::kMaxStructBytes`), `sizeof` of the struct. Work it out from its members (each
+aligned to its own alignment, the struct to its largest, as C++ does):
+
+| Member | Bytes | Alignment |
+|--------|-------|-----------|
+| `bool`, `std::int8_t`, `std::uint8_t`, an 8-bit enum | 1 | 1 |
+| 16-bit integer or enum | 2 | 2 |
+| 32-bit integer or enum, `float` | 4 | 4 |
+| `nnh::Vec2` | 8 | 4 |
+| `nnh::Vec3` | 12 | 4 |
+| `nnh::Color` | 4 | 1 |
+| `data::String<N>` | N + 1 | 1 |
+| `data::Ref<T>`, `TextureRef`, `SoundRef`, `MusicRef`, `MeshRef` | 4 | 4 |
+| `T[N]` | N × T | T's |
+| `data::List<T, N>` | 2 (the count), padded to T's alignment, + N × T | T's (at least 2) |
+| a nested struct | its own `sizeof` | its largest member's |
+
+For example `data::List<nnh::Vec3, 32>` is 2 + 2 + 32 × 12 = 388 bytes; `data::List<float, 1023>` would be over the
+list limit (256), so big tables are lists of structs. A type over the limit fails the build at its schema step, with
+its size and its three largest members:
+
+```text
+schema.cpp: type Level is 16456 bytes, over the limit of 16384 (data::kMaxStructBytes); largest members: tiles (12288), spawns (4100), name (64)
+```
 
 ## 6. Memory
 
 The first data call (or `preload()`) loads the game's **data index** `.nnh_data` into one engine block under the
 memory tag `data`, together with a scratch buffer the size of the largest data asset:
-`32 + 28·types + 10·entries + Σ(path + 1) + largest` bytes, where entries are the data assets plus the media they
-reference (`memory_used()`). `examples/data` (3 types, 8 data assets, 10 referenced media) measures **595 bytes**; a
+`32 + 28·types + 10·entries + Σ(path + 1) + largest` bytes, where entries are the data assets plus the media and
+models they reference (`memory_used()`). `examples/data` (3 types, 8 data assets, 10 referenced media) measures **595 bytes**; a
 game with 200 data assets and 100 media with 20-character paths needs about 9 KB. After that, `load`, `count`,
 `name`, `ref`, `find` and `path` allocate nothing (tested, and checked again by the example's self-check). Load in
 `on_enter`, not every frame. `release()` frees the index; `nnh::shutdown()` frees it too in Debug and Development

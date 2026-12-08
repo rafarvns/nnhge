@@ -78,6 +78,9 @@ memory, sound facts, the Interface group) and the deterministic game-logic kit (
 `<nnh/gfx.hpp>` and `<nnh/ui.hpp>` are stable) and 2D at a stereo depth (`<nnh/stereo.hpp>`, spec 041; its
 `screenshot NAME anaglyph` script option and `nnh run --eye` are stable from their release) and cheap static 2D
 (`<nnh/text_cache.hpp>`, `<nnh/texture_pixels.hpp>`, spec 039; its `expect-same-picture` script line is stable from its
+release) and 3D motion and collision (`<nnh/curve.hpp>`, `<nnh/collision3d.hpp>`, spec 042; its `Vec3`/`Quat` tween
+kinds in `<nnh/tween.hpp>` and its `Vec3` fields and `MeshRef` in `<nnh/data.hpp>` are experimental C++, while their
+written forms in data files, `at = [x, y, z]` and `model = "models/drone"`, are source input and stable from their
 release).
 
 ## Deprecation
@@ -121,7 +124,9 @@ marker fails the check.
 | `<nnh/camera.hpp>` | stable | [camera.md](camera.md) |  |
 | `<nnh/checksum.hpp>` | experimental | [checksum.md](checksum.md) | the deterministic game-logic kit (spec 037): no game has used the public form before 1.0 |
 | `<nnh/collision.hpp>` | stable | [collision.md](collision.md) |  |
-| `<nnh/data.hpp>` | stable | [data.md](data.md) |  |
+| `<nnh/collision3d.hpp>` | experimental | [collision3d.md](collision3d.md) | 3D shape tests (spec 042): no game has used the public form before 1.0; `Sphere` and `Aabb3` moved here from `<nnh/mesh.hpp>` |
+| `<nnh/curve.hpp>` | experimental | [curve.md](curve.md) | 3D curves and `CurveCursor` (spec 042): no game has used the public form before 1.0 |
+| `<nnh/data.hpp>` | stable with experimental parts | [data.md](data.md) | spec 042's additions are experimental: `nnh::Vec3` members and `data::MeshRef` with `path(MeshRef)`; their written forms (`[x, y, z]`, a model path) are stable source input; the rest is stable |
 | `<nnh/debug.hpp>` | stable | [debug.md](debug.md) |  |
 | `<nnh/dialogue.hpp>` | experimental | [dialogue.md](dialogue.md) | spec 036: the line queue, the cinematic mode and the ready subtitle; no second game has used them yet |
 | `<nnh/ease.hpp>` | stable | [tween.md](tween.md) |  |
@@ -163,7 +168,7 @@ marker fails the check.
 | `<nnh/time.hpp>` | stable | [time.md](time.md) |  |
 | `<nnh/transform.hpp>` | stable | [transform.md](transform.md) |  |
 | `<nnh/transition.hpp>` | stable | [transition.md](transition.md) |  |
-| `<nnh/tween.hpp>` | stable | [tween.md](tween.md) |  |
+| `<nnh/tween.hpp>` | stable with experimental parts | [tween.md](tween.md) | `nnh::Vec3` and `nnh::Quat` as tween values are experimental (spec 042); the rest is stable |
 | `<nnh/ui.hpp>` | stable | [ui.md](ui.md) | spec 036's `Ui::set_reveal_chars` was born stable |
 | `<nnh/version.hpp>` | stable | [version.md](version.md) | the version itself and `NNH_DEPRECATED` |
 | `<nnh/3ds/console.hpp>` | stable | [3ds-extensions.md](3ds-extensions.md) | 3DS extension header |

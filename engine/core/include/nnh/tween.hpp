@@ -5,6 +5,9 @@
 ///
 /// Optional (constitution XI): a game that doesn't include this header links none of it. The easing curves and
 /// nnh::Timer work alone, with no set, no scene and no nnh::init().
+///
+/// Experimental in 1.x (docs/api/stability.md): nnh::Vec3 and nnh::Quat as tween values (spec 042, D73; include
+/// <nnh/math3d.hpp> for them: this header only forward-declares both). The rest is stable.
 
 #include <cstdint>
 #include <type_traits>

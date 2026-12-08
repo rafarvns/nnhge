@@ -319,4 +319,59 @@ stability page and `docs_tool.py check` are updated in the docs task.
 
 ## Stage 0 results
 
-(Filled in by T0.1.)
+- Baseline: the tree at `366ee11` (spec 038's reviewed and Linux-checked state plus this plan's docs). Its `ctest`
+  runs were spec 038's final pass; no code changed since.
+- `3ds-release` `hello.3dsx` SHA-256 `0194e9b4a89d6fdbff448d708332fb015200ed291dde918dd86ae114dc06b66a` — **unchanged**
+  after stages 1–6 (a 2D game links none of this).
+- `nm -C` of `pc-release`: `hello` 4,120 lines, `platformer` 6,535 lines (recorded; compared at the end of stage 7).
+- Memory tags: 48 named in the engine's sources against `mem::kMaxTags` 48, but a slot is taken only at first use; a
+  game reaches `curve` only when it makes a curve (the rail example uses well under half the table).
+
+## Stage refinements (found while building, 2026-12-08)
+
+- **T2.1, the basis helper:** it already existed: `detail::look_basis` in `src/math3d/math3d_internal.hpp`, shared by
+  `look_rotation` and `look_at`. `frame_at` calls it (no new `frame_basis.*` files, `math3d` untouched). Where the
+  reference up is along z and the path along z too, `look_basis`'s own fallback would be degenerate, so `frame_at`
+  passes +y as the reference there. The documented rule, measured: travelling along +up the frame's up is **+z**,
+  along −up **−z** (the plan's "∓z" read the other way round).
+- **Knots stored as intervals:** the block keeps √chord per point pair (segments + 2 floats) instead of cumulative
+  knots: the local terms need only the intervals, and no large cumulative value is subtracted. Block size: 32 + 12·n
+  + 4·(segments + 2) + 4·(segments·S + 1).
+- **The nearest point:** 8 golden-section steps cannot reach the tolerance (they shrink two sample intervals only to
+  about 2 %); it takes **24 steps**, in local terms (a sample index plus an offset in −1..1). Never worse than the best
+  sample.
+- **Measured accuracy** (1,000 equal steps on the uneven path, each measured by 64 chords): S = 8 0.36 %, 16 0.044 %,
+  32 0.020 %, 64 0.018 % (the floor is float rounding). The default 32 meets 0.1 % with a margin; 16 does too, which
+  makes the Q5 fallback cheap if the console asks for it.
+- **A curve whose length overflows** (finite points far beyond the documented range) is refused at creation (found
+  by the fuzz target's raw mode: the promise "a valid curve answers finite values" needs it).
+- **Data fixtures in code:** the converter's `Vec3`/`MeshRef` cases and the oversized struct are local registries in
+  `tools/assetc/tests/test_data_vec3.cpp` and `tests/data_assets/test_data_vec3.cpp` (the pattern of
+  `test_data_convert_tables.cpp`), not files under `tests/data/data_assets/`: the messages are checked whole there.
+- **The index's version:** `nnh-assetc` writes version 2 **only when a data asset references a model**; every other
+  index keeps its version 1 bytes. Version 1's reserved field must stay 0; version 2 reads it as the mesh count.
+- **The model catalogue** takes the packed `.nnhmesh` names (what the build's asset list holds) as well as `.gltf`/`.glb`.
+- **The size limit** left `make_type`'s `static_assert`, so the compile-fail case `too_big` and its two ctests are
+  gone; `tests/data_assets/test_data_vec3.cpp` checks the schema step's message instead.
+- **`tween_begin` for from-to starts:** a from-to tween with no delay used to set its started flag directly; it now
+  calls `tween_begin` (the same for the other kinds), so a `Quat` from-to takes the short way too.
+- **`tween_quat.cpp`** is in the 3D motion source list (for `-fno-math-errno`), still reached only through
+  `tween_use_quat()`.
+- **The example's map** is 2D: only the top screen draws 3D (`gfx3d::draw` asserts on the bottom one), and the camera
+  functions measure the top screen, so the bottom map is the middle 320 pixels of a 400-pixel orthographic picture
+  (`kMapCrop`), picked with `screen_ray` of the same camera.
+
+## Stage 7 results (PC, 2026-12-08)
+
+- Goldens: curve `AD36DDF5`, rays `8D488E6F`, the example's self-check `394CAD74` (50,000 operations, 0 `new`, 3D off)
+  — the same with `NNH_SIM_SUBNORMALS=flush` and `keep`.
+- `examples/rail/tests/check.nnhs` and `bench.nnhs` PASS with `--pc`. Bench in `pc-debug` (not judged): 64 frame queries
+  0.50 ms, 1,000 ray-sphere tests 0.13 ms, 64 tweens: `Vec2` 0.011 ms, `Vec3` 0.008 ms, `Quat` 0.011 ms.
+- `3ds-release` and `3ds-dev` build without a warning; `rail.3dsx` (`3ds-release`) and `rail.exe` (`pc-release`)
+  pass `check_release_strings.sh` (every 3DS `.elf`, `hello.elf` included, reports `dev_pause` from its DWARF before
+  and after this spec: the `.3dsx` is the shipped file). `hello.3dsx` SHA-256 unchanged.
+- `ctest`: `pc-debug` 427 of 427, `pc-release` 366 of 366. `nm -C` of `pc-release`: `hello` 4,120 lines (unchanged),
+  `platformer` 6,537 and `tweens` 4,673: the two new lines are the Quat hook's null pointers; no curve, collision3d or
+  `tween_quat` code.
+- Linux (`scripts/vm_check.sh fast`, GCC 13): 4,742 unit tests (the curve and ray goldens match the PC's), ASan/UBSan
+  clean (`nnh_tests`, `nnh_assetc_tests`, `nnh_tool_tests`), `fuzz_curve_ops` 2 minutes, 30,660 runs, no finding.

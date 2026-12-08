@@ -2,7 +2,8 @@
 
 Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open
 questions); the eleven open questions decided 2026-12-08 under that delegation; [plan](plan.md) and
-[tasks](tasks.md) written 2026-12-08 (D72, D73)
+[tasks](tasks.md) written 2026-12-08 (D72, D73); **part A implemented, console checks pending** (2026-12-08, on the
+PC; the independent review and the final Linux pass are the next step)
 Author: NNHGE maintainers · Date: 2026-12-07
 Depends on: [spec 026](../026-3d-foundation/spec.md) (`Vec3`, `Quat`, `Ray3`, `Sphere`, `Aabb3`, meshes),
 [spec 015](../015-tweens-and-timers/spec.md) (tween sets, the frame clock), [spec 014](../014-data-assets/spec.md)

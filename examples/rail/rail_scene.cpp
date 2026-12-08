@@ -49,6 +49,8 @@ bool RailScene::load() {
 void RailScene::on_enter() {
     restart();
     if (const char* shot = shot_env(); shot != nullptr) apply_shot_mode(shot);
+    if (const char* demo = std::getenv("RAIL_DEMO"); demo != nullptr && std::strcmp(demo, "bench") == 0)
+        bench_.start(track_.curve);
 }
 
 void RailScene::restart() {

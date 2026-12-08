@@ -116,3 +116,36 @@ Spec 041's tools (experimental; [gfx3d.md#comfort](../api/gfx3d.md#comfort), [st
   scenery reads too near (the readout uses bounding spheres): check `nearest_draw`.
 - **Look at depth on any monitor**: `screenshot NAME anaglyph` in a script saves a red/cyan anaglyph and a side-by-side
   pair of the top screen, from the simulator and from a console run; `nnh run models --pc --eye anaglyph` shows it live.
+
+## Moving things in 3D
+
+Spec 042's pieces (experimental; [curve.md](../api/curve.md), [collision3d.md](../api/collision3d.md),
+[tween.md](../api/tween.md#3d-values), [data.md](../api/data.md#field-kinds)), as `examples/rail` uses them:
+
+- **A rail, a patrol, a camera path**: write the control points in a data file (`points = [[0, 2, 0], [0, 2, -40],
+  ...]`, each component checked by the build), build a `Curve3` once, and move a `CurveCursor` along it at a speed
+  in units per second. A speed profile slows it for a set piece without a state machine of your own:
+
+  ```cpp
+  rail_ = std::move(nnh::Curve3::create({.points = course.points.begin(), .count = course.points.size()}).value());
+  ship_.set_profile({stretches, count});            // {from, speed, accel}
+  ship_.advance(rail_);                             // each frame
+  const nnh::CurveFrame f = ship_.frame(rail_);
+  model.rotation = nnh::look_rotation(f.forward, f.up);
+  ```
+
+- **A chase camera**: from the same frame, `cam.position = f.position - f.forward * 9 + f.up * 3.5f` and
+  `point_at(cam, f.position + f.forward * 14, f.up)`.
+- **Shots that never pass through**: test the whole move of each shot every frame, `segment_cast(before, after,
+  view, hit)` against a view of your targets' spheres, with your layer enum as the mask.
+- **Touching a 3D thing**: `raycast(gfx3d::screen_ray(camera, pixel), far, view, hit)`. The camera functions measure
+  the top screen (400 px): a 2D map on the bottom screen (320 px) can use the middle of a top-sized picture, as the
+  example's map does.
+- **Doors, pickups, turrets**: tween a `Vec3` position or scale and a `Quat` rotation like a `Vec2`; a rotation
+  goes the short way.
+- **Models named in data**: `model = "models/drone"` (a `MeshRef`): a misspelt name is a build error with a
+  suggestion; `load_mesh(nnh::data::path(marker.model))` at load time.
+
+Everything here is pure logic with the same bits on the PC and the 3DS: a replay or a `.nnhs` script can compare
+the ship's place frame by frame.
+

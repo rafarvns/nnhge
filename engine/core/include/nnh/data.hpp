@@ -18,6 +18,9 @@
 /// @endcode
 /// Every type here is trivially copyable and standard-layout: a loaded struct copies, compares and saves like
 /// any plain struct. Nothing here allocates.
+///
+/// Experimental in 1.x (docs/api/stability.md): spec 042's nnh::Vec3 fields (include <nnh/math3d.hpp>) and
+/// data::MeshRef. Their written forms in data files are stable source input. The rest is stable.
 
 #include <cstddef>
 #include <cstdint>

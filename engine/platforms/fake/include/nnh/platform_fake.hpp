@@ -90,6 +90,7 @@ struct State {
     int rgba_textures_created = 0; ///< texture_create_rgba() calls that succeeded
     int alpha_textures_created = 0; ///< texture_create_alpha() calls that succeeded (spec 029: font pages)
     platform::TextureHandle last_alpha_texture = 0; ///< the newest of them
+    platform::TextureHandle last_rgba_texture = 0;  ///< the newest texture_create_rgba() texture (spec 039)
     int asset_reads = 0;        ///< asset_size() + asset_read() calls (invalid paths must not add any)
     int item_count = 0;         ///< draw_2d() items in the current frame (first kMaxRecordedItems kept)
     platform::DrawItem2D items[kMaxRecordedItems];
@@ -118,6 +119,13 @@ struct State {
     // Hot reload (spec 031)
     int reload_stream_opens = 0; ///< reload_stream_open() calls that succeeded (they count in open_asset_streams too)
     int shared_asset_opens = 0;  ///< asset_open_shared() calls that succeeded (they count in open_asset_streams too)
+    // Textures changed in code (spec 039)
+    int texture_updates = 0;              ///< texture_update() calls
+    int texture_updates_while_gpu_busy = 0; ///< of them, made while gpu_busy (must stay 0, D69)
+    std::uint64_t texture_update_pixels = 0; ///< pixels they wrote
+    platform::TextureHandle last_update_texture = 0; ///< the last texture_update()'s texture and rectangle
+    int last_update_x = 0, last_update_y = 0, last_update_w = 0, last_update_h = 0;
+    int alpha_reads = 0;                  ///< texture_read_alpha() calls
 };
 
 const State& state();
@@ -231,6 +239,10 @@ void quit_after_polls(int polls);
 /// The coverage bytes a texture_create_alpha() texture was made from (a copy; `width` × `height`), or nullptr for a
 /// handle that isn't a live coverage texture (spec 029).
 const std::uint8_t* alpha_texture_coverage(platform::TextureHandle handle, int& width, int& height);
+
+/// The RGBA8 pixels a texture_create_rgba() texture holds now (its creation's pixels with every texture_update() since;
+/// `width` × `height` × 4), or nullptr for an unknown handle (spec 039). "FAKE" images: their gradient.
+const std::uint8_t* rgba_texture_pixels(platform::TextureHandle handle, int& width, int& height);
 
 /// The code platform::system_language() reports from now on (default "en" after reset(); spec 029 FR-27). nullptr or an
 /// ill-formed code test core's guard (system::language() then says "en"). Copied (at most 31 bytes).

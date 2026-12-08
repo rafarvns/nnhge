@@ -27,6 +27,7 @@ add_library(nnh_platform_3ds STATIC
     src/system_3ds.cpp
     src/texture_3ds.cpp
     src/texture_alpha_3ds.cpp
+    src/texture_update_3ds.cpp
     src/tilt3d_3ds.cpp
     src/time_3ds.cpp
     src/video_3ds.cpp

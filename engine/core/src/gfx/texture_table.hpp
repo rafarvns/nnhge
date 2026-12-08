@@ -16,6 +16,7 @@ struct TextureData {
     int width = 0;
     int height = 0;
     std::size_t bytes = 0; ///< GPU memory it uses
+    bool made_in_code = false; ///< spec 039: made by create_texture(), so update_texture() may change it
 };
 
 struct TextureSlot {

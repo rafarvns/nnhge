@@ -371,6 +371,34 @@ None (spec IV: a cache is queried; changes are followed through a counter).
   every text (4× memory, colours fixed), caching at every scale (s² memory), eviction when full (hidden cost; FR-7
   falls back instead).
 
+## Stage 0 results (2026-12-08)
+
+- `ctest --preset pc-debug`: 417 tests, all passed (the first run hit the background job's time limit near its end; the
+  11 tests it cut were run again and passed). `ctest --preset pc-release` (with stage 1's code already in): every earlier
+  test passed; only the new `test_texture_pixels` cases (a fake-handle guess, fixed) and `docs_tool_tests` (the two new
+  headers not yet classified) failed.
+- 3DS release sizes at the spec 041 state (`arm-none-eabi-size`): `hello.elf` text 202 460, data 29 784, bss 106 104;
+  `text.elf` text 222 568, data 29 784, bss 106 616.
+- `examples/text` has no self-check sum; its screenshot is the baseline (`TEXT_SHOT` unchanged, stage 5).
+
+## Stage refinements (found while building)
+
+- **Stage 1:** the update stats count since the program started (no hook resets them at `init()`). The fake platform
+  records `last_rgba_texture` (its handles count up across tests). The PC keeps each coverage texture's bytes as a
+  property (`texture_coverage_pc.hpp`), so `texture_read_alpha` is exact and `texture_update` tells coverage from RGBA.
+- **Stage 2:** the overlap mask lives in the tests' compositor (`tests/text_cache/raster2d_fixture.hpp`), not in
+  `compose.cpp`: only the pixel tests need it. The capacity replay is a `CapacityReplay` fed strip by strip (no array of
+  sizes: the live strips are walked in place); it places strips page by page exactly as the packer does without frees.
+  Line strips come from `for_each_text_line` (the wrapper, also for unwrapped text) and a second walk per line composes.
+- **Stage 3:** a hollow box falls back at **every** scale (draw_text draws it as rectangle outlines, which the platform
+  may blend differently from a sprite). A released font is its own fallback reason (`Font`). Strip-record shortage
+  (`lines`) falls back like a full page and its sizes join the FR-7 replay. Lines taller than the 64-row scratch are
+  composed in bands. A window drawn over an entry added with `max_lines` draws with glyphs (a window ignores
+  `max_lines`, so its lines differ from the entry's).
+- **Memory tags:** `mem::kMaxTags` 32 → 48. With `text_cache` the unit tests' process registered more than 31 tags, so
+  later tags were counted as "other" (the pool and cache tag tests failed depending on the link order); a game using
+  many modules and its own tags would meet the same limit.
+
 ## Constitution Check (after design)
 
 Unchanged from the check before design. The contract gains two functions, declared last in `video.hpp`; every

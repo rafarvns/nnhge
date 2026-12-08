@@ -76,6 +76,12 @@ void (*detail::g_run_input_hooks)() = nullptr; // D32: one pointer, set while a 
 bool detail::frame_open() { return g_frame_open; }
 bool detail::gpu_may_use_resources() { return g_frame_open || g_gpu_busy; }
 bool detail::engine_initialized() { return g_initialized; }
+bool detail::gpu_wait_if_between_frames() {
+    if (g_frame_open || !g_gpu_busy) return false;
+    platform::finish_frames(); // the wait the next begin_frame() would do, done earlier (D69)
+    g_gpu_busy = false;
+    return true;
+}
 
 bool init(const AppConfig& config) {
     if (g_initialized) return true;

@@ -130,4 +130,16 @@ static_assert(sizeof(TileQuad2D) <= 12, "tile quads stay compact (core's scratch
 /// @return false (and `out.handle` 0) if out of memory or the arguments are invalid.
 bool texture_create_alpha(const void* coverage, int width, int height, TextureInfo& out);
 
+// Spec 039 (D69), declared last for the same reason. Each lives in its own object file on every platform, so a game that
+// never changes a texture or caches a text links neither.
+/// Replaces the w × h rectangle at (x, y) of a texture made by texture_create_rgba() (`pixels` RGBA8) or
+/// texture_create_alpha() (`pixels` coverage bytes, multiples of 17), rows `pitch` bytes apart. Core calls it only when
+/// the GPU uses no submitted frame (D69): inside a frame or after finish_frames(); the rectangle is inside the texture.
+/// Every 2D and 3D draw submitted after it shows the new texels. Must not allocate.
+void texture_update(TextureHandle texture, int x, int y, int w, int h, const void* pixels, int pitch);
+
+/// Reads the w × h rectangle at (x, y) of a texture made by texture_create_alpha() as coverage bytes (multiples of 17),
+/// rows `pitch` bytes apart in `out`. Any time after the texture was made. Must not allocate.
+void texture_read_alpha(TextureHandle texture, int x, int y, int w, int h, std::uint8_t* out, int pitch);
+
 } // namespace nnh::platform

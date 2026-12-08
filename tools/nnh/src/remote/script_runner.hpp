@@ -134,6 +134,10 @@ private:
     void send(wire::Message message, int line, const std::string& name, bool anaglyph = false);
     /// Spec 041: an `anaglyph` screenshot's eye arrived; with both, the anaglyph and side-by-side jobs are added.
     void keep_eye(Sent& sent, const Record& record, const RgbImage& image, const std::string& stem);
+    /// Spec 039 (script_runner_pictures.cpp): a screenshot kept by name and screen when the script compares it, and
+    /// every expect-same-picture checked once all screenshots are in (false: the run failed).
+    void keep_picture(const std::string& name, std::uint8_t screen, const RgbImage& image);
+    bool pictures_match();
     void send_hello();
     // the Hello's answer or refusal (script_runner_hello.cpp, spec 033 FR-22)
     void hello_record(const Record& record);
@@ -207,6 +211,7 @@ private:
     std::vector<Watch> fail_ons_;
     std::vector<Watch> expects_; ///< interactive: every pending expect
     int screens_pending_ = 0;    ///< screenshot messages whose two screens aren't all in
+    std::unordered_map<std::string, std::array<RgbImage, 3>> pictures_; ///< spec 039: by NAME, per screen
 
     // interactive
     ScriptParser parser_;

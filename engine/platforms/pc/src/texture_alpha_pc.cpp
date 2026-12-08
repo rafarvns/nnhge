@@ -6,8 +6,10 @@
 
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
 
 #include "context_pc.hpp"
+#include "texture_coverage_pc.hpp"
 #include "nnh/platform/video.hpp"
 
 namespace nnh::platform {
@@ -40,6 +42,14 @@ bool texture_create_alpha(const void* coverage, int width, int height, TextureIn
     }
     SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
     SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_BLEND);
+    // Spec 039: the coverage kept for texture_read_alpha() and texture_update() (simulator memory only, not accounted).
+    auto* kept = static_cast<pc::Coverage*>(std::malloc(sizeof(pc::Coverage) + pixels));
+    if (kept != nullptr) {
+        kept->width = width, kept->height = height;
+        std::memcpy(kept->bytes, a, pixels);
+        SDL_SetPointerPropertyWithCleanup(SDL_GetTextureProperties(texture), pc::kCoverageProperty, kept,
+                                          [](void*, void* value) { std::free(value); }, nullptr);
+    }
     out.handle = reinterpret_cast<TextureHandle>(texture);
     out.width = width;
     out.height = height;

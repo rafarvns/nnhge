@@ -15,6 +15,7 @@
 #include "nnh/memory.hpp"
 #include "nnh/system.hpp"
 #include "system/language_tag.hpp"
+#include "text/text_epoch.hpp"
 
 namespace nnh {
 
@@ -103,6 +104,7 @@ void announce(int previous, int current, [[maybe_unused]] const char* why) {
     LocState& s = g_loc_state;
     s.current = current;
     ++s.serial;
+    ++g_text_epoch.strings; // spec 039: text caches redraw their keyed entries
     NNH_LOG_INFO(loc, "language %s (%s)", s.languages[current].code, why);
     LanguageChanged e;
     e.previous = static_cast<std::uint8_t>(previous < 0 ? nnh::loc::kNoLanguage : previous);

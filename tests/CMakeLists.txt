@@ -1787,3 +1787,4 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/version.cmake) # spec 034: the engine's vers
 include(${CMAKE_CURRENT_SOURCE_DIR}/release.cmake) # spec 034: the docs tool and the release scripts
 include(${CMAKE_CURRENT_SOURCE_DIR}/audio_mixer.cmake) # spec 035: audio for speech and mixing
 include(${CMAKE_CURRENT_SOURCE_DIR}/dialogue.cmake) # spec 036: dialogue lines and cutscene presentation
+include(${CMAKE_CURRENT_SOURCE_DIR}/text_cache.cmake) # spec 039: cached text and textures that change

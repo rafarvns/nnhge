@@ -37,7 +37,7 @@ out of memory in the simulator too.
 | `live_allocations()`, `report_leaks()` | leaks; reported automatically at `nnh::shutdown()` in Debug/Development |
 
 Tags: `NNH_MEM_TAG(name)` defines one, `NNH_MEM_TAG_EXTERN(name)` declares it, `NNH_MEM_TAG_REF(name)`
-passes it. Up to 31 tags are counted separately; more share an "other" slot.
+passes it. Up to 47 tags are counted separately (31 before spec 039); more share an "other" slot.
 
 ## Costs and rules
 

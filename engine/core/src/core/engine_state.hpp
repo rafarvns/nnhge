@@ -10,6 +10,11 @@ bool frame_open();
 /// in the next frame's begin_frame()): a texture or mesh released now is freed after that wait, never at once.
 bool gpu_may_use_resources();
 
+/// Spec 039 (D69): before core writes a texture the GPU may sample, waits for the GPU when a submitted frame may still
+/// be drawn (between two frames: platform::finish_frames()). Inside a frame and before the first one it waits for
+/// nothing. @return true when it waited.
+bool gpu_wait_if_between_frames();
+
 /// True between a successful nnh::init() and nnh::shutdown().
 bool engine_initialized();
 

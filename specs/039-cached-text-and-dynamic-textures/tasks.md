@@ -1,6 +1,6 @@
 # Tasks 039: Cheap static 2D: cached text and textures that change
 
-Status: approved 2026-12-08 (with plan.md, under the maintainer's delegation); not started
+Status: approved 2026-12-08 (with plan.md, under the maintainer's delegation); part A in progress (stages 0-4 done)
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
 Each task is one or a few TDD loops (test first, then code). `[P]` = can be done in parallel with the previous task.
@@ -22,28 +22,28 @@ goldens, the platformer replay ctest, the `reload` check); `python -I scripts/do
 
 ## Stage 0 — baseline
 
-- [ ] **T0.1** Record the baseline — files: plan.md ("Stage 0 results") — test: `ctest` pc-debug and pc-release
+- [x] **T0.1** Record the baseline — files: plan.md ("Stage 0 results") — test: `ctest` pc-debug and pc-release
   green; `examples/text` and `examples/ui` screenshots and sums; the 3DS `text` and `hello` `.text` sizes
   (3ds-release) — covers FR-16
 
 ## Stage 1 — textures changed in code
 
-- [ ] **T1.1** Contract `texture_update`, `texture_read_alpha`; the fake platform's copies, update log and read —
+- [x] **T1.1** Contract `texture_update`, `texture_read_alpha`; the fake platform's copies, update log and read —
   files: `contract/nnh/platform/video.hpp`, `engine/platforms/fake/src/texture_update_fake.cpp`, `platform_fake.hpp`,
   `tests/platform_fake/…` — test: `fake_update_writes_copy_with_pitch`, `fake_update_logs_rect`,
   `fake_read_alpha_returns_coverage` — covers FR-14 (AC-8)
-- [ ] **T1.2** `create_texture` (size rule, table, `made_in_code`, memory) — files: `include/nnh/texture_pixels.hpp`,
+- [x] **T1.2** `create_texture` (size rule, table, `made_in_code`, memory) — files: `include/nnh/texture_pixels.hpp`,
   `src/gfx/texture_pixels.cpp`, `texture_table.hpp/.cpp`, `tests/gfx/test_texture_pixels.cpp` — test:
   `create_16x16_passes_pixels`, `null_pixels_transparent`, `bad_size_invalid_argument` (12 × 16, 2048 × 8),
   `table_full_limit_reached`, `before_init_unsupported`, `counts_in_textures_tag` — covers FR-13 (AC-8)
-- [ ] **T1.3** `update_texture`, the checks, the stats — files: `texture_pixels.cpp`, `test_texture_pixels.cpp` —
+- [x] **T1.3** `update_texture`, the checks, the stats — files: `texture_pixels.cpp`, `test_texture_pixels.cpp` —
   test: `update_4x4_passes_exact_pixels`, `pitch_honoured`, `outside_rect_asserts`, `loaded_texture_asserts`,
   `stale_handle_asserts`, `null_pixels_asserts`, `fractional_rect_asserts`, `release_does_nothing_on_misuse` (Release
   preset), `stats_count_pixels` — covers FR-14, FR-15 (AC-8)
-- [ ] **T1.4** The GPU wait between frames — files: `src/app/app.cpp` (+ internal header), `texture_pixels.cpp`,
+- [x] **T1.4** The GPU wait between frames — files: `src/app/app.cpp` (+ internal header), `texture_pixels.cpp`,
   `test_texture_pixels.cpp` — test: `update_inside_frame_no_wait`, `update_between_frames_waits_once`,
   `update_before_first_frame_no_wait` (fake `finish_frames` counter) — covers FR-14
-- [ ] **T1.5** PC backend: update by rectangle, the 3D texel copy, the coverage copies and read — files:
+- [x] **T1.5** PC backend: update by rectangle, the 3D texel copy, the coverage copies and read — files:
   `engine/platforms/pc/src/texture_update_pc.cpp`, `texture_alpha_pc.cpp`, `texels3d_pc.cpp` — test:
   `tests/platform_conformance/…` (update then read back through `remote_capture` in the simulator conformance run),
   `examples/pixels` screenshot — covers FR-14
@@ -53,58 +53,58 @@ goldens, the platformer replay ctest, the `reload` check); `python -I scripts/do
 
 ## Stage 2 — the pure parts of the cache
 
-- [ ] **T2.1** Span allocator — files: `src/text_cache/span_alloc.hpp/.cpp`, `tests/text_cache/test_span_alloc.cpp` —
+- [x] **T2.1** Span allocator — files: `src/text_cache/span_alloc.hpp/.cpp`, `tests/text_cache/test_span_alloc.cpp` —
   test: `first_fit`, `free_merges_neighbours`, `full_fails`, `seventeenth_gap_lost_and_counted`,
   `reuse_same_size` — covers FR-8
-- [ ] **T2.2** Strip packer (shelves, height classes, pages) — files: `strip_packer.hpp/.cpp`,
+- [x] **T2.2** Strip packer (shelves, height classes, pages) — files: `strip_packer.hpp/.cpp`,
   `test_strip_packer.cpp` — test: `same_height_class_shares_shelf`, `new_shelf_when_room`, `next_page`,
   `fails_when_full`, `wider_than_page_fails`, `empty_shelf_reused_by_other_class` — covers FR-1, FR-7, FR-8
-- [ ] **T2.3** `[P]` Capacity replay — files: `capacity.hpp/.cpp`, `test_capacity.cpp` — test:
+- [x] **T2.3** `[P]` Capacity replay — files: `capacity.hpp/.cpp`, `test_capacity.cpp` — test:
   `needed_pages_packs_all`, `replay_order_matches_packer`, `caps_at_16_pages` — covers FR-7
-- [ ] **T2.4** Line strips from the layout (built-in, game fonts, outline rectangles, ellipsis, replacement glyph,
+- [x] **T2.4** Line strips from the layout (built-in, game fonts, outline rectangles, ellipsis, replacement glyph,
   hollow box flag) — files: `line_strips.hpp/.cpp`, `test_line_strips.cpp` — test:
   `strip_is_union_of_draw_text_glyphs` (fake log, every font kind), `wrap_and_max_lines_same_lines`,
   `empty_line_no_strip`, `outline_strip_separate`, `box_flagged` — covers FR-2, FR-4
-- [ ] **T2.5** Composition and the overlap mask — files: `compose.hpp/.cpp`, `test_compose.cpp` — test:
+- [x] **T2.5** Composition and the overlap mask — files: `compose.hpp/.cpp`, `test_compose.cpp` — test:
   `builtin_glyph_bits_exact`, `font_texels_kept`, `overlap_rounds_to_17ths`, `overlap_mask_empty_for_builtin`,
   `overlap_mask_marks_kerned_pair` — covers FR-4, FR-10
 
 ## Stage 3 — the cache
 
-- [ ] **T3.1** The block, `create`, destroy, move, pages through `texture_from_page`, stats — files:
+- [x] **T3.1** The block, `create`, destroy, move, pages through `texture_from_page`, stats — files:
   `include/nnh/text_cache.hpp`, `src/text_cache/cache_block.hpp`, `cache_create.cpp`, `engine/core/CMakeLists.txt`,
   `tests/text_cache/test_text_cache.cpp` — test: `bad_desc_invalid_argument`, `one_block_and_pages`,
   `pages_are_alpha_textures`, `memory_tag_text_cache`, `destroy_releases_pages` — covers FR-1, FR-10 (AC-6)
-- [ ] **T3.2** `add` (copy, borrow, key), compose and upload, the GPU wait — files: `cache_entries.cpp`,
+- [x] **T3.2** `add` (copy, borrow, key), compose and upload, the GPU wait — files: `cache_entries.cpp`,
   `test_text_cache.cpp` — test: `add_copy_composes_once`, `add_borrow_keeps_pointer`, `add_key_resolves`,
   `records_full_asserts`, `text_bytes_full_asserts`, `add_between_frames_waits` — covers FR-1, FR-2
-- [ ] **T3.3** `draw`: lines, layers, alignment, window, fallback draw, frame counts — files: `cache_draw.cpp`,
+- [x] **T3.3** `draw`: lines, layers, alignment, window, fallback draw, frame counts — files: `cache_draw.cpp`,
   `tests/text_cache/test_cache_draw.cpp` — test: `three_lines_94_chars_3_quads`, `positions_equal_glyph_line_origins`,
   `align_layer_camera_as_draw_text`, `shadow_two_quads_outline_three`, `window_lines_3_4_two_quads_at_line_0`,
   `max_chars_draws_glyphs`, `shape_mismatch_asserts`, `stale_draws_nothing_and_asserts`, `stats_quads_and_glyphs` —
   covers FR-3, FR-8, FR-9, FR-11 (AC-1, AC-5, AC-6)
-- [ ] **T3.4** Fallbacks and the FR-7 log — files: `cache_entries.cpp`, `cache_follow.cpp`, `test_text_cache.cpp` —
+- [x] **T3.4** Fallbacks and the FR-7 log — files: `cache_entries.cpp`, `cache_follow.cpp`, `test_text_cache.cpp` —
   test: `too_small_every_text_drawn`, `fallback_count_matches`, `one_log_line_next_frame`,
   `logged_capacities_leave_no_fallback`, `colour_font_falls_back`, `box_at_scale_2_falls_back` — covers FR-7 (AC-4)
-- [ ] **T3.5** `set`, `refresh`, `release`, `clear`, quarantine — files: `cache_entries.cpp`, `test_text_cache.cpp` —
+- [x] **T3.5** `set`, `refresh`, `release`, `clear`, quarantine — files: `cache_entries.cpp`, `test_text_cache.cpp` —
   test: `set_in_place_when_fits`, `set_moves_when_not`, `refresh_borrowed_only_when_told`, `release_reuses_next_frame`,
   `release_not_reused_same_frame`, `clear_stales_handles` — covers FR-6, FR-8 (AC-4)
-- [ ] **T3.6** Following keys and fonts: the core text counter, `text_changed`, stale fonts — files:
+- [x] **T3.6** Following keys and fonts: the core text counter, `text_changed`, stale fonts — files:
   `src/text/text_epoch.hpp/.cpp`, `loc_switch.cpp`, `loc_reload.cpp`, `font_reload.cpp`, `cache_follow.cpp`,
   `tests/text_cache/test_cache_follow.cpp` — test: `language_switch_redraws_keyed_next_frame`,
   `string_reload_redraws_keyed`, `font_reload_redraws_font_entries`, `borrowed_unchanged_until_refresh`,
   `released_font_draws_like_draw_text` — covers FR-6 (AC-3)
-- [ ] **T3.7** `bind`/`unbind` (D30), two caches, allocation counter — files: `cache_scene.cpp`,
+- [x] **T3.7** `bind`/`unbind` (D30), two caches, allocation counter — files: `cache_scene.cpp`,
   `test_text_cache.cpp` — test: `bound_cache_empty_after_on_exit`, `other_cache_keeps_entries`,
   `two_caches_two_entries`, `no_allocation_600_frames` — covers FR-1, FR-16 (AC-12)
 
 ## Stage 4 — pixels
 
-- [ ] **T4.1** The test-side 2D compositor and the case table — files: `tests/text_cache/raster2d_fixture.hpp`,
+- [x] **T4.1** The test-side 2D compositor and the case table — files: `tests/text_cache/raster2d_fixture.hpp`,
   `test_cache_pixels.cpp` — test: `builtin_table_identical` (scales 1–4, shadow, three alignments, wrapped,
   `ignore_camera`, camera zoom 1), `font_table_equal_outside_mask` (fixture font, BMFont, CJK, outline),
   `two_colours_and_half_alpha_equal_draw_text`, `zoom_2_reported` — covers FR-4, FR-5 (AC-2)
-- [ ] **T4.2** `nnh`: `expect-same-picture A B` — files: `tools/nnh/src/remote/script_parser.cpp`, `script.hpp`,
+- [x] **T4.2** `nnh`: `expect-same-picture A B` — files: `tools/nnh/src/remote/script_parser.cpp`, `script.hpp`,
   `script_runner*.cpp`, `tools/nnh/tests/…` — test: `parses_two_names`, `refuses_unknown_shot`,
   `equal_pictures_pass`, `one_pixel_differs_fails_with_position` — covers FR-4 (AC-2)
 

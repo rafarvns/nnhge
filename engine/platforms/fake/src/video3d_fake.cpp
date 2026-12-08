@@ -105,6 +105,14 @@ void detail::texture_recorded(platform::TextureHandle handle, int width, int hei
 
 void detail::texture_forgotten(platform::TextureHandle handle) { g_textures.erase(handle); }
 
+std::uint8_t* detail::texture_rgba(platform::TextureHandle handle, int& width, int& height) {
+    const auto t = g_textures.find(handle);
+    if (t == g_textures.end() || t->second.first <= 0) return nullptr;
+    width = t->second.first;
+    height = static_cast<int>(t->second.second.size() / 4 / static_cast<std::size_t>(width));
+    return t->second.second.data();
+}
+
 void enable_pixels_3d(bool on) {
     g_pixels = on;
     raster3d::make_light_tables(g_tables);

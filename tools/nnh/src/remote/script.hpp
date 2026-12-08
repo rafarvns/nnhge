@@ -10,6 +10,7 @@
 //   set NAME VALUE         reset NAME|GROUP|all   action NAME   dump   pause   resume   step [N]
 //   expect-value NAME OP VALUE [~ E] [within N]   (spec 030: live values; a colour is quoted: "#FFC040")
 //   swap-asset SOURCE FIXTURE [unheld]   restore-asset SOURCE   expect-reload [PATH] [refused] [within N]   (spec 031)
+//   expect-same-picture NAME_A NAME_B   (spec 039: two earlier screenshots, compared pixel by pixel when both are in)
 
 #include <cstdint>
 #include <string>
@@ -23,6 +24,7 @@ enum class Command : std::uint8_t {
     Slider, SliderOff, Language, LanguageOff,
     Set, Reset, Action, Dump, Pause, Resume, StepFrames, ExpectValue, // spec 030 (script_live.cpp)
     SwapAsset, RestoreAsset, ExpectReload,                            // spec 031 (script_reload.cpp)
+    ExpectSamePicture,                                                // spec 039 (script_runner_pictures.cpp)
 };
 
 /// One script line. Only the fields of its command are meaningful.
@@ -36,9 +38,10 @@ struct Step {
     std::int16_t y = 0;         ///< Stick: thousandths, up; Touch, Drag: 0…239
     bool eyes = false;          ///< Screenshot: the top screen's right eye too (`eyes`, spec 026; `anaglyph` too)
     bool anaglyph = false;      ///< Screenshot: also an anaglyph and a side-by-side pair (`anaglyph`, spec 041)
-    std::string text;           ///< Screenshot: NAME; Expect, FailOn: the pattern (log_match.hpp); Language: the code;
+    std::string text;           ///< Screenshot, ExpectSamePicture: NAME (the first); Expect, FailOn: the pattern (log_match.hpp); Language: the code;
                                 ///< live commands: the NAME (Reset: or "all")
-    std::string value;          ///< Set, ExpectValue: the VALUE as written (resolved against the game's catalogue)
+    std::string value;          ///< Set, ExpectValue: the VALUE as written (resolved against the game's catalogue);
+                                ///< ExpectSamePicture: the second NAME
     std::uint8_t compare = 0;   ///< ExpectValue: 0 == 1 != 2 < 3 <= 4 > 5 >=
     double tolerance = 0;       ///< ExpectValue: `~ E`
     std::string origin;         ///< steps from `--tunes FILE`: "file:line" (unknown names are skipped, not failed)
@@ -80,6 +83,7 @@ struct ScriptParser {
     std::uint32_t since_expect = 0;
     bool warned = false;     ///< the warning for that expect was given
     bool paused = false;     ///< spec 030: after `pause` or `step`, until `resume`
+    std::vector<std::string> shots{}; ///< spec 039: screenshot names so far (expect-same-picture names two of them)
 };
 
 /// Parses one line (no '\n'), appending its step, if any, to `script.steps`, a warning to

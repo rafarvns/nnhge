@@ -76,7 +76,9 @@ memory, sound facts, the Interface group) and the deterministic game-logic kit (
 `<nnh/smooth.hpp>`, `<nnh/step_clock.hpp>`, `<nnh/logic3d.hpp>`, `<nnh/floats.hpp>`) and dialogue
 (`<nnh/dialogue.hpp>`: the line queue, the cinematic mode and the ready subtitle; spec 036's text additions to
 `<nnh/gfx.hpp>` and `<nnh/ui.hpp>` are stable) and 2D at a stereo depth (`<nnh/stereo.hpp>`, spec 041; its
-`screenshot NAME anaglyph` script option and `nnh run --eye` are stable from their release).
+`screenshot NAME anaglyph` script option and `nnh run --eye` are stable from their release) and cheap static 2D
+(`<nnh/text_cache.hpp>`, `<nnh/texture_pixels.hpp>`, spec 039; its `expect-same-picture` script line is stable from its
+release).
 
 ## Deprecation
 
@@ -154,7 +156,9 @@ marker fails the check.
 | `<nnh/step_clock.hpp>` | experimental | [step-clock.md](step-clock.md) | spec 037 |
 | `<nnh/stereo.hpp>` | experimental | [stereo.md](stereo.md) | 2D at a stereo depth (spec 041, D66): no game has used it yet; `<nnh/gfx.hpp>` is unchanged |
 | `<nnh/system.hpp>` | stable | [system.md](system.md) |  |
+| `<nnh/text_cache.hpp>` | experimental | [text-cache.md](text-cache.md) | cached text (spec 039, D68): no game has used it yet; `<nnh/gfx.hpp>` is unchanged |
 | `<nnh/texture.hpp>` | stable | [texture.md](texture.md) |  |
+| `<nnh/texture_pixels.hpp>` | experimental | [texture-pixels.md](texture-pixels.md) | textures made and changed in code (spec 039, D69); `<nnh/texture.hpp>` is unchanged |
 | `<nnh/tilemap.hpp>` | stable | [tilemap.md](tilemap.md) |  |
 | `<nnh/time.hpp>` | stable | [time.md](time.md) |  |
 | `<nnh/transform.hpp>` | stable | [transform.md](transform.md) |  |

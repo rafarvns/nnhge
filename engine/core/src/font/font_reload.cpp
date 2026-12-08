@@ -15,6 +15,7 @@
 #include "nnh/memory.hpp"
 #include "reload/reload_kind.hpp"
 #include "text/font_texture.hpp"
+#include "text/text_epoch.hpp"
 
 namespace nnh::detail {
 namespace {
@@ -91,6 +92,7 @@ void commit(const ReloadItem&, void* state) {
     // block is freed instead, so nothing leaks (review nit).
     font_free_block(old != nullptr ? old : p->block, tag_of(p->slot));
     mem::free(p);
+    ++g_text_epoch.fonts; // spec 039: text caches compose their entries in game fonts again
 }
 
 void abandon(const ReloadItem&, void* state) {

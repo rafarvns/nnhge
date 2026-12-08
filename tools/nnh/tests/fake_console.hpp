@@ -40,6 +40,8 @@ struct FakeConsole {
     std::map<std::uint32_t, std::vector<std::string>> logs; ///< extra lines the game logs on a frame
     std::vector<std::string> notes;
     std::vector<rr::ScreenJob> screens;
+    std::uint32_t mark_frame = 0;     ///< spec 039: the top screen's pixel (mark_x, mark_y) is 0x10 in this frame's screenshot
+    int mark_x = 0, mark_y = 0;
 
     /// Runs `n` frames.
     void run(int n) {
@@ -162,6 +164,10 @@ private:
             std::uint8_t head[wire::kMaxFixedRecord];
             std::vector<std::uint8_t> all(head, head + wire::encode_screen_record(h, bytes, head));
             all.resize(all.size() + bytes, 0x7F);
+            if (frame == mark_frame && screen == 0) { // spec 039: one pixel of the top screen differs
+                const std::size_t at = all.size() - bytes + (static_cast<std::size_t>(mark_y) * h.width + mark_x) * 4;
+                all[at] = 0x10;
+            }
             to_pc(all.data(), all.size());
         }
     }

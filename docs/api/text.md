@@ -87,6 +87,13 @@ Widgets ([ui.md](ui.md#text-sources-the-fonts-and-localization-seam)) measure, w
 same wrapper (one `draw_text` call per wrapped line, `ignore_camera`); a style's `text.font` is the built-in font or
 one of the UI's 8 font slots (`Ui::set_font`, `UiFont::Slot0..Slot7`).
 
+## Cached text
+
+A label that stays on screen for many frames can be kept by a [text cache](text-cache.md) (spec 039,
+experimental): composed once into a coverage page and drawn as one quad per line and layer, with the pixels
+`draw_text` gives and the same `TextOptions`. Cache what stays; draw with glyphs what changes every frame (a score, a
+timer, the line coming in letter by letter).
+
 ## Costs
 
 Each drawn character is one sprite in the frame's draw list (two with a shadow), so it counts against

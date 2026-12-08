@@ -96,6 +96,9 @@ its CPU part 1.87 µs), and a 400-character paragraph measures in 0.71 ms (Latin
 bench budgets: glyph ratio ≤ 1.25, measuring < 0.9 ms (Latin) and < 0.92 ms (Japanese), 400 glyphs + 300 sprites with
 no missed frame.
 
+
+A label in a game font that stays on screen costs one quad per line from a [text cache](text-cache.md) instead of
+one per glyph (spec 039); its pages are coverage like a font's (one byte a texel on the console).
 ## Misuse
 
 A destroyed font drawn or measured asserts in Debug/Development and draws with the built-in font in Release; a scale

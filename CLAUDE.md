@@ -274,6 +274,22 @@ anaglyph` (`stereo_pictures.cpp`, `script_runner_stereo.cpp`: `-top-anaglyph.png
 left|right|anaglyph` (`NNH_SIM_EYE` now wins over nnh run's left eye). Self-check `13D25C09`
 ([api/stereo.md](docs/api/stereo.md), [gfx3d.md#comfort](docs/api/gfx3d.md#comfort), guide
 [models](docs/guides/models.md#comfortable-stereo)). Part B (stereo for 2D-only games) after the console run.
+Cheap static 2D (spec 039 part A, implemented, PC checks passed, **console checks pending**; D68, D69; experimental):
+`<nnh/text_cache.hpp>` — `TextCache::create(desc)` (one block, tag `text_cache`, + `pages` coverage pages of `page_size`
+made by `texture_from_page`), `add(CacheText copy|borrow|key, shape)` lays the text out with `draw_text`'s own code
+(`src/text_cache/line_strips.hpp`) and composes each line at scale 1 into a glyph strip and an outline strip
+(`compose.*`: built-in bits 0/255, game glyphs read back by the contract's `texture_read_alpha`; overlaps in 17ths),
+shelf-packed (`strip_packer.*`, `span_alloc.*`); `draw(screen, entry, pos, TextOptions)` = one sprite per line and layer
+(shadow = the glyph strip one scaled pixel down-right) at `draw_text`'s positions, colours at the draw, `first_line`/
+`line_count` windows, `max_chars` by glyphs; full pixels, a colour font, a hollow box or a released font draw with
+glyphs (`Fallback`), logged once at the next frame with a capacity replay (`capacity.*`); `set` in place when it fits,
+`release` quarantined to the next frame, `bind(scene)` (D30); keyed and game-font entries follow `g_text_epoch`
+(`src/text/text_epoch.*`, bumped by loc and font reloads). `<nnh/texture_pixels.hpp>` — `create_texture(w, h, rgba)`
+(load_texture's rules, `TextureData::made_in_code`), `update_texture(t, rect, rgba, pitch)` (checked; between frames
+`gpu_wait_if_between_frames()` in app.cpp), `texture_pixel_stats()`; contract `texture_update`/`texture_read_alpha`
+(`texture_update_<system>.cpp`). `nnh`: `.nnhs` `expect-same-picture A B` (`script_runner_pictures.cpp`,
+`picture_compare.*`). `mem::kMaxTags` 48. Demos: `examples/text` (Y cached page, X HUD bench), `examples/pixels`
+(self-check `FBD3587B`) ([api/text-cache.md](docs/api/text-cache.md), [api/texture-pixels.md](docs/api/texture-pixels.md)).
 UI widgets (spec 028, implemented, console and Linux checks passed, budgets set; D48; demo `examples/ui`, guide
 [menus](docs/guides/menus.md)): `<nnh/ui.hpp>` — `Ui::create(desc)` (one block, 88 B per widget on the 3DS, roots per
 screen), widgets built in code under a parent (`label` with wrap/`...`/typewriter reveal, `image`, `progress`, `panel`
@@ -453,6 +469,12 @@ build/pc-debug/tools/nnh/nnh run models --pc --eye anaglyph   # the simulator's 
 build/pc-debug/tools/nnh/nnh run localization [--pc] --script examples/localization/tests/check.nnhs  # languages, self-check 21809981, bench
 LOC_SHOT=ja NNH_EXIT_AFTER_FRAMES=200 NNH_SCREENSHOT=build/ja.png build/pc-debug/examples/localization/localization.exe   # title|options|dialog|shop|gallery|ja|ru|qps|pages; LOC_DEMO=check|bench; NNH_SIM_LANGUAGE=ja
 NNH_SIM_SLIDER=1 NNH_SIM_EYE=right NNH_EXIT_AFTER_FRAMES=30 NNH_SCREENSHOT=build/right.png build/pc-debug/examples/models/models.exe   # left|right|anaglyph
+build/pc-debug/tools/nnh/nnh run text [--pc] --script examples/text/tests/cached.nnhs   # spec 039: glyphs and cache the same picture (expect-same-picture)
+build/pc-debug/tools/nnh/nnh run text [--pc] --script examples/text/tests/cached_bench.nnhs   # the HUD by glyphs and cached (gain judged on the console)
+TEXT_DEMO=cached NNH_EXIT_AFTER_FRAMES=31 NNH_SCREENSHOT=build/cached.png build/pc-debug/examples/text/text.exe   # cached|cached_bench
+build/pc-debug/tools/nnh/nnh run pixels [--pc] --script examples/pixels/tests/check.nnhs   # an update after the draws shows that frame, self-check FBD3587B
+build/pc-debug/tools/nnh/nnh run pixels [--pc] --script examples/pixels/tests/bench.nnhs   # 8x8 every frame, 64x64, cost per pixel (Q9 spike on the console)
+PIXELS_DEMO=check NNH_EXIT_AFTER_FRAMES=40 NNH_SCREENSHOT=build/pixels.png build/pc-debug/examples/pixels/pixels.exe   # showcase|check|bench
 build/pc-debug/tools/nnh/nnh run live [--pc] --script examples/live/tests/check.nnhs   # live values: sets, expect-value, pause/step, self-check 7A849F13, bench
 LIVE_SHOT=tunables NNH_EXIT_AFTER_FRAMES=30 NNH_SCREENSHOT=build/live.png build/pc-debug/examples/live/live.exe   # stats|tunables|watches|colour|paused; LIVE_DEMO=check|bench
 build/pc-debug/tools/nnh/nnh run live [--pc] --tunes build/logs/<game>-<date>-<time>-tunes.toml   # start held with a dump's values

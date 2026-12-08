@@ -6,7 +6,7 @@
 /// a dialogue box's lines that stay on screen for many frames; a score or a timer that changes every frame stays with
 /// draw_text. See docs/api/text-cache.md.
 /// @code
-/// nnh::TextCache hud = nnh::TextCache::create().value();          // one block + one 256 × 256 page (64 KB)
+/// nnh::TextCache hud = nnh::TextCache::create().value();          // a ~32 KB block + one 256 × 256 page (64 KB)
 /// nnh::CachedText title = hud.add("SHIELD", {.scale = 2, .shadow = true}); // composed now (load time)
 /// // ... every frame:
 /// hud.draw(nnh::Screen::Bottom, title, {8, 8}, {.color = nnh::colors::yellow, .scale = 2, .shadow = true});
@@ -72,7 +72,7 @@ struct CachedText {
     constexpr bool empty() const { return bits == 0; }
 };
 
-/// A cache's capacities (FR-1). The defaults hold on an Old 3DS whatever the console run measures: ~25 KB of block and
+/// A cache's capacities (FR-1). The defaults hold on an Old 3DS whatever the console run measures: ~32 KB of block and
 /// one 256 × 256 page (64 KB of linear memory on the console).
 struct TextCacheDesc {
     int entries = 64;      ///< live entries (1..4096): going past asserts (Debug/Development), {} in Release

@@ -1,0 +1,6 @@
+# The cached page's title font with a baked outline (spec 039).
+source = "src/NNHExampleSansJP.otf"
+size = 24
+chars = ["ascii"]
+outline = 2
+licence = "licences/OFL-NNHExampleSansJP.txt"

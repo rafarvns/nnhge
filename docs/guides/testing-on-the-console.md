@@ -227,6 +227,12 @@ the left eye, green and blue from the right) and `frame-<n>-<NAME>-top-sbs.png` 
 composed by `nnh` on the PC: depth can be checked from a console run on any monitor. Example:
 `examples/models/tests/comfort.nnhs`.
 
+`expect-same-picture NAME_A NAME_B` (spec 039) names two screenshots taken earlier in the script and compares them
+pixel by pixel once every screenshot is in (at `end`): every screen both have must be the same, else the run fails at
+that line with the first differing pixel (`first and second differ on the bottom screen at pixel (41, 93): 219,39,39
+vs 220,40,40 (20 pixels differ)`). With two frames that draw the same thing in two ways it proves them equal on the
+console too. Examples: `examples/text/tests/cached.nnhs`, `examples/pixels/tests/check.nnhs`.
+
 ## The 3D slider
 
 `slider V` (0 to 1, at most 3 decimals) sets the 3D slider the game reads (`nnh::system::stereo_slider()`) from that

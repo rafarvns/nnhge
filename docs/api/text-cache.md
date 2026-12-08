@@ -15,7 +15,7 @@ gives.
 ```cpp
 #include <nnh/text_cache.hpp>
 
-nnh::TextCache hud = nnh::TextCache::create().value();             // ~25 KB block + one 256 × 256 page (64 KB)
+nnh::TextCache hud = nnh::TextCache::create().value();             // ~32 KB block + one 256 × 256 page (64 KB)
 nnh::CachedText shield = hud.add("SHIELD", {.scale = 2, .shadow = true}); // laid out and composed now
 // every frame:
 hud.draw(nnh::Screen::Bottom, shield, {8, 8}, {.color = nnh::colors::yellow, .scale = 2, .shadow = true});
@@ -41,8 +41,8 @@ that. Its capacities are the game's:
 
 Several caches may exist (the HUD's, a menu's); two caches holding the same text hold two entries. `bind(scene)` clears
 a cache right after the scene's `on_exit()` (D30). A cache is move-only; destroying it releases its pages once the GPU is
-done with them. Memory: the block (`~25 KB` at the defaults: 40 B a record, 32 B a strip, the shelves, the text bytes,
-a `page_size × 64` composition scratch) and the pages, both under `text_cache`
+done with them. Memory: the block (about 32 KB on the console at the defaults: 44 B a record, 36 B a strip, 32 shelves of 16 free spans
+a page, the text bytes and a `page_size × 64` composition scratch, half of it) and the pages, both under `text_cache`
 ([memory.md](memory.md)).
 
 ## Entries

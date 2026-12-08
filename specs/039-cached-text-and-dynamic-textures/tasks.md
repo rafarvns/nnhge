@@ -1,6 +1,6 @@
 # Tasks 039: Cheap static 2D: cached text and textures that change
 
-Status: approved 2026-12-08 (with plan.md, under the maintainer's delegation); part A in progress (stages 0-4 done)
+Status: approved 2026-12-08 (with plan.md, under the maintainer's delegation); part A implemented (stages 0-6); stage 7 (review, Linux) and stage 8 (console checks) pending
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
 Each task is one or a few TDD loops (test first, then code). `[P]` = can be done in parallel with the previous task.
@@ -47,7 +47,7 @@ goldens, the platformer replay ctest, the `reload` check); `python -I scripts/do
   `engine/platforms/pc/src/texture_update_pc.cpp`, `texture_alpha_pc.cpp`, `texels3d_pc.cpp` — test:
   `tests/platform_conformance/…` (update then read back through `remote_capture` in the simulator conformance run),
   `examples/pixels` screenshot — covers FR-14
-- [ ] **T1.6** `[P]` 3DS backend: tiled writes (RGBA8, LA4), flush, LA4 read — files:
+- [x] **T1.6** `[P]` 3DS backend: tiled writes (RGBA8, LA4), flush, LA4 read — files:
   `engine/platforms/3ds/src/texture_update_3ds.cpp` — test: builds without a warning; the conformance test on the
   console (stage 8) — covers FR-14
 
@@ -110,25 +110,25 @@ goldens, the platformer replay ctest, the `reload` check); `python -I scripts/do
 
 ## Stage 5 — examples
 
-- [ ] **T5.1** `examples/text` cached mode: the case table by glyphs and cached on alternate frames, the HUD (~200
+- [x] **T5.1** `examples/text` cached mode: the case table by glyphs and cached on alternate frames, the HUD (~200
   static + 20 changing characters), `TEXT_DEMO=cached|cached_bench`, a self-check sum — files: `examples/text/…`,
   `tests/cached.nnhs`, `tests/cached_bench.nnhs` — test: `cached.nnhs` PASS in the simulator (`expect-same-picture`
   per case, the sum); screenshots read back — covers FR-4, FR-11 (AC-2, AC-9)
-- [ ] **T5.2** `examples/pixels` (new): an 8 × 8 twinkle changed every frame, a 64 × 64 minimap on a timer, the
+- [x] **T5.2** `examples/pixels` (new): an 8 × 8 twinkle changed every frame, a 64 × 64 minimap on a timer, the
   3D material probe page, `PIXELS_DEMO=showcase|check|bench` — files: `examples/pixels/…`, `examples/CMakeLists.txt`,
   `tests/check.nnhs`, `tests/bench.nnhs` — test: `check.nnhs` PASS in the simulator (the frame shows the update in a
   draw recorded before it and on the probe) — covers FR-13, FR-14 (AC-8, AC-9)
-- [ ] **T5.3** FR-16: a program using neither links neither — files: `tests/CMakeLists.txt` (an `nm` ctest as
+- [x] **T5.3** FR-16: a program using neither links neither — files: `tests/CMakeLists.txt` (an `nm` ctest as
   `dialogue_queue_only_links_no_drawing`) — test: `hello` has no `text_cache` or `texture_update` symbol; `text`,
   `sprites`, `ui` goldens unchanged — covers FR-16 (AC-12)
 
 ## Stage 6 — docs
 
-- [ ] **T6.1** `docs/api/text-cache.md` (new), sections in `text.md`, `fonts.md`, `texture.md` ("Changing pixels"),
+- [x] **T6.1** `docs/api/text-cache.md` (new), sections in `text.md`, `fonts.md`, `texture.md` ("Changing pixels"),
   `gfx.md`, `memory.md`, the testing guide (`expect-same-picture`), `docs/api/README.md`; header comments; the rule
   of thumb (cache what stays, glyphs for what changes every frame); measured costs "pending the console" with
   their bench cases — covers AC-11
-- [ ] **T6.2** `docs/api/stability.md` (two experimental headers; the script line stable from its release),
+- [x] **T6.2** `docs/api/stability.md` (two experimental headers; the script line stable from its release),
   `CHANGELOG.md` (Unreleased), `docs/ROADMAP.md` (implemented, **console checks pending**), CLAUDE.md's module
   paragraph and commands, `specs/README.md` — covers AC-11
 

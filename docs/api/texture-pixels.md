@@ -2,7 +2,7 @@
 
 Header: `<nnh/texture_pixels.hpp>` · Spec: [039](../../specs/039-cached-text-and-dynamic-textures/spec.md) ·
 Plan: [039](../../specs/039-cached-text-and-dynamic-textures/plan.md) · Decision: D69
-([decisions.md](../architecture/decisions.md)) · Example: `examples/pixels`
+([decisions.md](../architecture/decisions.md)) · Example: [`examples/pixels`](../../examples/pixels/main.cpp)
 
 **Experimental in 1.x** ([stability](stability.md#experimental-in-1x)): names and behaviour may change in a minor
 release. `<nnh/texture.hpp>` is unchanged: a texture made here is an ordinary `nnh::Texture`.

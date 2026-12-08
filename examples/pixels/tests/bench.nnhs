@@ -1,0 +1,14 @@
+# Spec 039 AC-10 and the Q9 spike: 600 frames of an 8 × 8 update and a 64 × 64 update, their average and worst costs
+# and the cost per pixel, logged. Judged in Development builds (3ds-dev on the console: 60 Hz; the targets come from the
+# first console run, then go into docs/api/texture-pixels.md with this bench and its date); Debug reports "not judged".
+#   nnh run pixels [--pc] --script examples/pixels/tests/bench.nnhs
+fail-on "] E "
+fail-on "pixels bench: FAIL"
+
+wait 30
+tap X
+expect "pixels bench: start" 10
+expect "pixels bench: 8x8" 700
+wait 2
+screenshot bench
+end

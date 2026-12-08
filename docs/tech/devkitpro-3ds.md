@@ -109,6 +109,11 @@ Spec 004, [rendering.md](../architecture/rendering.md). Files: `texture_3ds.cpp`
   with four variants of the font (flipping tiles and/or rows gave scrambled or upside-down glyphs). The
   font is a good test pattern: each glyph is exactly one tile. No citro2d text (`C2D_TextBuf`): all text
   is engine sprites.
+- **Changing pixels** (spec 039, `texture_update_3ds.cpp`): the same layout written in place for a rectangle of an
+  RGBA8 or LA4 texture (`0xF0 | coverage / 17`), then `GSPGPU_FlushDataCache` of the rows of tiles touched (one
+  contiguous run); `texture_read_alpha` reads the LA4 nibble back × 17. Core calls it only when the GPU draws no
+  submitted frame (D69). Its cost per pixel and the flush's are measured by `examples/pixels` `bench.nnhs` (console run
+  pending).
 
 ## 3D drawing (spec 026, what our backend does)
 

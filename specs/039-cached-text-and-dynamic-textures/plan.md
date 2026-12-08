@@ -1,6 +1,6 @@
 # Plan 039: Cheap static 2D: cached text and textures that change
 
-Status: approved 2026-12-08 (written under the maintainer's delegation of specs 035–042; decisions D68, D69); not implemented yet
+Status: approved 2026-12-08 (written under the maintainer's delegation of specs 035–042; decisions D68, D69); part A implemented 2026-12-08, console checks pending
 Spec: [spec.md](spec.md) · Tasks: [tasks.md](tasks.md)
 
 **Part A** is built now, on the PC, the Linux VM and in the 3DS code: textures made and changed in code (FR-13 –

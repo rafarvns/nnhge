@@ -27,3 +27,4 @@ add_subdirectory(determinism) # spec 037
 add_subdirectory(reload) # spec 031
 add_subdirectory(dialogue) # spec 036
 add_subdirectory(pixels) # spec 039
+add_subdirectory(rail) # spec 042

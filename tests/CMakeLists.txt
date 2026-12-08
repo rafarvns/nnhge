@@ -1498,7 +1498,13 @@ target_compile_definitions(nnh_tests PRIVATE NNH_TEST_SPRITES_DIR="${_ase_out}")
 # 3D foundation (spec 026): math, meshes, the 3D pass, the CPU rasteriser, the example's self-check.
 target_sources(nnh_tests PRIVATE
     gfx3d/test_eyes.cpp
+    gfx3d/test_background.cpp
+    gfx3d/test_draw_groups.cpp
+    gfx3d/test_draw_options_check.cpp
+    gfx3d/test_fades.cpp
     gfx3d/test_pixels_fake.cpp
+    gfx3d/test_presentation_pass.cpp
+    gfx3d/test_presentation_pixels.cpp
     gfx3d/test_probe.cpp
     gfx3d/test_record.cpp
     gfx3d/test_screen_pass.cpp

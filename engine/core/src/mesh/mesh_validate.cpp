@@ -51,7 +51,7 @@ bool check_submesh(const SubmeshRecord& s, const MeshHeader& h, const char*& why
     if (s.min_vertex > s.max_vertex || s.max_vertex >= h.vertex_count) return why = "submesh vertex range", false;
     if (!finite_all(s.uv_scale, 2) || !finite_all(s.uv_offset, 2)) return why = "non-finite uv decode", false;
     const MaterialRecord& m = s.material;
-    if (m.shininess > 7 || m.alpha > 2 || m.filter > 1 || m.wrap_u > 2 || m.wrap_v > 2 || m.flags > 7)
+    if (m.shininess > 7 || m.alpha > 3 || m.filter > 1 || m.wrap_u > 2 || m.wrap_v > 2 || m.flags > 7)
         return why = "invalid material", false;
     if (m.texture != kNoTexture && m.texture >= h.texture_count) return why = "texture index out of range", false;
     return true;

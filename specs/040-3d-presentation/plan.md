@@ -343,6 +343,28 @@ None (draw options; spec IV: query for state).
 - Rejected: an engine-side 3D particle emitter (non-goal); billboards as instanced geometry (the PICA200 has no
   instancing); a per-screen background mesh (Q7); multiply blending (Q6).
 
+## Stage 0 results
+
+Baseline at `68e5a1a` (2026-12-07): `examples/models` `check.nnhs` PASS (`3d: PASS A3BF4EDF`, `3d pixels: PASS`) and
+`stereo.nnhs` PASS (`B3550D40`) in the simulator; the 3DS `models` (3ds-release) `.text` 311 552 bytes; the showcase
+kept as `build/logs/040-models-before.png`.
+
+## Stage refinements (built 2026-12-07)
+
+- **Stage 1.** The order's groups come from a per-record byte array (`State3D::groups`, written by `prepare()`), so
+  `order_draws` keeps its arrays and takes the groups as an optional last argument (null = spec 026's order). A draw
+  record is 100 bytes on a 64-bit PC (the group in two `flags` bits, three fade floats) and the per-draw block grows
+  from 116 to 133 bytes (the group byte); the 3D reservation test's bound moved from 128 to 144 bytes per draw. A
+  background draw with a fade asserts and records nothing in Release (FR-15's rule for every invalid value), rather
+  than being recorded without its fade. `AlphaMode::Add` is accepted by `create_mesh`/primitives and by the
+  `.nnhmesh` validator too (the converter never writes it).
+- **Stage 2.** The rasteriser's fade multiplies the shaded alpha only when the draw's fade isn't `{0, 1, 0, 1}`, so
+  every existing pixel keeps its bytes (the factor is still computed per vertex as a 13th attribute). The near fade's
+  bite test uses the sphere's nearest depth (`depth − radius < near + near_fade`), the far one its farthest (`depth +
+  radius > fade_start`). The 3DS shader's fade is seven instructions (the two pairs in `.xy` lanes), not four; the
+  depth mode is part of the pass's blend state (`PassState::depth`), not of `PassCache3D`, whose constants run is 12
+  floats (`kPassConstants`).
+
 ## Part B (later)
 
 Fog (FR-8) and saturation (FR-11), the tasks of stage 9, after the console spikes of stage 8 choose each path.

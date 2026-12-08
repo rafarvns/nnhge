@@ -11,8 +11,13 @@
 namespace nnh::detail {
 
 inline constexpr std::uint8_t kRecordHasMaterial = 1;
+inline constexpr std::uint8_t kRecordGroupShift = 1;  ///< bits 1..2: the DrawGroup3D (spec 040)
+inline constexpr std::uint8_t kRecordGroupMask = 6;
+inline constexpr std::uint8_t kRecordBillboard = 8;   ///< `reserved` is the billboard's index (spec 040)
+inline constexpr std::uint8_t kRecordFading = 16;     ///< set by the pass: a fade can bite this frame (spec 040)
 
-/// One recorded draw (88 bytes on 32-bit systems): the model's rows 0..2, an optional material, the mesh by handle.
+/// One recorded draw (100 bytes on 32-bit systems): the model's rows 0..2, an optional material, the mesh by handle,
+/// the group and fades (spec 040).
 struct DrawRecord {
     float model[12];             ///< rows 0..2 of the model matrix (row-major)
     Material3D material;         ///< the override when flags & kRecordHasMaterial
@@ -22,7 +27,37 @@ struct DrawRecord {
     std::uint8_t flags;
     Color tint;
     std::uint16_t call;          ///< call index this frame
-    std::uint16_t reserved;
+    std::uint16_t reserved;      ///< a billboard's index (kRecordBillboard)
+    float near_fade;             ///< spec 040 FR-10 (0 = off)
+    float fade_start, fade_end;  ///< spec 040 FR-9 (off unless end > start)
+};
+
+inline DrawGroup3D record_group(const DrawRecord& r) {
+    return static_cast<DrawGroup3D>((r.flags & kRecordGroupMask) >> kRecordGroupShift);
+}
+
+/// A recorded billboard (spec 040, billboard_record.cpp): what the pass needs to place its quad at the frame's end.
+struct BillboardRecord {
+    Vec3 position;
+    Vec2 size;          ///< as given (pixels when `pixels`)
+    Vec2 world;         ///< the size in world units this frame (the pass computes it)
+    float rotation;
+    Vec2 pivot;
+    Vec3 axis;
+    float uv[4];        ///< u0, v0, u1, v1 (v = 0 at the image's top)
+    std::uint8_t facing;
+    bool pixels;
+    std::uint16_t run;  ///< this frame: the batch it is drawn in (index into State3D::runs)
+};
+
+/// One batch of billboards this frame (billboard_batch.cpp): quads [first, first + count) of the frame's dynamic mesh,
+/// quantised over the run's bounds.
+struct BatchRun {
+    std::uint16_t first = 0;
+    std::uint16_t count = 0;
+    std::uint16_t lead = 0; ///< the draw record that draws it (the run's first in the order)
+    float pos_scale[3] = {1, 1, 1};
+    float pos_offset[3] = {0, 0, 0};
 };
 
 struct State3D {
@@ -34,7 +69,8 @@ struct State3D {
     std::uint16_t* scratch = nullptr;
     float* keys = nullptr;           ///< view depth per record (blended sort)
     bool* visible = nullptr;         ///< per record, this frame: inside the view
-    bool* blended = nullptr;         ///< per record: draws a blended part
+    bool* blended = nullptr;         ///< per record: draws a blended or additive part, or can fade this frame
+    std::uint8_t* groups = nullptr;  ///< per record this frame: its DrawGroup3D (the order reads it; spec 040)
     int count = 0;
     int dropped = 0;
     int dropped_total = 0;
@@ -42,6 +78,15 @@ struct State3D {
     int frame_culled = 0;            ///< this frame so far (copied to `last` when it ends)
     int frame_triangles[2] = {0, 0};
     int frame_eyes = 0;
+    int frame_submissions = 0;       ///< draw_3d calls of the first picture (spec 040)
+    // Billboards (spec 040, reserve_billboards): records, runs, two dynamic meshes alternated by frame.
+    BillboardRecord* billboards = nullptr;
+    BatchRun* runs = nullptr;
+    int max_billboards = 0;
+    int billboard_count = 0;
+    std::uintptr_t dynamic[2] = {0, 0};
+    std::size_t dynamic_bytes = 0;   ///< linear bytes of both (accounted Linear/meshes)
+    int parity = 0;
     Camera3D cameras[2];
     Lighting lighting[2];
     int world_layer[2] = {8, 8};
@@ -75,5 +120,8 @@ bool camera_valid(const Camera3D& camera);
 
 /// material_check.cpp: false when `m` has an out-of-range value; then `m` is clamped to a valid one.
 bool check_material(Material3D& m);
+
+/// billboard_record.cpp: frees the billboards' records and dynamic meshes (reserve_billboards(0), shutdown).
+void billboards_free();
 
 } // namespace nnh::detail

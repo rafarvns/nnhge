@@ -175,3 +175,104 @@ NNH_TEST(raster_draws_depth_order_cutout_and_blend) {
     quad(-0.9f, 0, 0, 0, 1, 0.5f, 2); // blended blue at alpha 128 over green: (0·127 + 255·128 + 127)/255
     CHECK(mid[2] == 128 && mid[1] == (255u * 127u + 127u) / 255u);
 }
+
+// ---- Spec 040 (T2.2): additive blending, depth mode 1, the fade factor -------------------------------------------
+
+namespace {
+
+/// A 64×64 target cleared to `clear`, a unit quad in NDC and an unlit draw of it.
+struct QuadBench {
+    std::vector<std::uint8_t> rgba = std::vector<std::uint8_t>(64 * 64 * 4);
+    std::vector<float> depth = std::vector<float>(64 * 64);
+    r3::Target t{rgba.data(), depth.data(), 64, 64};
+    std::int16_t v[4 * 6] = {-1000, -1000, 0, 0, 0, 127, 1000, -1000, 0, 0, 0, 127,
+                             1000,  1000,  0, 0, 0, 127, -1000, 1000, 0, 0, 0, 127};
+    std::uint16_t idx[6] = {0, 1, 2, 0, 2, 3};
+    r3::MeshView mesh{reinterpret_cast<const std::uint8_t*>(v), 4, 12, 0, idx, 6};
+    nnh::platform::Pass3D p = identity_pass();
+    r3::LightTables tables;
+
+    explicit QuadBench(nnh::Color clear) {
+        r3::make_light_tables(tables);
+        r3::clear(t, clear);
+    }
+    /// A draw over the whole target at z = `z`, colour rgba, alpha mode, depth mode.
+    nnh::platform::Draw3D draw(float z, const float c[4], std::uint8_t mode, std::uint8_t depth_mode = 0) const {
+        nnh::platform::Draw3D d;
+        d.index_count = 6;
+        d.normal[0] = d.normal[4] = d.normal[8] = 1;
+        d.model_view[0] = 0.0011f, d.model_view[5] = 0.0011f, d.model_view[11] = z;
+        for (int i = 0; i < 4; ++i) d.material.base[i] = c[i];
+        d.material.lit = false, d.material.alpha = mode, d.material.cutoff = 128;
+        d.depth = depth_mode;
+        return d;
+    }
+    void submit(const nnh::platform::Draw3D& d) const { r3::draw(t, p, tables, d, mesh, {}); }
+    const std::uint8_t* at(int x, int y) const { return rgba.data() + (y * 64 + x) * 4; }
+};
+
+} // namespace
+
+NNH_TEST(additive_adds_and_clamps) {
+    QuadBench b({200, 100, 0, 255});
+    const float c[4] = {0.5f, 0.5f, 0, 1};
+    b.submit(b.draw(0, c, 3));
+    const std::uint8_t* px = b.at(32, 32);
+    CHECK(px[0] == 255 && px[1] == 100 + 128 && px[2] == 0); // 200 + 128 clamped; 100 + 128
+    const float half[4] = {1, 1, 1, 0.5f};                   // alpha scales what is added: 255 × 0.5 → 128
+    QuadBench h({10, 10, 10, 255});
+    h.submit(h.draw(0, half, 3));
+    CHECK(h.at(32, 32)[0] == 10 + 128);
+    const float over[4] = {0, 0, 1, 1}; // additive is depth tested and writes no depth
+    QuadBench z({0, 0, 0, 255});
+    const float green[4] = {0, 1, 0, 1};
+    z.submit(z.draw(-0.5f, green, 0));
+    z.submit(z.draw(0.5f, over, 3)); // behind the green: hidden
+    CHECK(z.at(32, 32)[2] == 0);
+    z.submit(z.draw(-0.8f, over, 3)); // in front: added, and the depth stays the green's
+    CHECK(z.at(32, 32)[2] == 255 && z.depth[32 * 64 + 32] == -0.5f);
+}
+
+NNH_TEST(depth_mode_1_neither_tests_nor_writes) {
+    QuadBench b({0, 0, 0, 255});
+    const float green[4] = {0, 1, 0, 1}, red[4] = {1, 0, 0, 1}, blue[4] = {0, 0, 1, 1};
+    b.submit(b.draw(-0.5f, green, 0));    // near, writes depth
+    b.submit(b.draw(0.5f, red, 0, 1));    // farther, but not tested: drawn over the green
+    CHECK(b.at(32, 32)[0] == 255 && b.at(32, 32)[1] == 0);
+    CHECK(b.depth[32 * 64 + 32] == -0.5f); // and not written
+    b.submit(b.draw(-0.2f, blue, 0));     // behind the green's depth: hidden
+    CHECK(b.at(32, 32)[2] == 0);
+    b.submit(b.draw(-0.9f, blue, 0, 1));  // a near overlay writes no depth either
+    b.submit(b.draw(-0.7f, green, 0));    // so this one, in front of the green, is drawn over it
+    CHECK(b.at(32, 32)[1] == 255 && b.at(32, 32)[2] == 0);
+}
+
+NNH_TEST(fade_factor_per_vertex_interpolated) {
+    QuadBench b({0, 0, 0, 255});
+    const float white[4] = {1, 1, 1, 1};
+    nnh::platform::Draw3D d = b.draw(0, white, 2);
+    d.model_view[8] = 0.0008f; // z = ±0.8 from the left edge to the right one
+    d.fade[2] = 0.625f, d.fade[3] = 0.5f; // factor 0 at z = −0.8, 1 at z = 0.8
+    b.submit(d);
+    const int left = b.at(3, 32)[0], mid = b.at(32, 32)[0], right = b.at(60, 32)[0];
+    std::printf("    fade left %d mid %d right %d\n", left, mid, right);
+    CHECK(left < 30 && right > 225 && mid > 118 && mid < 138); // x 3 and 60 of 64: factors 0.09 and 0.91
+    QuadBench n({0, 0, 0, 255}); // the near pair alone, the other way round
+    nnh::platform::Draw3D e = n.draw(0, white, 2);
+    e.model_view[8] = 0.0008f;
+    e.fade[0] = -0.625f, e.fade[1] = 0.5f;
+    n.submit(e);
+    CHECK(n.at(3, 32)[0] > 225 && n.at(60, 32)[0] < 30);
+}
+
+NNH_TEST(fade_off_same_bytes) {
+    // {0, 1, 0, 1} leaves every byte as without the field (the existing goldens hold the rest).
+    QuadBench a({30, 60, 90, 255}), b({30, 60, 90, 255});
+    const float glass[4] = {0.9f, 0.3f, 0.1f, 0.37f};
+    nnh::platform::Draw3D d = a.draw(0, glass, 2);
+    d.model_view[8] = 0.0008f;
+    a.submit(d);
+    d.fade[0] = 0, d.fade[1] = 1, d.fade[2] = 0, d.fade[3] = 1;
+    b.submit(d);
+    CHECK(a.rgba == b.rgba && a.depth == b.depth);
+}

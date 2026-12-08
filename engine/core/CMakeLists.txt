@@ -471,15 +471,19 @@ endif()
 set(_nnh_gfx3d_sources
     src/gfx/gfx3d_hook.cpp
     src/gfx/world_split.cpp
+    src/gfx3d/background.cpp
     src/gfx3d/camera3d.cpp
-    src/gfx3d/eye_setup.cpp
     src/gfx3d/cull.cpp
     src/gfx3d/debug_draw3d.cpp
+    src/gfx3d/draw_options_check.cpp
+    src/gfx3d/eye_setup.cpp
+    src/gfx3d/fades.cpp
     src/gfx3d/gfx3d_init.cpp
     src/gfx3d/gfx3d_ops.cpp
     src/gfx3d/lighting.cpp
     src/gfx3d/material_check.cpp
     src/gfx3d/order.cpp
+    src/gfx3d/pass_draws.cpp
     src/gfx3d/probe.cpp
     src/gfx3d/record.cpp
     src/gfx3d/screen_pass.cpp

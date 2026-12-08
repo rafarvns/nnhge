@@ -22,11 +22,11 @@ NNH_TEST(gfx3d_reserves_nothing_with_3d_off) {
     nnh::shutdown();
 }
 
-NNH_TEST(gfx3d_reserves_about_120_bytes_per_draw) {
+NNH_TEST(gfx3d_reserves_about_135_bytes_per_draw) {
     restart(64);
     const std::size_t bytes = nnh::mem::tag_stats(nnh::nnh_mem_tag_gfx3d).bytes;
     std::printf("    %zu bytes for 64 draws\n", bytes);
-    CHECK(bytes >= 64 * 100 && bytes <= 64 * 128);
+    CHECK(bytes >= 64 * 100 && bytes <= 64 * 144); // spec 040: the record's group and fades (12 B), a group byte
     CHECK(nnh::gfx3d::stats().max_draws == 64 && fake::pass3d_log().max_draws == 64);
     nnh::shutdown();
     CHECK(nnh::mem::tag_stats(nnh::nnh_mem_tag_gfx3d).bytes == 0);

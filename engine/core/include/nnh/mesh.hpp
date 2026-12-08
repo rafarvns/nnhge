@@ -33,6 +33,8 @@ enum class AlphaMode : std::uint8_t {
     Opaque, ///< alpha ignored
     Cutout, ///< pixels with alpha below Material3D::alpha_cutoff are discarded (leaves, fences)
     Blend,  ///< mixed with what is behind; drawn after opaque draws, back to front, no depth write
+    Add,    ///< spec 040 (experimental): adds colour × alpha to what is behind; drawn with the blended draws, depth
+            ///< tested, not written (lights, jets, glows)
 };
 enum class TextureFilter : std::uint8_t { Nearest, Linear };
 enum class TextureWrap : std::uint8_t { Repeat, Clamp, Mirror };
@@ -131,6 +133,16 @@ Result<Mesh> create_mesh(const MeshDesc& desc);
 Result<Mesh> make_cube(float size = 1, const Material3D& material = {});
 /// A plane in x/z centred on the origin facing +y, `subdivisions` (1..64) cells per side, texture coordinates 0..1.
 Result<Mesh> make_plane(float width, float depth, int subdivisions = 1, const Material3D& material = {});
+/// A rectangle for make_quad() (spec 040 FR-1; experimental), in the x/y plane facing +z (towards a default camera).
+struct QuadDesc {
+    Vec2 size{1, 1};        ///< width and height, > 0
+    Vec2 pivot{0.5f, 0.5f}; ///< the point of the quad placed at the origin, 0..1 from its top-left corner
+    Region region{};        ///< pixels of material.texture shown; empty = the whole texture (or 0..1 untextured)
+    bool two_sided = false; ///< true: the submesh's material draws both faces (cull_back off)
+};
+/// A quad (spec 040): 4 vertices, 2 triangles, normals +z, texture coordinates of the region. Turn it to the camera
+/// with gfx3d::facing_rotation(). Refuses a size that isn't positive (`InvalidArgument`). Load time only (allocates).
+Result<Mesh> make_quad(const QuadDesc& quad = {}, const Material3D& material = {});
 /// A UV sphere: `rings` (2..64) bands from pole to pole, `segments` (3..128) around, normals, texture coordinates.
 Result<Mesh> make_sphere(float radius, int rings = 12, int segments = 24, const Material3D& material = {});
 /// A converted model from the assets: "models/ship" reads models/ship.nnhmesh (made from ship.gltf or ship.glb by the

@@ -51,6 +51,17 @@ bool mesh_create(const MeshUpload& upload, MeshInfo& out);
 /// Frees a mesh. Core calls it only when no submitted frame uses it.
 void mesh_destroy(MeshHandle handle);
 
+/// Spec 040: a mesh whose vertices core rewrites every frame (billboard quads): room for `vertex_capacity` vertices of
+/// the 20-byte layout (flags 3: position, normal, uv, colour) and the fixed `indices`. Load time only (may allocate).
+/// mesh_destroy() frees it. @return false (and last_error()) when out of memory.
+bool mesh_create_dynamic(std::uint32_t vertex_capacity, const std::uint16_t* indices, std::uint32_t index_count,
+                         MeshInfo& out);
+/// The memory core writes this frame's vertices into, before the frame's first begin_3d. Core alternates two dynamic
+/// meshes by frame, so a mesh is never written while the GPU may read it.
+void* mesh_dynamic_vertices(MeshHandle handle);
+/// The first `vertex_count` vertices were written (3DS: the data cache is flushed for the GPU).
+void mesh_dynamic_written(MeshHandle handle, std::uint32_t vertex_count);
+
 inline constexpr int kMaxLights3D = 4;
 
 /// A light in view space. Directional: `vector` = unit direction towards the light. Point: `vector` = position; the
@@ -79,7 +90,7 @@ struct Material3DGpu {
     float base[4] = {1, 1, 1, 1};
     float specular[3] = {0, 0, 0};
     std::uint8_t shininess = 3;    ///< level 0..7: exponent 2^(level + 1)
-    std::uint8_t alpha = 0;        ///< 0 opaque, 1 cut-out, 2 blend
+    std::uint8_t alpha = 0;        ///< 0 opaque, 1 cut-out, 2 blend, 3 add (spec 040: colour × alpha added, no write)
     std::uint8_t cutoff = 128;
     std::uint8_t filter = 0;       ///< 0 nearest, 1 linear
     std::uint8_t wrap_u = 0;       ///< 0 repeat, 1 clamp, 2 mirror
@@ -100,6 +111,13 @@ struct Draw3D {
     float uv_scale[2] = {0, 0};
     float uv_offset[2] = {0, 0};
     Material3DGpu material{};
+    /// Spec 040: 0 = depth tested (less-than; written by opaque and cut-out draws), 1 = neither tested nor written
+    /// (background and overlay draws).
+    std::uint8_t depth = 0;
+    /// Spec 040: the alpha is multiplied by clamp01(z·fade[0] + fade[1]) × clamp01(z·fade[2] + fade[3]) computed per
+    /// vertex (z = the vertex's view z, negative ahead) and interpolated; {0, 1, 0, 1} = no fade (core then sends an
+    /// alpha mode that ignores it as before). A draw with a fade always arrives blended (alpha 2) or additive (3).
+    float fade[4] = {0, 1, 0, 1};
 };
 
 /// Starts a 3D pass on `screen` (only Top in spec 026), between its draw_2d calls: depth cleared, lights set.

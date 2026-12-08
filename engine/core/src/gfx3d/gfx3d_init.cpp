@@ -21,7 +21,8 @@ State3D g_3d;
 void* g_block = nullptr;
 const char* g_self_test = nullptr; // the backend's self-test line, logged once a frame has ended (scripts see it)
 
-constexpr std::size_t kPerDraw = sizeof(DrawRecord) + sizeof(Sphere) + 3 * sizeof(std::uint16_t) + sizeof(float) + 2 * sizeof(bool);
+constexpr std::size_t kPerDraw =
+    sizeof(DrawRecord) + sizeof(Sphere) + 3 * sizeof(std::uint16_t) + sizeof(float) + 2 * sizeof(bool) + 1;
 
 } // namespace
 
@@ -56,6 +57,7 @@ bool gfx3d_init(const GfxConfig& config) {
     g_3d.scratch = g_3d.order + 2 * max_draws; // order: the opaque pass, then the blended one
     g_3d.visible = reinterpret_cast<bool*>(g_3d.scratch + max_draws);
     g_3d.blended = g_3d.visible + max_draws;
+    g_3d.groups = reinterpret_cast<std::uint8_t*>(g_3d.blended + max_draws);
     g_3d.max_draws = max_draws;
     g_3d.last.max_draws = max_draws;
     g_3d.ready = true;
@@ -84,6 +86,7 @@ void gfx3d_frame_done() {
     s.culled = g_3d.frame_culled;
     s.triangles[0] = g_3d.frame_triangles[0], s.triangles[1] = g_3d.frame_triangles[1];
     s.eyes = g_3d.frame_eyes;
+    s.submissions = g_3d.frame_submissions;
     if (g_3d.count > g_3d.peak) g_3d.peak = g_3d.count;
     s.peak_draws = g_3d.peak;
     if (g_3d.dropped > 0) {
@@ -94,7 +97,7 @@ void gfx3d_frame_done() {
     s.dropped_total = g_3d.dropped_total;
     s.meshes = mesh_count();
     s.mesh_bytes = mesh_bytes();
-    g_3d.count = g_3d.dropped = g_3d.frame_culled = g_3d.frame_eyes = 0;
+    g_3d.count = g_3d.dropped = g_3d.frame_culled = g_3d.frame_eyes = g_3d.frame_submissions = 0;
     g_3d.frame_triangles[0] = g_3d.frame_triangles[1] = 0;
 }
 

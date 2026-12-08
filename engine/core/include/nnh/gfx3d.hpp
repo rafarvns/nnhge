@@ -76,11 +76,45 @@ struct Lighting {
     int count = 1;
 };
 
+/// Where a draw goes in the 3D pass (spec 040 FR-7, FR-12; experimental).
+enum class DrawGroup3D : std::uint8_t {
+    World,      ///< depth tested; opaque and cut-out in call order, then blended and additive back to front
+    Background, ///< drawn first: its model is relative to the camera's position, so only the camera's rotation moves
+                ///< it; never cut by the far plane, hides nothing, at the parallax of infinity in stereo; no fades
+    Overlay,    ///< drawn last, in call order, without the depth test: hidden by no 3D draw (2D above still covers it)
+};
+
 /// Per-draw options: one submesh (−1 = all), a material replacing every drawn submesh's, a tint multiplied in.
 struct DrawOptions3D {
     int submesh = -1;
     const Material3D* material = nullptr; ///< copied at the call
     Color tint = colors::white;
+    // Spec 040 (experimental): see docs/api/gfx3d.md#presentation.
+    DrawGroup3D group = DrawGroup3D::World;
+    float near_fade = 0;  ///< FR-10: > 0 = alpha 0 at the near plane rising to 1 this far in front of it
+    float fade_start = 0; ///< FR-9: with fade_end > fade_start, alpha 1 at fade_start falling to 0 at fade_end
+    float fade_end = 0;   ///< (depths along the view axis). A draw that can fade this frame is drawn blended
+};
+
+/// How a billboard turns to the camera (spec 040 FR-3).
+enum class Facing3D : std::uint8_t {
+    Screen, ///< parallel to the picture (markers, halos, sparks)
+    Axis,   ///< turns only about `axis` (flames, trees, beams)
+};
+
+/// A camera-facing textured quad at a world point (spec 040 FR-2 – FR-4; experimental). Plain value.
+struct Billboard {
+    Vec3 position{};
+    Vec2 size{1, 1};              ///< world units, or screen pixels with size_in_pixels; > 0
+    bool size_in_pixels = false;  ///< FR-4: the same size on screen at any distance; its depth stays the position's
+    TextureId texture{};          ///< used when material is null: unlit, cut-out (128), both faces
+    const Material3D* material = nullptr; ///< copied at the call (vertex colours on: the tint rides on them)
+    Region region{};              ///< pixels of the texture; empty = all
+    Color tint = colors::white;
+    float rotation = 0;           ///< radians about the view axis (Screen facing only)
+    Vec2 pivot{0.5f, 0.5f};       ///< the point of the quad at `position`, 0..1 from its top-left corner
+    Facing3D facing = Facing3D::Screen;
+    Vec3 axis{0, 1, 0};           ///< Axis facing: the world axis it turns about (non-zero)
 };
 
 /// Where a world point lands on the screen (centre eye).
@@ -101,6 +135,9 @@ struct Stats3D {
     int eyes = 0;           ///< eyes drawn last frame (0 without 3D)
     int meshes = 0;
     std::size_t mesh_bytes = 0;
+    int submissions = 0;    ///< spec 040: what the GPU received in the frame's first picture (one per drawn submesh,
+                            ///< one per billboard batch)
+    int max_billboards = 0; ///< spec 040: reserve_billboards()'s capacity
 };
 
 /// A pixel to read back (request_probes).
@@ -145,6 +182,20 @@ ScreenPoint to_screen(const Camera3D& camera, Vec3 world_point, Eye eye, float s
 /// The engine's culling test (FR-20): true when a world-space sphere is inside the view — in either eye when the
 /// slider (0..1) makes the frame stereo. Draws whose bounds fail it are skipped. Pure: the same bits everywhere.
 bool in_view(const Camera3D& camera, const Sphere& world_sphere, float slider);
+
+/// Spec 040 (experimental): reserves `max_per_frame` (1..4096) billboards a frame: their records and two vertex buffers
+/// (linear memory on the 3DS). Load time only (allocates); 0 frees. `Unsupported` with 3D off; `OutOfMemory`.
+/// Billboards also count against AppConfig::gfx.max_draws_3d.
+Result<void> reserve_billboards(int max_per_frame);
+/// Spec 040 (experimental): records a billboard (FR-2): culled, ordered, counted and limited like a draw, in the group
+/// its material's alpha mode and `options.group` put it; consecutive billboards in the order with the same material,
+/// group and fades are one submission (FR-5). Reads only group and fades from `options`. Misuse (no reservation, a
+/// bad value) asserts in Debug/Development and records nothing in Release. No allocation.
+void draw_billboard(Screen screen, const Billboard& billboard, const DrawOptions3D& options = {});
+/// Spec 040 (experimental): the rotation that turns a make_quad() mesh at `position` to face `camera` as
+/// draw_billboard() does (FR-3): the centre camera's orientation, whatever the eye. Pure: the same bits everywhere.
+Quat facing_rotation(const Camera3D& camera, Vec3 position, Facing3D facing = Facing3D::Screen,
+                     Vec3 axis = {0, 1, 0});
 
 /// Last frame's numbers (FR-28).
 Stats3D stats();

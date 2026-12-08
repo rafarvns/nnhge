@@ -17,6 +17,10 @@ Mat4 model_of(const DrawRecord& r) {
     return m;
 }
 
+float unit(std::uint8_t v) { return static_cast<float>(v) / 255.0f; }
+
+} // namespace
+
 void normal_matrix(const Mat4& m, float out[9]) {
     auto a = [&m](int r, int c) { return m.m[c * 4 + r]; };
     float c[9]; // cofactors, row-major: c[r * 3 + k] = C(r, k)
@@ -34,9 +38,11 @@ void normal_matrix(const Mat4& m, float out[9]) {
     for (int i = 0; i < 9; ++i) out[i] = usable ? c[i] / det : (i % 4 == 0 ? 1.0f : 0.0f);
 }
 
-float unit(std::uint8_t v) { return static_cast<float>(v) / 255.0f; }
-
-} // namespace
+void apply_presentation(const DrawRecord& r, const float fade[4], platform::Draw3D& d) {
+    d.depth = record_group(r) == DrawGroup3D::World ? 0 : 1;
+    for (int i = 0; i < 4; ++i) d.fade[i] = fade[i];
+    if ((r.flags & kRecordFading) != 0 && d.material.alpha < 2) d.material.alpha = 2; // drawn blended while it fades
+}
 
 const Material3D& draw_material(const DrawRecord& r, const MeshRecord& mesh, int submesh) {
     return (r.flags & kRecordHasMaterial) != 0 ? r.material : mesh.submeshes[submesh].material;

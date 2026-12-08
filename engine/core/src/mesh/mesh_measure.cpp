@@ -26,7 +26,7 @@ bool in_range(float f) { // finite and |f| ≤ 2²⁰ (NaN fails both compares)
 bool in_range(Vec3 v) { return in_range(v.x) && in_range(v.y) && in_range(v.z); }
 
 bool valid_material(const Material3D& m) {
-    return m.shininess <= kMaxShininess && static_cast<int>(m.alpha) <= 2 && static_cast<int>(m.filter) <= 1 &&
+    return m.shininess <= kMaxShininess && static_cast<int>(m.alpha) <= 3 && static_cast<int>(m.filter) <= 1 &&
            static_cast<int>(m.wrap_u) <= 2 && static_cast<int>(m.wrap_v) <= 2;
 }
 

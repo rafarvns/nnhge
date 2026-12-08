@@ -11,6 +11,7 @@
 .fvec normalMtx[3]    ; inverse transpose of view × model (3×3 rows, w unused)
 .fvec uvDecode        ; uv = q.xy × scale.xy + offset (x, y = scale; z, w = offset)
 .fvec colorScale      ; base × tint / 255 (rgba): the colour attribute arrives as 0..255
+.fvec fade            ; spec 040: (k_near, c_near, k_far, c_far): alpha × clamp01(z·k + c) per pair, z = view z
 
 ; Constants
 .constf consts(0.0, 1.0, 0.5, 0.0078740157) ; 0, 1, ½, 1/127
@@ -57,8 +58,15 @@
 	mov r2.zw, zeros
 	mov outtc0, r2
 
-	; colour: q × colorScale
-	mul outclr, colorScale, inclr
+	; colour: q × colorScale, its alpha × the fades (spec 040; {0, 1, 0, 1} = 1 exactly)
+	mul r9, colorScale, inclr
+	mul r8.xy, fade.xz, r1.zz
+	add r8.xy, fade.yw, r8.xy
+	max r8.xy, zeros, r8.xy
+	min r8.xy, ones, r8.xy
+	mul r8.x, r8.x, r8.y
+	mul r9.w, r9.w, r8.x
+	mov outclr, r9
 
 	; the normal in view space, normalised
 	mul r3.xyz, consts.www, innrm.xyz

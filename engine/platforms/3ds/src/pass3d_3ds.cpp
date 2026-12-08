@@ -22,6 +22,7 @@ struct PassState {
     int cull = -1;
     int alpha = -1;
     int cutoff = -1;
+    int depth = -1;           ///< spec 040: the depth mode last set
     std::uint8_t flags = 0xFF; ///< attribute layout in use
     C3D_Tex* touched[kMaxTouched]; ///< textures whose filter/wrap we changed, and their parameters
     u32 saved[kMaxTouched];
@@ -72,24 +73,35 @@ void bind_texture(TextureHandle handle, const Material3DGpu& m) {
     C3D_TexBind(0, tex);
 }
 
-void material_state(const Material3DGpu& m) {
+/// Blending and depth for an alpha mode (0 opaque, 1 cut-out, 2 blend, 3 add) and a depth mode (spec 040: 0 tested,
+/// 1 neither tested nor written: background and overlay draws).
+void blend_and_depth(int alpha, int depth) {
+    if (alpha == 2) {
+        C3D_AlphaBlend(GPU_BLEND_ADD, GPU_BLEND_ADD, GPU_SRC_ALPHA, GPU_ONE_MINUS_SRC_ALPHA, GPU_SRC_ALPHA,
+                       GPU_ONE_MINUS_SRC_ALPHA);
+    } else if (alpha == 3) { // additive: colour × alpha added to what is there
+        C3D_AlphaBlend(GPU_BLEND_ADD, GPU_BLEND_ADD, GPU_SRC_ALPHA, GPU_ONE, GPU_ZERO, GPU_ONE);
+    } else {
+        C3D_AlphaBlend(GPU_BLEND_ADD, GPU_BLEND_ADD, GPU_ONE, GPU_ZERO, GPU_ONE, GPU_ZERO);
+    }
+    if (depth == 1) {
+        C3D_DepthTest(false, GPU_ALWAYS, GPU_WRITE_COLOR);
+    } else {
+        C3D_DepthTest(true, GPU_GREATER, alpha >= 2 ? GPU_WRITE_COLOR : GPU_WRITE_ALL); // blended: tested, not written
+    }
+}
+
+void material_state(const Material3DGpu& m, std::uint8_t depth) {
     const int mode = (m.texture != 0 ? 1 : 0) | (m.lit ? 2 : 0);
     if (mode != g.mode) combiners(m.texture != 0, m.lit), g.mode = mode;
     if (m.texture != 0) bind_texture(m.texture, m);
     ctr::lights3d_material(m);
     const int cull = m.cull_back ? 1 : 0;
     if (cull != g.cull) C3D_CullFace(m.cull_back ? GPU_CULL_BACK_CCW : GPU_CULL_NONE), g.cull = cull;
-    if (m.alpha != g.alpha || (m.alpha == 1 && m.cutoff != g.cutoff)) {
+    if (m.alpha != g.alpha || depth != g.depth || (m.alpha == 1 && m.cutoff != g.cutoff)) {
         C3D_AlphaTest(m.alpha == 1, GPU_GEQUAL, m.cutoff);
-        if (m.alpha == 2) {
-            C3D_AlphaBlend(GPU_BLEND_ADD, GPU_BLEND_ADD, GPU_SRC_ALPHA, GPU_ONE_MINUS_SRC_ALPHA, GPU_SRC_ALPHA,
-                           GPU_ONE_MINUS_SRC_ALPHA);
-            C3D_DepthTest(true, GPU_GREATER, GPU_WRITE_COLOR); // blended: tested, not written
-        } else {
-            C3D_AlphaBlend(GPU_BLEND_ADD, GPU_BLEND_ADD, GPU_ONE, GPU_ZERO, GPU_ONE, GPU_ZERO);
-            C3D_DepthTest(true, GPU_GREATER, GPU_WRITE_ALL);
-        }
-        g.alpha = m.alpha, g.cutoff = m.cutoff;
+        blend_and_depth(m.alpha, depth);
+        g.alpha = m.alpha, g.cutoff = m.cutoff, g.depth = depth;
     }
 }
 
@@ -141,15 +153,17 @@ void draw_3d(const Draw3D& d) {
     // The engine's v is 0 at the image's top (glTF); citro3d samples v = 1 there (texture_3ds.cpp): v' = 1 − v, folded
     // into the decode (q × −scale + 1 − offset). Found by spec 026's probe check on the Old 3DS (the checker's phase).
     const float v_scale = -d.uv_scale[1], v_offset = 1.0f - d.uv_offset[1];
-    const float constants[8] = {d.uv_scale[0], v_scale,   d.uv_offset[0], v_offset,
-                                m.base[0],     m.base[1], m.base[2],      m.base[3]};
+    const float constants[ctr::kPassConstants] = {d.uv_scale[0], v_scale,   d.uv_offset[0], v_offset,
+                                                  m.base[0],     m.base[1], m.base[2],      m.base[3],
+                                                  d.fade[0],     d.fade[1], d.fade[2],      d.fade[3]};
     if (g.cache.constants(constants)) {
         C3D_FVUnifSet(GPU_VERTEX_SHADER, s.uv_decode, d.uv_scale[0], v_scale, d.uv_offset[0], v_offset);
         // The shader multiplies the 0..255 colour attribute by this: base × tint (core folded the tint) / 255.
         C3D_FVUnifSet(GPU_VERTEX_SHADER, s.color_scale, m.base[0] / 255.0f, m.base[1] / 255.0f, m.base[2] / 255.0f,
                       m.base[3] / 255.0f);
+        C3D_FVUnifSet(GPU_VERTEX_SHADER, s.fade, d.fade[0], d.fade[1], d.fade[2], d.fade[3]); // spec 040
     }
-    material_state(m);
+    material_state(m, d.depth);
     C3D_DrawElements(GPU_TRIANGLES, static_cast<int>(d.index_count), C3D_UNSIGNED_SHORT,
                      mesh->indices + d.first_index);
 }

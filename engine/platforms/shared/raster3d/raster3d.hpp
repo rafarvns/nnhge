@@ -52,7 +52,7 @@ void draw(const Target& target, const platform::Pass3D& pass, const LightTables&
 
 // ---- Stages (internal, tested on their own) -----------------------------------------------------------------------
 
-inline constexpr int kAttributes = 12; ///< view position xyz, normal xyz, uv, colour rgba
+inline constexpr int kAttributes = 13; ///< view position xyz, normal xyz, uv, colour rgba, fade (spec 040)
 
 /// A vertex after the vertex stage: clip position and attributes.
 struct ClipVertex {

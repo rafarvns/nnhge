@@ -1,6 +1,6 @@
 # Tasks 040: 3D presentation: billboards, overlays, fades and blend modes
 
-Status: approved 2026-12-07 (with plan.md, under the maintainer's delegation); not started
+Status: approved 2026-12-07 (with plan.md, under the maintainer's delegation); part A in progress (stages 0–2 built)
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
 Each task is one or a few TDD loops (test first, then code). `[P]` = can be done in parallel with the previous task.
@@ -21,51 +21,51 @@ tests, `dialogue` `30B775F9`, `audio` speech `2611094F`, `determinism` `56A3FAFD
 
 ## Stage 0 — baseline
 
-- [ ] **T0.1** Record the baseline — files: plan.md ("Stage 0 results") — test: `ctest` pc-debug and pc-release
+- [x] **T0.1** Record the baseline — files: plan.md ("Stage 0 results") — test: `ctest` pc-debug and pc-release
   green; `examples/models` check and stereo lines; the 3DS `models` `.text` size (3ds-release); showcase screenshots
   kept as `build/logs/040-models-before.png` — covers FR-14
 
 ## Stage 1 — options, groups and the order (pure)
 
-- [ ] **T1.1** `DrawGroup3D`, the `DrawOptions3D` members (group, `near_fade`, `fade_start`, `fade_end`), their
+- [x] **T1.1** `DrawGroup3D`, the `DrawOptions3D` members (group, `near_fade`, `fade_start`, `fade_end`), their
   checks — files: `include/nnh/gfx3d.hpp`, `src/gfx3d/draw_options_check.hpp`, `draw_options_check.cpp`,
   `record.cpp`, `gfx3d_state.hpp`, `tests/gfx3d/test_draw_options_check.cpp` — test: `negative_near_fade_asserts`,
   `fade_end_not_past_start_asserts`, `non_finite_fade_asserts`, `background_with_fade_asserts`, each with no record
   — covers FR-15 (AC-12)
-- [ ] **T1.2** Groups in the order — files: `src/gfx3d/order.cpp`, `pass3d.hpp`, `tests/gfx3d/test_draw_groups.cpp`
+- [x] **T1.2** Groups in the order — files: `src/gfx3d/order.cpp`, `pass3d.hpp`, `tests/gfx3d/test_draw_groups.cpp`
   — test: `order_without_groups_is_todays` (random lists, bit for bit), `background_first_in_call_order`,
   `overlays_last_in_call_order_after_blended` — covers FR-7, FR-12, FR-14
-- [ ] **T1.3** `[P]` Fades, pure — files: `src/gfx3d/fades.hpp`, `fades.cpp`, `tests/gfx3d/test_fades.cpp` — test:
+- [x] **T1.3** `[P]` Fades, pure — files: `src/gfx3d/fades.hpp`, `fades.cpp`, `tests/gfx3d/test_fades.cpp` — test:
   `near_pair_zero_at_near_one_at_end`, `far_pair_one_at_start_zero_at_end`, `off_pair_is_0_1`,
   `bite_near_when_sphere_reaches_range`, `no_bite_when_sphere_beyond` — covers FR-9, FR-10
-- [ ] **T1.4** `[P]` The background's view, pure — files: `src/gfx3d/background.cpp`, `pass3d.hpp`,
+- [x] **T1.4** `[P]` The background's view, pure — files: `src/gfx3d/background.cpp`, `pass3d.hpp`,
   `tests/gfx3d/test_background.cpp` — test: `rotation_only_view_ignores_position`,
   `scaled_sphere_inside_planes_radius_1_and_10000`, `scaled_picture_unchanged` (to_screen of scaled points equal
   within an ulp), `eyes_differ_by_parallax_of_infinity` — covers FR-12 (AC-7)
 
 ## Stage 2 — additive, depth state and fades through the backends
 
-- [ ] **T2.1** `AlphaMode::Add`, `Material3DGpu::alpha` 3, `Draw3D::depth` and `fade` in the contract;
+- [x] **T2.1** `AlphaMode::Add`, `Material3DGpu::alpha` 3, `Draw3D::depth` and `fade` in the contract;
   `material_check` — files: `include/nnh/mesh.hpp`, `contract/nnh/platform/video3d.hpp`,
   `src/gfx3d/material_check.cpp`, `submit3d.cpp`, `tests/gfx3d/test_record.cpp` — test: `add_is_a_valid_alpha_mode`,
   `make_draw_fills_depth_and_fade`, `fade_on_opaque_forces_blend_state` — covers FR-6, FR-9, FR-10
-- [ ] **T2.2** The rasteriser: additive, depth mode 1, the fade attribute — files:
+- [x] **T2.2** The rasteriser: additive, depth mode 1, the fade attribute — files:
   `engine/platforms/shared/raster3d/raster3d.hpp`, `vertex_stage.cpp`, `shade.cpp`, `raster3d.cpp`,
   `tests/raster3d/test_raster.cpp` — test: `additive_adds_and_clamps`, `depth_mode_1_neither_tests_nor_writes`,
   `fade_factor_per_vertex_interpolated`, `fade_off_same_bytes` (the existing goldens) — covers FR-6, FR-7, FR-9,
   FR-10, FR-14
-- [ ] **T2.3** The pass: groups, depth state, fades, background view, `submissions`; the draw loop moved to
+- [x] **T2.3** The pass: groups, depth state, fades, background view, `submissions`; the draw loop moved to
   `pass_draws.cpp` — files: `src/gfx3d/screen_pass.cpp`, `pass_draws.cpp`, `stats3d.cpp`, core `CMakeLists.txt`,
   `tests/gfx3d/test_screen_pass.cpp`, `test_screen_pass_stereo.cpp` — test: `background_draw_depth_1_rotation_view`,
   `overlay_depth_1_last`, `opaque_with_biting_fade_in_blended_group`, `submissions_one_per_submesh`, the existing
   pass tests unchanged — covers FR-7, FR-9, FR-10, FR-12, FR-14
-- [ ] **T2.4** Pixel tests on the fake platform — files: `tests/gfx3d/test_presentation_pixels.cpp` — test:
+- [x] **T2.4** Pixel tests on the fake platform — files: `tests/gfx3d/test_presentation_pixels.cpp` — test:
   `additive_red_over_blue_is_magenta_either_order`, `blended_red_over_blue_is_red`,
   `overlay_marker_inside_sphere_visible`, `marker_without_overlay_hidden`, `later_overlay_on_top_whichever_nearer`,
   `overlay_stereo_eyes_differ_by_depth_parallax`, `streak_invisible_past_fade_end`,
   `plane_through_near_range_clear_near_solid_far`, `object_beyond_small_background_drawn_over_it` — covers FR-6,
   FR-7, FR-9, FR-10, FR-12 (AC-3, AC-4, AC-5, AC-7)
-- [ ] **T2.5** The 3DS backend: the shader's `fade` uniform, additive blend, depth state 1 in the pass cache, the
+- [x] **T2.5** The 3DS backend: the shader's `fade` uniform, additive blend, depth state 1 in the pass cache, the
   constants run of 12 floats — files: `engine/platforms/3ds/shaders/mesh3d.v.pica`, `src/video3d_3ds.hpp`,
   `video3d_3ds.cpp`, `pass3d_3ds.cpp`, `pass_cache3d.hpp` — test: `3ds-release` and `3ds-dev` build clean; the clean
   build budget; the console probes in stage 8 — covers FR-6, FR-7, FR-9, FR-10, FR-12, FR-13

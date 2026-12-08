@@ -37,9 +37,11 @@ inline nnh::Mat4 at(nnh::Vec3 p) { return nnh::to_mat4(nnh::Transform3D{.positio
 /// The draw_3d calls of the last frame, in order.
 inline int last_draws(const nnh::platform::Draw3D** out, int capacity) {
     const fake::Fake3D& l = fake::pass3d_log();
+    static const nnh::platform::Draw3D none{}; // fills the slots past the last draw: a failed count can't crash a test
     int n = 0;
     for (int i = 0; i < l.last_frame_call_count && i < fake::kMaxRecorded3D; ++i)
         if (l.last_frame_calls[i].kind == 'd' && n < capacity) out[n++] = &l.last_frame_calls[i].draw;
+    for (int i = n; i < capacity; ++i) out[i] = &none;
     return n;
 }
 

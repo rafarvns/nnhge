@@ -1,6 +1,6 @@
 # Tasks 040: 3D presentation: billboards, overlays, fades and blend modes
 
-Status: approved 2026-12-07 (with plan.md, under the maintainer's delegation); part A built, reviewed and checked on Linux (stages 0–7, 2026-12-07); the console checks (stage 8) pending, then part B
+Status: approved 2026-12-07 (with plan.md, under the maintainer's delegation); part A implemented, reviewed (again 2026-12-08) and checked on Linux (stages 0–7, 2026-12-07); **console checks pending** (stage 8), then part B
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
 Each task is one or a few TDD loops (test first, then code). `[P]` = can be done in parallel with the previous task.
@@ -135,6 +135,9 @@ tests, `dialogue` `30B775F9`, `audio` speech `2611094F`, `determinism` `56A3FAFD
 
 - [x] **T7.1** One independent review (`nnh-reviewer`) and the `final` Linux pass (`scripts/vm_check.sh final`)
   together; fixes re-checked with `fast` — files: `docs/reviews/2026-12-07-spec-040.md`, plan.md — covers all
+- [x] **T7.2** A second independent review (2026-12-08) with manual mutations of the key lines — files:
+  `docs/reviews/2026-12-07-spec-040.md` ("Second review"), `tests/gfx3d/test_billboard_batch.cpp`,
+  `tests/gfx3d/gfx3d_fixture.hpp` — covers FR-5
 
 ## Stage 8 — console checks (pending: the maintainer)
 

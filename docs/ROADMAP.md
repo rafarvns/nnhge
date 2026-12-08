@@ -448,15 +448,14 @@ spec; the order below is a proposal.
      the PC and Linux; pending: `check.nnhs` and `bench.nnhs` on the Old 3DS XL (the sum, 60 Hz, the update costs, by
      eye and ear: the subtitle keeps pace with the voice); part B (the bars' stereo depth with 041, pages from 039's
      cache) later
-   - [ ] [040 3D presentation](../specs/040-3d-presentation/spec.md) (D64, D65;
-     [plan](../specs/040-3d-presentation/plan.md), [tasks](../specs/040-3d-presentation/tasks.md)): **part A
-     implemented, console checks pending** (2026-12-07, on the PC): billboards (`reserve_billboards`,
+   - [x] [040 3D presentation](../specs/040-3d-presentation/spec.md): implemented, **console checks pending** (part A,
+     2026-12-07: D64, D65; [plan](../specs/040-3d-presentation/plan.md), [tasks](../specs/040-3d-presentation/tasks.md)): billboards (`reserve_billboards`,
      `draw_billboard`, screen/axis facing, sizes in pixels) batched into one submission per run, `make_quad` and
      `facing_rotation`, `AlphaMode::Add`, draw groups (background at infinity, overlays over everything), near and
      distance fades, `Stats3D::submissions`; `examples/models` presentation page, self-check `02D1A0A8`,
      `presentation.nnhs` PASS in the simulator and on Linux, [reviewed](reviews/2026-12-07-spec-040.md); pending: on the Old 3DS XL
      `presentation.nnhs` (probes, mono and stereo, the maintainer's yes/no per page) and `presentation_bench.nnhs`
-     (costs into gfx3d.md) with the part B spikes; part B (fog, saturation) after them
+     (costs into gfx3d.md), spec 026's `bench.nnhs` again (the shader's fade on every vertex), with the part B spikes; part B (fog, saturation) after them
    - [ ] [041 Stereo comfort and depth for 2D](../specs/041-stereo-comfort/spec.md)
    - [ ] [039 Cached text and textures that change](../specs/039-cached-text-and-dynamic-textures/spec.md)
    - [ ] [038 Measuring a frame](../specs/038-measuring-a-frame/spec.md)

@@ -81,6 +81,21 @@ NNH_TEST(group_or_fade_change_breaks_run) {
     nnh::shutdown();
 }
 
+NNH_TEST(each_fade_value_breaks_run) { // review 2: one fade value apart is a new run (they are the run's own fades)
+    restart();
+    reserve(8);
+    next_frame();
+    const nnh::DrawOptions3D opts[4] = {{.near_fade = 0.5f, .fade_start = 50, .fade_end = 60},
+                                        {.near_fade = 0.5f, .fade_start = 50, .fade_end = 70},
+                                        {.near_fade = 0.5f, .fade_start = 40, .fade_end = 70},
+                                        {.near_fade = 0.25f, .fade_start = 40, .fade_end = 70}};
+    for (int i = 0; i < 4; ++i)
+        nnh::gfx3d::draw_billboard(Screen::Top, {.position = {static_cast<float>(i) - 1.5f, 0, 0}}, opts[i]);
+    next_frame();
+    CHECK(nnh::gfx3d::stats().submissions == 4);
+    nnh::shutdown();
+}
+
 NNH_TEST(blended_run_written_back_to_front) {
     restart();
     reserve(8);

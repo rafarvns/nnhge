@@ -1,6 +1,6 @@
 # Spec 040: 3D presentation: billboards, overlays, fades and blend modes
 
-Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions); the ten open questions decided the same day, each with its reason below; [plan](plan.md) and [tasks](tasks.md) written (D64, D65): **part A** (billboards, batches, additive, overlay, fades, background) is built first, **part B** (fog, saturation) after its console spikes
+Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions); the ten open questions decided the same day, each with its reason below; [plan](plan.md) and [tasks](tasks.md) written (D64, D65): **part A** (billboards, batches, additive, overlay, fades, background) is built first, **part B** (fog, saturation) after its console spikes. **Part A implemented, console checks pending** (2026-12-07, on the PC and Linux; [reviewed](../../docs/reviews/2026-12-07-spec-040.md) twice, the second time 2026-12-08)
 Author: NNHGE maintainers · Date: 2026-12-07
 Depends on: [spec 026](../026-3d-foundation/spec.md) (meshes, materials, the 3D pass, stereo, the CPU rasteriser of
 the simulator, pixel probes). Works with [spec 041](../041-stereo-comfort/spec.md) (stereo comfort uses the near

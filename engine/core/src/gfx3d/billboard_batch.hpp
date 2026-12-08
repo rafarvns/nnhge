@@ -3,6 +3,7 @@
 // of the order that become one submission each, and their quads written into this frame's dynamic mesh. Internal
 // (billboard_batch.cpp, billboard_write.cpp). -ffp-contract=off.
 
+#include "gfx3d/fades.hpp"
 #include "gfx3d/pass3d.hpp"
 
 namespace nnh::detail {
@@ -26,8 +27,8 @@ void billboards_batch(State3D& g, const Order& order, const Camera3D& camera);
 bool billboard_batch_draw(const State3D& g, int i, const Mat4& view, platform::Draw3D& out);
 
 /// A billboard run's fade pairs: its settings' pairs whether or not they bite (a pair that can't bite is 1 there), so
-/// every billboard of the run fades by its own depth.
-void billboard_run_fades(const DrawRecord& r, float near_plane, float out[4]);
+/// every billboard of the run fades by its own depth. A comfort pair (spec 041) replaces the near one (record_fades).
+void billboard_run_fades(const DrawRecord& r, float near_plane, float out[4], const ComfortPair& comfort = {});
 
 /// Two materials that draw the same (every member equal).
 bool same_material(const Material3D& a, const Material3D& b);

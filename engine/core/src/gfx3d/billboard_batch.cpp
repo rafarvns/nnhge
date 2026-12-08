@@ -136,9 +136,13 @@ bool billboard_batch_draw(const State3D& g, int i, const Mat4& view, platform::D
     return true;
 }
 
-void billboard_run_fades(const DrawRecord& r, float near_plane, float out[4]) {
+void billboard_run_fades(const DrawRecord& r, float near_plane, float out[4], const ComfortPair& comfort) {
     out[0] = 0, out[1] = 1, out[2] = 0, out[3] = 1;
-    if (r.near_fade > 0.0f) near_fade_pair(near_plane, r.near_fade, out);
+    const float span = comfort.full - comfort.cut; // spec 041: as record_fades, without the bite test
+    if (comfort.cut > 0.0f && span > 0.0f && !(r.near_fade > 0.0f && near_plane + r.near_fade >= comfort.full))
+        near_fade_pair(comfort.cut, span, out);
+    else if (r.near_fade > 0.0f)
+        near_fade_pair(near_plane, r.near_fade, out);
     if (r.fade_end > r.fade_start) far_fade_pair(r.fade_start, r.fade_end, out + 2);
 }
 

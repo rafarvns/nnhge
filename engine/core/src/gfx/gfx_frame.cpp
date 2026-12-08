@@ -45,6 +45,7 @@ void free_all() {
     mem::free(g_state.debug_items);
     mem::free(g_tile_records);
     mem::free(g_tile_scratch);
+    mem::free(g_state.item_parallax);
     if (detail::g_gfx_particle_ops != nullptr) detail::g_gfx_particle_ops->shutdown();
     g_commands = nullptr;
     g_order = nullptr;
@@ -55,9 +56,9 @@ void free_all() {
     g_cameras[0] = g_cameras[1] = Camera2D{};
 }
 
-/// Expands tile batch `index` and sends it (in row chunks when it is larger than the scratch, zoom < 1).
-/// @return 1 if its texture is gone (skipped), else 0.
-int submit_tiles(Screen screen, int index, Camera2D camera) {
+/// Expands tile batch `index` and sends it (in row chunks when it is larger than the scratch, zoom < 1), its quads moved
+/// `dx` pixels (a stereo eye, spec 041). @return 1 if its texture is gone (skipped), else 0.
+int submit_tiles(Screen screen, int index, Camera2D camera, int dx) {
     detail::GfxState& g = g_state;
     const detail::TileBatchRecord* r = g.tiles.get(index);
     if (r == nullptr) return 0; // its map was destroyed during the frame
@@ -71,7 +72,7 @@ int submit_tiles(Screen screen, int index, Camera2D camera) {
     batch.layer = r->layer;
     int row = 0;
     do {
-        const detail::TileBatches::Quads quads = g.tiles.expand(index, screen, camera, row);
+        const detail::TileBatches::Quads quads = g.tiles.expand(index, screen, camera, row, dx);
         if (quads.count > 0) {
             batch.dst_w = quads.dst_w;
             batch.dst_h = quads.dst_h;
@@ -111,7 +112,8 @@ constinit const detail::GfxParticleOps* detail::g_gfx_particle_ops = nullptr;
 
 // The 2D part of submit_screen (spec 026 extracted it unchanged so the 3D pass can sit between two slices): items
 // [item_from, item_to) of the built pass with the tile batches [split_from, split_to) where they sit among them.
-int detail::gfx_submit_slice(Screen screen, int item_from, int item_to, int split_from, int split_to) {
+int detail::gfx_submit_slice(Screen screen, int item_from, int item_to, int split_from, int split_to,
+                             const std::int16_t* split_dx) {
     GfxState& g = g_state;
     const Camera2D camera = g_cameras[screen == Screen::Top ? 0 : 1];
     int stale_tiles = 0;
@@ -120,10 +122,11 @@ int detail::gfx_submit_slice(Screen screen, int item_from, int item_to, int spli
         const TileSplit split = g.splits[i];
         if (split.at > from) platform::draw_2d(screen, g.pass + from, split.at - from);
         from = split.at;
+        const int dx = split_dx != nullptr ? split_dx[i] : 0;
         if (split.batch < kParticleBatchBase) {
-            stale_tiles += submit_tiles(screen, split.batch, camera);
+            stale_tiles += submit_tiles(screen, split.batch, camera, dx);
         } else if (g_gfx_particle_ops != nullptr) { // asserts itself on a stale texture
-            g_gfx_particle_ops->submit(screen, split.batch - kParticleBatchBase, camera);
+            g_gfx_particle_ops->submit(screen, split.batch - kParticleBatchBase, camera, dx);
         }
     }
     if (item_to > from) platform::draw_2d(screen, g.pass + from, item_to - from);
@@ -163,7 +166,9 @@ bool detail::gfx_init(const GfxConfig& config) {
     }
     // 3D (spec 026, D43): only when the game links the 3D module and asks for a capacity.
     if (config.max_draws_3d > 0 && g_gfx_3d_ops != nullptr) {
-        if (!g_gfx_3d_ops->init(config)) {
+        g_state.item_parallax = allocate<std::int16_t>(max_draws); // spec 041: 2D at a depth in stereo frames
+        if (g_state.item_parallax == nullptr) NNH_LOG_ERROR(gfx, "not enough memory for %d stereo items", max_draws);
+        if (g_state.item_parallax == nullptr || !g_gfx_3d_ops->init(config)) {
             gfx_shutdown();
             return false;
         }

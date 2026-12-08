@@ -37,7 +37,7 @@ void TileBatches::forget(const void* source) {
     }
 }
 
-TileBatches::Quads TileBatches::expand(int index, Screen screen, Camera2D camera, int first_row) {
+TileBatches::Quads TileBatches::expand(int index, Screen screen, Camera2D camera, int first_row, int dx) {
     const TileBatchRecord* r = get(index);
     if (r == nullptr) return {};
     const int left = max_tiles_ - tiles_;
@@ -56,6 +56,9 @@ TileBatches::Quads TileBatches::expand(int index, Screen screen, Camera2D camera
     const TileExpandResult result = r->expand(request);
     tiles_ += result.written;
     dropped_ += result.dropped;
+    if (dx != 0) { // spec 041: a stereo eye's move
+        for (int i = 0; i < result.written; ++i) scratch_[i].x = static_cast<std::int16_t>(scratch_[i].x + dx);
+    }
     return {scratch_, result.written, result.next_row, result.dst_w, result.dst_h};
 }
 

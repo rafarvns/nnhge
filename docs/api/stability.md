@@ -75,7 +75,8 @@ queries of `<nnh/assets.hpp>`, spec 035's mixer additions to `<nnh/audio.hpp>` (
 memory, sound facts, the Interface group) and the deterministic game-logic kit (`<nnh/random.hpp>`, `<nnh/checksum.hpp>`,
 `<nnh/smooth.hpp>`, `<nnh/step_clock.hpp>`, `<nnh/logic3d.hpp>`, `<nnh/floats.hpp>`) and dialogue
 (`<nnh/dialogue.hpp>`: the line queue, the cinematic mode and the ready subtitle; spec 036's text additions to
-`<nnh/gfx.hpp>` and `<nnh/ui.hpp>` are stable).
+`<nnh/gfx.hpp>` and `<nnh/ui.hpp>` are stable) and 2D at a stereo depth (`<nnh/stereo.hpp>`, spec 041; its
+`screenshot NAME anaglyph` script option and `nnh run --eye` are stable from their release).
 
 ## Deprecation
 
@@ -128,7 +129,7 @@ marker fails the check.
 | `<nnh/font.hpp>` | stable | [fonts.md](fonts.md) |  |
 | `<nnh/fs.hpp>` | stable | [fs.md](fs.md) |  |
 | `<nnh/gfx.hpp>` | stable | [gfx.md](gfx.md) | spec 036's `TextOptions::first_line`/`line_count`/`max_chars`, `TextLine` and `measure_lines` were born stable |
-| `<nnh/gfx3d.hpp>` | experimental | [gfx3d.md](gfx3d.md) | 3D (spec 026; presentation options, spec 040): no game has used it before 1.0 |
+| `<nnh/gfx3d.hpp>` | experimental | [gfx3d.md](gfx3d.md) | 3D (spec 026; presentation options, spec 040; the numbers of stereo, comfort limits, `set_layer_depth` and the readout, spec 041): no game has used it before 1.0 |
 | `<nnh/hierarchy.hpp>` | stable | [hierarchy.md](hierarchy.md) |  |
 | `<nnh/input.hpp>` | stable | [input.md](input.md) |  |
 | `<nnh/live.hpp>` | experimental | [live.md](live.md) | Development tooling (spec 030), young; nothing in a shipped game depends on it |
@@ -151,6 +152,7 @@ marker fails the check.
 | `<nnh/scene.hpp>` | stable | [scene.md](scene.md) |  |
 | `<nnh/smooth.hpp>` | experimental | [smooth.md](smooth.md) | spec 037 |
 | `<nnh/step_clock.hpp>` | experimental | [step-clock.md](step-clock.md) | spec 037 |
+| `<nnh/stereo.hpp>` | experimental | [stereo.md](stereo.md) | 2D at a stereo depth (spec 041, D66): no game has used it yet; `<nnh/gfx.hpp>` is unchanged |
 | `<nnh/system.hpp>` | stable | [system.md](system.md) |  |
 | `<nnh/texture.hpp>` | stable | [texture.md](texture.md) |  |
 | `<nnh/tilemap.hpp>` | stable | [tilemap.md](tilemap.md) |  |

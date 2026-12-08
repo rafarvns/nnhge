@@ -68,11 +68,15 @@ land on the same pixel in both eyes, nearer ones in front of the screen, farther
 | `enabled` | true | false: this camera always draws one picture |
 | `strength` | 0 | eye separation at slider 1, world units; 0 = `focal_distance / 20` (≥ 0) |
 | `focal_distance` | 5 | distance ahead that appears at screen depth (> 0) |
+| `max_pop_out` | 0 | spec 041: nothing stands further in front of the screen, pixels at the current slider; 0 = no limit ([Comfort](#comfort)) |
+| `max_behind` | 0 | spec 041: infinity at most this far behind the screen (caps the separation); 0 = no limit |
+| `comfort_fade` | 2 | spec 041: 3D fades out over this many pixels of parallax before `max_pop_out` (≥ 0) |
 
 - **One picture** when the slider is at 0, on a 2DS, for orthographic cameras (no 3D depth for them), with
   `stereo.enabled = false`, and in frames without 3D draws: nothing extra is spent.
-- **2D in stereo** (FR-15): the 2D layers below and above the world and the debug pass are drawn identically in both
-  eyes, at screen depth. Tile and particle budgets are spent once per frame, not per eye.
+- **2D in stereo** (FR-15): the 2D layers below and above the world and the debug pass are drawn in both eyes, at
+  screen depth unless a layer or a draw is given a depth ([2D at a depth](#2d-at-a-depth)). Tile and particle budgets
+  are spent once per frame, not per eye.
 - **Culling** keeps a draw when either eye sees it; blended draws are sorted once by the centre camera, so both eyes
   draw them in the same order. `stats().eyes` is 2 and `triangles[0]`/`[1]` count each eye.
 - `to_screen(screen, point)` answers for the centre camera (the HUD sits at screen depth); `to_screen(camera, point,
@@ -82,13 +86,88 @@ land on the same pixel in both eyes, nearer ones in front of the screen, farther
   previous camera.
 - **Comfort**: the defaults (focal 5, strength focal / 20) were judged comfortable on an Old 3DS XL at slider ½ and 1,
   with a modest depth at slider 1; a game that wants more depth raises `stereo.strength`. Keep what the player looks
-  at near the focal distance.
+  at near the focal distance, and see [Comfort](#comfort) for the limits the engine can keep.
 - **Cost**: the 3DS draws the top screen's 2D and 3D twice (the per-draw GPU and submission cost doubles; recording and
   culling are done once): on an Old 3DS XL 256 small draws take 51 ms a frame in stereo against 28 ms in mono, while
   6 000 triangles still run at 60 Hz.
 - **The simulator**: F6/F7 move its slider, F8 shows the left eye, the right eye or a red/cyan anaglyph
   ([simulator.md](simulator.md#the-3d-slider-and-the-eyes)); `nnh run --script` sets the slider with `slider V`
-  ([testing-on-the-console.md](../guides/testing-on-the-console.md)).
+  ([testing-on-the-console.md](../guides/testing-on-the-console.md)); `screenshot NAME anaglyph` saves both eyes, a
+  red/cyan anaglyph and a side-by-side pair, and `nnh run --pc --eye left|right|anaglyph` picks what the window shows
+  ([nnh-tool.md](../guides/nnh-tool.md)).
+
+### The numbers of stereo
+
+Spec 041 (experimental). For a perspective camera on the 400 × 240 top screen, at slider `s`:
+
+- `K = 120 / tan(fov_y / 2)` — pixels per world unit at view depth 1 (207.8 for 60°);
+- the separation `e = s × strength` (world units), capped by `max_behind` (below);
+- the **parallax** of view depth `d`: `p(d) = K × e × (1 / focal_distance − 1 / d)` pixels — 0 on the focal plane,
+  positive behind the screen, `K e / focal` at infinity (10.39 px with the defaults at slider 1), and without bound in
+  front (−34 px one unit from the camera with the defaults).
+
+| Function | Gives |
+|----------|-------|
+| `view_depth(camera, point)` | a world point's depth along the view axis (`to_screen(camera, point).depth`) |
+| `parallax(camera, depth, slider)` | the separation of that depth in pixels; exactly the per-eye `to_screen` difference of a point on the view axis; 0 in a one-picture frame |
+| `depth_at_parallax(camera, pixels, slider, depth)` | the inverse; false (depth untouched) when no depth has it: at or past infinity's parallax, one picture, orthographic |
+| `pixels_per_unit(camera, depth)` | `K / depth` (orthographic: `240 / ortho_height`) |
+| `visible_size(camera, depth)` | the width and height in world units the screen shows at that depth |
+| `set_stereo_intent(camera, screen_depth, max_infinity)` | `focal_distance = screen_depth` and the strength that puts infinity `max_infinity` px behind at slider 1 |
+| `comfort_depth(camera, slider)` | where `max_pop_out` acts (below); 0 when it acts nowhere |
+
+All of them are pure and need no `init()`: a game's host tests can use them, and they give the same bits on the PC and
+the 3DS (they include the camera's limits). `depth_at_parallax` round-trips `parallax` within 1e-4 of the depth up to
+40 units (far depths amplify the pixel's rounding by d² / (K e): compare those in pixels).
+
+### 2D at a depth
+
+A top-screen 2D layer, or the draws of a scope, can stand in front of or behind the screen:
+[stereo.md](stereo.md) (`<nnh/stereo.hpp>`, pixels at slider 1). The depth form is here:
+`set_layer_depth(Screen::Top, layer, depth)` puts layer 0..15 at the parallax of view depth `depth` with the top
+camera, worked out each frame (0 = screen depth again; replaces a `stereo::set_layer_parallax` of the layer). Both forms
+act in frames that draw two pictures and are clamped to the comfort limits.
+
+### Comfort
+
+Spec 041 (experimental; D67). The comfort limits are in pixels of separation **at the current slider** (what the
+player feels), so one number holds at every slider position. Both are 0 (off) by default: stereo then draws exactly as
+before.
+
+- **`max_pop_out`** — nothing stands further in front of the screen. In a stereo frame the engine computes the
+  **comfort depth** `d_L`, the view depth whose parallax is `−max_pop_out` (`comfort_depth()`). Each eye's projection
+  uses `d_L` as its near plane, so nothing nearer is drawn; before it, every world and overlay draw (billboards
+  included) gets [the near fade](#fades) moved out: alpha 0 at `d_L`, 1 where the parallax is `comfort_fade` pixels
+  milder (at the focal plane when `comfort_fade ≥ max_pop_out`). A draw's own `near_fade` is kept when it ends farther.
+  A draw the comfort fade can bite is drawn blended that frame (spec 040's rule); one it can't is untouched. Background
+  draws are not faded (they sit at infinity). The separation never changes for this limit. When `d_L` is not beyond the
+  camera's near plane the limit can't be reached and does nothing.
+- **`max_behind`** — the frame's separation is capped so that infinity's parallax is at most `max_behind` pixels. It
+  depends only on the slider and the camera, never on what is drawn; at high slider values the whole picture's depth
+  is scaled down.
+- **2D** at a depth is clamped to `[−max_pop_out, max_behind]` each frame.
+- At slider 0 (one picture) the limits do nothing: the mono picture is the picture without them.
+- A large triangle that crosses the fade can't reach alpha 0 inside it (the fade is per vertex): the cut at `d_L` still
+  keeps the limit, with a hard edge there. Subdivide near geometry for a soft one.
+- The near plane moving out never loses depth precision; a background mesh scaled into the frustum stays far beyond
+  `d_L`.
+- Negative or non-finite limits make `set_camera` assert and keep the previous camera.
+
+**The readout** (Debug and Development; Release keeps the calls and reads zeros). `stereo_readout()` returns last
+frame's `StereoReadout`: whether it drew two pictures (`stereo`), the most negative (`nearest`) and most positive
+(`farthest`) parallax of the visible 3D draws and which draws they were (`nearest_draw`, `farthest_draw`: the index
+in the frame's call order of draws and billboards). The estimate comes from each draw's bounding sphere: the nearest
+point of the sphere, no nearer than the cut (`max(near_plane, d_L)`), and its farthest point; background draws read
+infinity's parallax. It is conservative — a large mesh such as baked scenery reads too near; a game can look at
+`nearest_draw` and leave such draws out of its own checks. 2D at a depth is not counted (its numbers are the game's).
+
+`set_hud_zones(Screen::Top, zones, count, threshold)` declares up to 4 screen rectangles where the HUD sits; nothing is
+drawn or changed. The readout then also reports the most negative parallax of a draw in front of the screen whose
+sphere's screen rectangle (at its nearest depth; the whole screen when it reaches the cut) overlaps a zone
+(`under_zone`, `zone_nearest`, `zone_draw`) and counts the stereo frames since the call (`frames`) and those whose
+`zone_nearest` was below `−threshold` (`frames_over`). More than 4 zones assert (4 kept). The overlay's Stats page shows
+a line `stereo -9.8#3 +10.4#0 hud -1.5 7/100` (nearest#draw, farthest#draw, and with zones: under the HUD, frames over /
+frames).
 
 ## Lights
 

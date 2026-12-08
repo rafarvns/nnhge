@@ -15,8 +15,17 @@ void far_fade_pair(float start, float end, float out[2]);
 bool near_fade_bites(float near_plane, float near_fade, float depth, float radius);
 /// Can the distance fade be under 1 somewhere on the sphere?
 bool far_fade_bites(float start, float end, float depth, float radius);
-/// A record's factors this frame: a pair for each fade that is on and can bite its sphere, {0, 1} otherwise.
+/// Spec 041 (D67): the frame's comfort depth `cut` (nothing nearer is drawn, alpha 0 there) and where the comfort fade
+/// reaches 1 (`full` ≥ cut; equal = no fade, the cut alone). cut 0 = no comfort limit this frame.
+struct ComfortPair {
+    float cut = 0;
+    float full = 0;
+};
+
+/// A record's factors this frame: a pair for each fade that is on and can bite its sphere, {0, 1} otherwise. With a
+/// comfort pair (spec 041) that can bite, the near pair is the comfort one unless the record's own ends farther.
 /// @return true when either pair is on (the record is drawn blended this frame).
-bool record_fades(const DrawRecord& record, float near_plane, float depth, float radius, float out[4]);
+bool record_fades(const DrawRecord& record, float near_plane, float depth, float radius, float out[4],
+                  const ComfortPair& comfort = {});
 
 } // namespace nnh::detail

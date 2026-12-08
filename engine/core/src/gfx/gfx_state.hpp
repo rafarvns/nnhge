@@ -66,7 +66,15 @@ struct GfxState {
     int tiles_last_frame = 0;
     int dropped_tiles_total = 0;
     bool warned_tiles_off = false; // Release: "max_tiles is 0" logged once
+    // Spec 041 (D66): the top screen's layers at a stereo depth (stereo_layers.cpp, gfx3d/layer_depth.cpp) and each
+    // built item's own parallax (max_draws entries, allocated only with 3D on: part A's stereo needs 3D draws).
+    float layer_parallax[kLayerCount] = {}; ///< pixels at slider 1
+    float layer_depth[kLayerCount] = {};    ///< a view depth (gfx3d::set_layer_depth), 0 = none
+    std::int16_t* item_parallax = nullptr;
 };
+
+/// Spec 041: a top layer has a parallax or a depth (the 3D pass then shifts the 2D per eye).
+bool gfx_layers_have_depth();
 
 GfxState& gfx_state();
 
@@ -108,12 +116,14 @@ struct Pass2D {
 inline Pass2D gfx_build_pass(Screen screen) {
     GfxState& g = gfx_state();
     const auto r = g.draws.build(screen, gfx_cameras()[screen == Screen::Top ? 0 : 1], g.textures, g.pass,
-                                 g.max_draws, g.splits, kMaxTileBatches + kMaxParticleBatches);
+                                 g.max_draws, g.splits, kMaxTileBatches + kMaxParticleBatches, g.item_parallax);
     return {r.items, r.stale, r.splits};
 }
 /// Submits items [item_from, item_to) with tile batches [split_from, split_to) among them (gfx_frame.cpp).
-/// @return stale tile batches.
-int gfx_submit_slice(Screen screen, int item_from, int item_to, int split_from, int split_to);
+/// `split_dx` (spec 041, indexed like GfxState::splits; null = none) moves each tile batch's quads and particle
+/// batch's items that many pixels to the right. @return stale tile batches.
+int gfx_submit_slice(Screen screen, int item_from, int item_to, int split_from, int split_to,
+                     const std::int16_t* split_dx = nullptr);
 /// The pass's stale-texture asserts.
 inline void gfx_check_stale(const Pass2D& pass, int stale_tiles) {
     NNH_ASSERT(pass.stale == 0, "%d sprites drawn with a texture destroyed earlier", pass.stale);

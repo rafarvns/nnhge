@@ -2,6 +2,7 @@
 // table and the platform's 3D, all reserved once (FR-26). Nothing is reserved with 3D off.
 
 #include "gfx3d/gfx3d_state.hpp"
+#include "gfx3d/stereo_readout.hpp"
 #include "log/engine_channels.hpp"
 #include "memory/memory_internal.hpp"
 #include "mesh/mesh_internal.hpp"
@@ -60,6 +61,7 @@ bool gfx3d_init(const GfxConfig& config) {
     g_3d.groups = reinterpret_cast<std::uint8_t*>(g_3d.blended + max_draws);
     g_3d.max_draws = max_draws;
     g_3d.last.max_draws = max_draws;
+    stereo_readout_reset(); // spec 041: no HUD zones, counts at 0
     g_3d.ready = true;
     return true;
 }

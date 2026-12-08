@@ -47,6 +47,7 @@ void DrawList::reset(DrawCommand* storage, std::uint16_t* order, int capacity) {
 void DrawList::clear() {
     count_ = 0;
     dropped_ = 0;
+    any_own_ = false;
 }
 
 bool DrawList::record(const DrawCommand& command) {
@@ -57,12 +58,16 @@ bool DrawList::record(const DrawCommand& command) {
     DrawCommand& stored = storage_[count_++];
     stored = command;
     if (stored.layer >= kLayerCount) stored.layer = kLayerCount - 1;
+    if (scope_ != kNoOwnParallax && stored.screen == Screen::Top) { // spec 041: a stereo::ParallaxScope is open
+        stored.parallax = scope_;
+        any_own_ = true;
+    }
     return true;
 }
 
 DrawList::BuildResult DrawList::build(Screen screen, Camera2D camera, const TextureTable& textures,
                                       platform::DrawItem2D* out, int out_capacity, TileSplit* splits,
-                                      int split_capacity) const {
+                                      int split_capacity, std::int16_t* parallax) const {
     // Stable counting sort by layer of this screen's commands (O(n), no allocation).
     int starts[kLayerCount + 1] = {};
     for (int i = 0; i < count_; ++i) {
@@ -78,7 +83,8 @@ DrawList::BuildResult DrawList::build(Screen screen, Camera2D camera, const Text
     for (int n = 0; n < total && result.items < out_capacity; ++n) {
         const DrawCommand& c = storage_[order_[n]];
         if (c.tile_batch >= 0) {
-            if (result.splits < split_capacity) splits[result.splits++] = {result.items, c.tile_batch, c.layer};
+            if (result.splits < split_capacity)
+                splits[result.splits++] = {result.items, c.tile_batch, c.layer, c.parallax};
             continue;
         }
         const Vec2 cam = c.ignore_camera ? Vec2{} : camera.position;
@@ -96,6 +102,7 @@ DrawList::BuildResult DrawList::build(Screen screen, Camera2D camera, const Text
         } else {
             shape_item(c, at, cam, z, item);
         }
+        if (parallax != nullptr) parallax[result.items] = c.parallax;
         out[result.items++] = item;
     }
     return result;

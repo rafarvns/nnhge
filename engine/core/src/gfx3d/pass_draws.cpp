@@ -30,7 +30,9 @@ void draw_parts(State3D& g, int i, Parts which, const EyeView& e, int eye) {
     const Camera3D& cam = g.cameras[0];
     const bool fading = (r.flags & kRecordFading) != 0;
     float fade[4] = {0, 1, 0, 1};
-    if (fading) record_fades(r, cam.near_plane, -g.keys[i], g.spheres[i].radius, fade);
+    const ComfortPair comfort = record_group(r) == DrawGroup3D::Background ? ComfortPair{}
+                                                                           : ComfortPair{g.comfort_cut, g.comfort_full};
+    if (fading) record_fades(r, cam.near_plane, -g.keys[i], g.spheres[i].radius, fade, comfort);
     const Mat4 view = record_group(r) == DrawGroup3D::Background
                           ? background_view(e.view, background_scale(g.spheres[i], cam.far_plane))
                           : e.view;
@@ -39,7 +41,7 @@ void draw_parts(State3D& g, int i, Parts which, const EyeView& e, int eye) {
         if (which != Parts::All && part != (which == Parts::Blended)) return;
         platform::Draw3D d;
         if (!billboard_batch_draw(g, i, view, d)) return;
-        if (part) billboard_run_fades(r, cam.near_plane, fade); // an opaque run can't fade: {0, 1, 0, 1} (contract)
+        if (part) billboard_run_fades(r, cam.near_plane, fade, comfort); // an opaque run can't fade: {0, 1, 0, 1}
         apply_presentation(r, fade, d);
         submit(g, d, eye);
         return;

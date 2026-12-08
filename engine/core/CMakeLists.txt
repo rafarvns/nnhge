@@ -105,6 +105,7 @@ add_library(nnh_core_objects OBJECT
     src/gfx/gfx.cpp
     src/gfx/gfx_frame.cpp
     src/gfx/image_registry_default.cpp
+    src/gfx/stereo_layers.cpp
     src/gfx/texture_table.cpp
     src/gfx/tile_batches.cpp
     src/gfx/textures.cpp
@@ -472,6 +473,7 @@ endif()
 # hook pointer) is always linked; everything else only through the hook's registrar (gfx3d_ops.cpp, plan P14).
 set(_nnh_gfx3d_sources
     src/gfx/gfx3d_hook.cpp
+    src/gfx/stereo_shift.cpp
     src/gfx/world_split.cpp
     src/gfx3d/background.cpp
     src/gfx3d/billboard_batch.cpp
@@ -480,6 +482,7 @@ set(_nnh_gfx3d_sources
     src/gfx3d/billboard_reserve.cpp
     src/gfx3d/billboard_write.cpp
     src/gfx3d/camera3d.cpp
+    src/gfx3d/comfort.cpp
     src/gfx3d/cull.cpp
     src/gfx3d/debug_draw3d.cpp
     src/gfx3d/draw_options_check.cpp
@@ -487,6 +490,7 @@ set(_nnh_gfx3d_sources
     src/gfx3d/fades.cpp
     src/gfx3d/gfx3d_init.cpp
     src/gfx3d/gfx3d_ops.cpp
+    src/gfx3d/layer_depth.cpp
     src/gfx3d/lighting.cpp
     src/gfx3d/material_check.cpp
     src/gfx3d/order.cpp
@@ -496,6 +500,9 @@ set(_nnh_gfx3d_sources
     src/gfx3d/screen_pass.cpp
     src/gfx3d/screen_project.cpp
     src/gfx3d/stats3d.cpp
+    src/gfx3d/stereo_math.cpp
+    src/gfx3d/stereo_readout.cpp
+    src/gfx3d/stereo_readout_state.cpp
     src/gfx3d/submit3d.cpp
 )
 target_sources(nnh_core_objects PRIVATE ${_nnh_gfx3d_sources})

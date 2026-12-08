@@ -51,7 +51,7 @@ void ParticleBatches::forget(const void* source) {
 }
 
 bool ParticleBatches::submit(int index, Screen screen, Camera2D camera, bool textured, platform::TextureHandle texture,
-                             int tw, int th, std::uint32_t frame, SendFn send) {
+                             int tw, int th, std::uint32_t frame, SendFn send, int dx) {
     const ParticleBatchRecord* r = get(index);
     if (r == nullptr) return true;
     ParticleExpandRequest q;
@@ -74,6 +74,9 @@ bool ParticleBatches::submit(int index, Screen screen, Camera2D camera, bool tex
         if (result.bad_frame) return false;
         drawn_ += result.written;
         dropped_ += result.dropped;
+        if (dx != 0) {
+            for (int i = 0; i < result.written; ++i) scratch_[i].x += static_cast<float>(dx);
+        }
         if (result.written > 0) send(screen, scratch_, result.written);
         if (result.next < 0) return true;
         q.first = result.next;
@@ -118,7 +121,7 @@ bool ops_init(int max_particles) {
 
 void send_items(Screen screen, const platform::DrawItem2D* items, int count) { platform::draw_2d(screen, items, count); }
 
-void ops_submit(Screen screen, int index, Camera2D camera) {
+void ops_submit(Screen screen, int index, Camera2D camera, int dx) {
     const ParticleBatchRecord* r = g_particles.batches.get(index);
     if (r == nullptr) return; // its emitter was destroyed during the frame
     bool textured = false;
@@ -136,7 +139,7 @@ void ops_submit(Screen screen, int index, Camera2D camera) {
         th = t->height;
     }
     const bool ok = g_particles.batches.submit(index, screen, camera, textured, handle, tw, th, g_particles.frame,
-                                               &send_items);
+                                               &send_items, dx);
     NNH_ASSERT(ok, "a particle frame's region lies outside the %d x %d texture: the emitter was not drawn", tw, th);
 }
 

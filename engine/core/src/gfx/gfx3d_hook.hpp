@@ -26,6 +26,8 @@ struct Gfx3DOps {
     /// eye the following top-screen draws go to (the debug pass draws in both, then goes back to the left).
     int (*eyes_this_frame)() = nullptr;
     void (*select_eye)(int eye) = nullptr;
+    /// Spec 041: the overlay's stereo readout line (Debug/Development stereo frames). @return false: nothing to show.
+    bool (*stereo_line)(char* out, int size) = nullptr;
 };
 
 /// Null unless the game links the 3D module (gfx3d_hook.cpp).

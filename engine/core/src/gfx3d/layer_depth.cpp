@@ -8,6 +8,7 @@
 
 #include "gfx/gfx_state.hpp"
 #include "gfx/stereo_shift.hpp"
+#include "gfx3d/comfort.hpp"
 #include "gfx3d/stereo_2d.hpp"
 #include "nnh/assert.hpp"
 #include "nnh/stereo.hpp"
@@ -33,12 +34,16 @@ bool stereo_2d_left(const Camera3D& camera, float slider, const Pass2D& pass, st
     GfxState& g = gfx_state();
     if (g.item_parallax == nullptr || (!g.draws.any_own_parallax() && !gfx_layers_have_depth())) return false;
     Shift2D f;
-    f.slider = slider > 1.0f ? 1.0f : slider;
+    const float s = slider > 1.0f ? 1.0f : slider;
+    // FR-7: a parallax in pixels at slider 1 scales like the 3D picture, by the frame's separation over slider 1's (the
+    // slider itself unless max_behind caps the separation), so parallax(camera, depth, 1) lands at that depth.
+    const float full = stereo_separation(camera, 1.0f);
+    f.scale = full > 0.0f ? stereo_separation(camera, s) / full : 0.0f;
     f.front = camera.stereo.max_pop_out;
     f.back = camera.stereo.max_behind;
     for (int i = 0; i < kLayerCount; ++i)
-        f.layers[i] = g.layer_depth[i] > 0.0f ? gfx3d::parallax(camera, g.layer_depth[i], f.slider)
-                                              : g.layer_parallax[i] * f.slider;
+        f.layers[i] = g.layer_depth[i] > 0.0f ? gfx3d::parallax(camera, g.layer_depth[i], s)
+                                              : g.layer_parallax[i] * f.scale;
     bool moved = shift_items_left(f, g.pass, g.item_parallax, pass.items);
     for (int k = 0; k < pass.splits; ++k) {
         const stereo::EyeShift s = stereo::eye_shift(item_parallax(f, g.splits[k].parallax, g.splits[k].layer));

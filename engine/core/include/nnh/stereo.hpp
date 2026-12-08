@@ -9,7 +9,8 @@
 /// (docs/api/stability.md).
 ///
 /// A parallax is the horizontal separation of the two eyes' pictures in pixels at slider 1: negative in front of the
-/// screen, positive behind, 0 (the default) at screen depth. Each frame it is scaled by the 3D slider, clamped by the
+/// screen, positive behind, 0 (the default) at screen depth. Each frame it is scaled like the 3D picture (by the 3D
+/// slider, or less where StereoSettings::max_behind caps the eye separation), clamped by the
 /// top camera's comfort limits (StereoSettings::max_pop_out, max_behind in <nnh/gfx3d.hpp>) and split into whole
 /// pixels per eye (eye_shift). It acts in frames that draw two pictures: in this version, frames with 3D draws on the
 /// top screen (a frame with only 2D is one picture and every parallax does nothing). The depth form,

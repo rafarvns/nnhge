@@ -190,7 +190,8 @@ the layer's parallax for that frame), so a 2D game never links it.
    drawn later, unmoved. When no parallax is set this frame (`any_parallax` false) the step is skipped.
 
 The item's parallax: its command's own (a scope) else its layer's; shift = `eye_shift(clamp(parallax × s, −front,
-back))[eye]` (clamps only when set). Shifts are applied to the pass in place for eye 0 and adjusted by the difference
+back))[eye]` (clamps only when set; since the review, `s` is the frame's separation over slider 1's, which is the
+slider unless `max_behind` caps it: [review S1](../../docs/reviews/2026-12-08-spec-041.md)). Shifts are applied to the pass in place for eye 0 and adjusted by the difference
 for eye 1 (the pass is rebuilt every frame).
 
 ### The readout (Debug/Development)

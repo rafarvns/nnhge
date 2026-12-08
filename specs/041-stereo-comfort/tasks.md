@@ -1,6 +1,6 @@
 # Tasks 041: Stereo comfort and depth for 2D
 
-Status: approved 2026-12-08 (with plan.md, under the maintainer's delegation); part A implemented 2026-12-08 (stages 0–7.3; deviations in plan.md "Stage refinements"); T7.4 (review + Linux final) and stage 8 (**console checks pending**) next
+Status: approved 2026-12-08 (with plan.md, under the maintainer's delegation); part A implemented, console checks pending (stages 0–7, 2026-12-08; deviations in plan.md "Stage refinements"; [reviewed](../../docs/reviews/2026-12-08-spec-041.md) and checked on Linux the same day); stage 8 (**console checks pending**) next
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
 Each task is one or a few TDD loops (test first, then code). `[P]` = can be done in parallel with the previous task.
@@ -132,8 +132,10 @@ golden tests, `dialogue` `30B775F9`, `audio` speech `2611094F`, `determinism` `5
   `CHANGELOG.md` Unreleased line (experimental and stable parts listed); `CLAUDE.md` summary paragraph and build lines;
   `docs/ROADMAP.md` 041 entry "implemented, console checks pending"; spec/plan/tasks status;
   `docs/architecture/decisions.md` D66/D67 "built" — covers XII
-- [ ] **T7.4** One independent review (nnh-reviewer, with mutations of the new tests) and one `scripts/vm_check.sh
+- [x] **T7.4** One independent review (nnh-reviewer, with mutations of the new tests) and one `scripts/vm_check.sh
   final` pass together; fixes re-checked with `fast`; the review saved in `docs/reviews/` — covers all
+  ([review](../../docs/reviews/2026-12-08-spec-041.md): no blockers; S1 pixel parallaxes follow a capped separation,
+  S2 the zone test covers both eyes, S3 three tests from surviving mutations; all fixed test-first)
 
 ## Stage 8 — console checks (pending: the maintainer)
 

@@ -54,6 +54,9 @@ NNH_TEST(comfort_pair_replaces_nearer_near_fade) {
     CHECK(near(factor(f, 2.8f), 0) && near(factor(f, 3.3f), 1) && factor(f, 3.05f) > 0.4f && factor(f, 3.05f) < 0.6f);
     r.near_fade = 0.5f; // ends at 0.6, nearer than 3.3: replaced
     CHECK(nnh::detail::record_fades(r, 0.1f, 3.0f, 0.5f, f, comfort) && near(factor(f, 2.8f), 0));
+    r.near_fade = 2.9f; // ends at 3.0: past the cut but nearer than `full`: still the comfort one (review M7)
+    CHECK(nnh::detail::record_fades(r, 0.1f, 3.0f, 0.5f, f, comfort) && near(factor(f, 2.8f), 0) &&
+          near(factor(f, 3.3f), 1));
     r.near_fade = 5.0f; // ends at 5.1, farther: its own
     CHECK(nnh::detail::record_fades(r, 0.1f, 3.0f, 0.5f, f, comfort) && near(factor(f, 0.1f), 0) &&
           near(factor(f, 5.1f), 1));

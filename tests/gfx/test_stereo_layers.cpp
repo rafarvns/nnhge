@@ -324,10 +324,29 @@ NNH_TEST(stereo_layers_layer_depth_replaces_pixel_form) {
     finish();
 }
 
+// Review (2026-12-08): with max_behind capping the separation at slider 1 but not at 0.5, the 3D picture at 0.5 keeps
+// 0.65 of slider 1's depth, not half: pixel parallaxes follow it (FR-7: "scales with the slider like the 3D picture").
+NNH_TEST(stereo_layers_pixel_parallax_scales_like_the_capped_picture) {
+    restart_stereo(0.5f);
+    const Xs plain = frame_xs();
+    nnh::Camera3D cam;
+    cam.stereo.max_behind = 8; // infinity 10.39 px at slider 1 → capped to 8; at 0.5 it is 5.2: not capped
+    nnh::gfx3d::set_camera(Screen::Top, cam);
+    stereo::set_layer_parallax(Screen::Top, 9, -6.0f); // × 0.125 / 0.1925 = −3.9 → −4: left +2, right −2
+    const Xs deep = frame_xs();
+    CHECK(deep.items[0][0] == plain.items[0][0] + 2.0f && deep.items[1][0] == plain.items[1][0] - 2.0f);
+    finish();
+}
+
 NNH_TEST(stereo_layers_scoped_sprite_within_a_pixel_of_eye_to_screen) {
     const nnh::Vec3 points[] = {{0, 0, 2}, {1.2f, -0.4f, 0}, {-2, 1, -6}, {0.3f, 0.2f, 3.6f}};
-    for (const float slider : {1.0f, 0.5f}) {
+    for (int run = 0; run < 4; ++run) {
+        const float slider = run % 2 == 0 ? 1.0f : 0.5f;
+        const float max_behind = run < 2 ? 0.0f : 8.0f;
         restart_stereo(slider);
+        nnh::Camera3D set;
+        set.stereo.max_behind = max_behind; // 8: caps the separation at slider 1 only (review, 2026-12-08)
+        nnh::gfx3d::set_camera(Screen::Top, set);
         const nnh::Camera3D cam = nnh::gfx3d::camera(Screen::Top);
         for (const nnh::Vec3 p : points) {
             const nnh::ScreenPoint sp = nnh::gfx3d::to_screen(cam, p);

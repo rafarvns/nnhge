@@ -50,8 +50,9 @@ The bottom screen has no stereo: the calls assert there (Release: ignored). A no
 Each frame that draws two pictures:
 
 1. An item's parallax is its draw's own (a scope) or its layer's, in pixels at slider 1.
-2. It is multiplied by the slider (`system::stereo_slider()`); a depth-form layer is the parallax of its depth at the
-   slider instead.
+2. It is scaled like the 3D picture: by the slider (`system::stereo_slider()`), or by less where `max_behind` caps the
+   eye separation (the frame's separation over slider 1's), so `gfx3d::parallax(camera, depth, 1)` stays at that depth
+   at every slider position; a depth-form layer is the parallax of its depth at the slider instead.
 3. It is clamped to the top camera's comfort limits when they are set: at most `max_pop_out` in front, at most
    `max_behind` behind ([gfx3d.md#comfort](gfx3d.md#comfort)). A layer asked to stand 20 px in front under a limit of 8
    stands 8 px in front.

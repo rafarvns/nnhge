@@ -26,7 +26,7 @@ bool camera_valid(const Camera3D& c) {
                             finite(c.near_plane) && finite(c.far_plane) && finite(c.fov_y) && finite(c.ortho_height);
     const bool stereo_ok = finite(c.stereo.strength) && finite(c.stereo.focal_distance) && c.stereo.strength >= 0.0f &&
                            c.stereo.focal_distance > 1e-6f && comfort_limits_valid(c.stereo); // FR-14, spec 041
-    return finite_all && stereo_ok &&n > 1e-20f && c.near_plane > 1e-6f && c.far_plane > c.near_plane &&
+    return finite_all && stereo_ok && n > 1e-20f && c.near_plane > 1e-6f && c.far_plane > c.near_plane &&
            (c.projection == Projection::Orthographic ? c.ortho_height > 1e-6f
                                                      : (c.fov_y > 1e-4f && c.fov_y < 3.1414f));
 }

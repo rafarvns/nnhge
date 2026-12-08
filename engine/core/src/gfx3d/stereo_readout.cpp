@@ -49,14 +49,16 @@ void readout_add(ReadoutFrame& f, const ReadoutView& v, const ReadoutZones& zone
     if (!f.any || far_p > f.farthest) f.farthest = far_p, f.farthest_draw = draw;
     f.any = true;
     if (zones.count == 0 || background || !(near_p < 0.0f) || (f.under_zone && near_p >= f.zone_nearest)) return;
-    // The sphere's screen rectangle at its nearest depth (the whole screen when it reaches the cut).
+    // The sphere's screen rectangle at its nearest depth (the whole screen when it reaches the cut), widened by half its
+    // parallax: each eye sees it that far to one side of the centre picture.
     float x0 = 0, y0 = 0, x1 = kWidth, y1 = kHeight;
     if (!reaches_cut) {
         const float near_d = centre - radius;
         const float px = (1.0f + v.p0 * c.x / centre) * (0.5f * kWidth);
         const float py = (1.0f - v.p5 * c.y / centre) * (0.5f * kHeight);
         const float r = radius * v.p5 * (0.5f * kHeight) / near_d;
-        x0 = px - r, x1 = px + r, y0 = py - r, y1 = py + r;
+        const float eye = -0.5f * near_p;
+        x0 = px - r - eye, x1 = px + r + eye, y0 = py - r, y1 = py + r;
     }
     for (int i = 0; i < zones.count; ++i) {
         if (!overlaps(zones.rects[i], x0, y0, x1, y1)) continue;

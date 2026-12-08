@@ -38,7 +38,7 @@ std::int16_t encode_parallax(float pixels) {
 }
 
 float item_parallax(const Shift2D& f, std::int16_t own, int layer) {
-    float p = own == kLayerParallax ? f.layers[layer & 15] : static_cast<float>(own) / kParallaxUnit * f.slider;
+    float p = own == kLayerParallax ? f.layers[layer & 15] : static_cast<float>(own) / kParallaxUnit * f.scale;
     if (f.front > 0.0f && p < -f.front) p = -f.front;
     if (f.back > 0.0f && p > f.back) p = f.back;
     return p;

@@ -18,7 +18,7 @@ bool is(EyeShift s, int left, int right) { return s.left == left && s.right == r
 
 detail::Shift2D frame(float slider, float front = 0, float back = 0) {
     detail::Shift2D s;
-    s.slider = slider;
+    s.scale = slider;
     s.front = front;
     s.back = back;
     return s;
@@ -57,7 +57,7 @@ NNH_TEST(stereo_shift_clamped_to_front_and_back) {
     CHECK(detail::item_parallax(s, detail::kLayerParallax, 5) == -5.0f);
     // An item's own parallax (1/16 px, at slider 1) is scaled by the slider and clamped too.
     CHECK(detail::item_parallax(s, detail::encode_parallax(-12.5f), 0) == -8.0f);
-    s.slider = 0.5f;
+    s.scale = 0.5f;
     CHECK(detail::item_parallax(s, detail::encode_parallax(-12.5f), 0) == -6.25f);
     const detail::Shift2D no_limits = frame(1.0f);
     CHECK(detail::item_parallax(no_limits, detail::encode_parallax(-30.0f), 0) == -30.0f);

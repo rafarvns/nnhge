@@ -255,7 +255,7 @@ spec 026's order bit for bit without them), the eye's loop in `pass_draws.cpp`; 
 `mesh_dynamic_vertices`/`mesh_dynamic_written`; `Stats3D::submissions`/`max_billboards`; self-check `02D1A0A8`
 ([api/gfx3d.md](docs/api/gfx3d.md#presentation), guide [models](docs/guides/models.md#presentation-patterns)). Part B
 (fog, saturation, D65) after its console spikes.
-Stereo comfort and 2D at a depth (spec 041 part A, implemented, PC checks passed, **review, Linux pass and console
+Stereo comfort and 2D at a depth (spec 041 part A, implemented, reviewed, PC and Linux checks passed, **console
 checks pending**; D66, D67, experimental; demo `examples/models` comfort page, RIGHT in the showcase): `<nnh/gfx3d.hpp>` —
 `view_depth`, `parallax` (runs `make_eyes`' projections: the per-eye `to_screen` difference bit for bit),
 `depth_at_parallax`, `pixels_per_unit`, `visible_size`, `set_stereo_intent`, `comfort_depth` (`stereo_math.cpp`, pure,

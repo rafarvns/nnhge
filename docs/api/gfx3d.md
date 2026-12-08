@@ -163,7 +163,8 @@ infinity's parallax. It is conservative — a large mesh such as baked scenery r
 
 `set_hud_zones(Screen::Top, zones, count, threshold)` declares up to 4 screen rectangles where the HUD sits; nothing is
 drawn or changed. The readout then also reports the most negative parallax of a draw in front of the screen whose
-sphere's screen rectangle (at its nearest depth; the whole screen when it reaches the cut) overlaps a zone
+sphere's screen rectangle (at its nearest depth, widened by half its parallax: what either eye sees; the whole screen
+when it reaches the cut) overlaps a zone
 (`under_zone`, `zone_nearest`, `zone_draw`) and counts the stereo frames since the call (`frames`) and those whose
 `zone_nearest` was below `−threshold` (`frames_over`). More than 4 zones assert (4 kept). The overlay's Stats page shows
 a line `stereo -9.8#3 +10.4#0 hud -1.5 7/100` (nearest#draw, farthest#draw, and with zones: under the HUD, frames over /

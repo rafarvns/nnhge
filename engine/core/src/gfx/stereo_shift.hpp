@@ -20,13 +20,14 @@ std::int16_t encode_parallax(float pixels);
 
 /// A stereo frame's 2D numbers (the 3D pass fills it).
 struct Shift2D {
-    float slider = 0;
+    float scale = 0;      ///< a parallax at slider 1 → this frame: the separation's ratio to slider 1's (the slider
+                          ///< unless max_behind caps it)
     float front = 0;      ///< the most a parallax may stand in front, pixels at the slider (max_pop_out); 0 = none
     float back = 0;       ///< the most behind (max_behind); 0 = none
     float layers[16] = {}; ///< each top layer's parallax this frame, pixels at the slider (the depth form resolved)
 };
 
-/// An item's parallax this frame: its own (× slider) or its layer's, clamped to [−front, back] where set.
+/// An item's parallax this frame: its own (× scale) or its layer's, clamped to [−front, back] where set.
 float item_parallax(const Shift2D& frame, std::int16_t own, int layer);
 
 /// Moves a 2D item `dx` pixels to the right (a line's end too).

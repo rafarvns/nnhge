@@ -58,11 +58,51 @@ NNH_TEST(stereo_readout_sphere_through_cut_reported_at_cut) {
     const detail::ReadoutView v = view(8);
     const detail::ReadoutZones none;
     detail::ReadoutFrame f;
-    detail::readout_add(f, v, none, {0, 0, -v.cut}, 0.5f, false, 4);
     detail::readout_add(f, v, none, {0, 0, -(v.cut - 0.6f)}, 0.5f, false, 5); // wholly nearer: not drawn, not read
+    detail::readout_add(f, v, none, {0, 0, -v.cut}, 0.5f, false, 4);
     nnh::StereoReadout r;
     detail::readout_end(f, none, r);
-    CHECK(r.nearest_draw == 4 && near(r.nearest, -8.0f));
+    CHECK(r.nearest_draw == 4 && r.farthest_draw == 4 && near(r.nearest, -8.0f)); // review M8: draw 5 first
+}
+
+// Review (2026-12-08): each eye sees a sphere in front of the screen moved by half its parallax, so the zone test
+// widens the centre camera's rectangle by that much: a sphere just beside a zone in the centre picture is under it in
+// one eye.
+NNH_TEST(stereo_readout_zone_counts_what_either_eye_sees) {
+    const detail::ReadoutView v = view();
+    const float depth = 2.5f, radius = 0.05f, near_d = depth - radius;
+    const float half = -detail::frame_parallax(v.frame, near_d) * 0.5f; // about 5.4 px
+    const float r_px = radius * v.p5 * 120.0f / near_d;
+    detail::ReadoutZones zones;
+    zones.rects[0] = {190, 110, 20, 20};
+    zones.count = 1;
+    const float px = 210.0f + r_px + 0.5f * half; // the centre picture's rectangle starts half a parallax past the zone
+    const float x = (px / 200.0f - 1.0f) * depth / v.p0;
+    detail::ReadoutFrame f;
+    detail::readout_add(f, v, zones, {x, 0, -depth}, radius, false, 0);
+    nnh::StereoReadout r;
+    detail::readout_end(f, zones, r);
+    CHECK(half > 4.0f && r.under_zone && r.zone_draw == 0);
+    detail::ReadoutFrame g; // farther off than half a parallax: under no eye's zone
+    detail::readout_add(g, v, zones, {x + 2.0f * half * depth / (200.0f * v.p0), 0, -depth}, radius, false, 0);
+    detail::readout_end(g, zones, r);
+    CHECK(!r.under_zone);
+}
+
+// Review M4: "past the threshold" is strictly past it.
+NNH_TEST(stereo_readout_threshold_is_strict) {
+    detail::ReadoutZones zones;
+    zones.count = 1;
+    zones.threshold = 1.5f;
+    detail::ReadoutFrame f;
+    f.any = f.under_zone = true;
+    f.zone_nearest = -1.5f;
+    nnh::StereoReadout r;
+    detail::readout_end(f, zones, r);
+    CHECK(r.frames == 1 && r.frames_over == 0);
+    f.zone_nearest = -1.51f;
+    detail::readout_end(f, zones, r);
+    CHECK(r.frames == 2 && r.frames_over == 1);
 }
 
 NNH_TEST(stereo_readout_zone_over_nearest_reports_its_pop_out) {

@@ -81,6 +81,24 @@ Order prepare(State3D& g, const Camera3D& cam, const Mat4& view, const EyeCull& 
 
 } // namespace
 
+namespace {
+
+/// The frame's comfort pair (spec 041, stereo frames only), prepare() with the centre camera's view, then the stereo
+/// readout (Debug/Development stereo frames; otherwise it records a one-picture frame).
+Order prepare_frame(State3D& g, const Camera3D& cam, float slider, const Eyes& eyes) {
+    const bool stereo = eyes.count == 2;
+    const ComfortPair comfort = stereo ? comfort_pair(cam, slider) : ComfortPair{};
+    g.comfort_cut = comfort.cut;
+    g.comfort_full = comfort.full;
+    const Mat4 view = camera_view(cam);
+    const Order order = prepare(g, cam, view, make_eye_cull(cam, eyes));
+    if (build::kDevToolsEnabled && stereo && stereo_readout_begin(readout_view(cam, slider))) read_stereo(g, view);
+    else stereo_readout_mono();
+    return order;
+}
+
+} // namespace
+
 bool gfx3d_submit_screen(Screen screen) {
     State3D& g = state3d();
     if (!g.ready || screen != Screen::Top) return false;
@@ -97,13 +115,7 @@ bool gfx3d_submit_screen(Screen screen) {
     const float slider = system::stereo_slider();
     const Eyes eyes = make_eyes(cam, slider);
     const bool stereo = eyes.count == 2;
-    const ComfortPair comfort = stereo ? comfort_pair(cam, slider) : ComfortPair{};
-    g.comfort_cut = comfort.cut;
-    g.comfort_full = comfort.full;
-    const Mat4 view = camera_view(cam); // the centre camera's
-    const Order order = prepare(g, cam, view, make_eye_cull(cam, eyes));
-    if (build::kDevToolsEnabled && stereo && stereo_readout_begin(readout_view(cam, slider))) read_stereo(g, view);
-    else stereo_readout_mono();
+    const Order order = prepare_frame(g, cam, slider, eyes);
     std::int16_t split_dx[2][kMaxTileBatches + kMaxParticleBatches];
     const bool shift_2d = stereo && stereo_2d_left(cam, slider, pass, split_dx[0], split_dx[1]);
     platform::set_stereo(stereo);

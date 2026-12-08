@@ -36,7 +36,7 @@ std::vector<Entry> entries_of(const IndexModel& m) {
     for (const IndexModel::Type& t : m.types)
         for (const std::string& p : t.paths)
             out.push_back({0, &p, fnv1a_path(p)});
-    for (int g = 0; g < 3; ++g)
+    for (int g = 0; g < 4; ++g)
         for (const std::string& p : m.media[g])
             out.push_back({g + 1, &p, fnv1a_path(p)});
     return out;
@@ -52,7 +52,9 @@ std::vector<std::uint8_t> write_index(const IndexModel& m, std::string& problem)
     const std::size_t strings_at = lookup_at + fmt::kLookupSize * entries.size();
     std::vector<std::uint8_t> out(strings_at, 0);
     std::memcpy(out.data(), fmt::kMagic, 4);
-    put16(out, fmt::kVersionAt, fmt::kVersion);
+    // Version 2 only when a data asset references a model (its mesh count fills version 1's reserved field), so
+    // every index without one keeps its version 1 bytes.
+    put16(out, fmt::kVersionAt, m.media[3].empty() ? fmt::kVersionNoMesh : fmt::kVersion);
     put16(out, fmt::kTypeCountAt, static_cast<std::uint32_t>(m.types.size()));
     int counts[fmt::kGroups] = {};
     for (const Entry& e : entries)

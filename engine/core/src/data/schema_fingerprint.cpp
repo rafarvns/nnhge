@@ -88,7 +88,7 @@ void encode_field(Encoder& e, const DataRegistry& r, const FieldInfo& f, int lev
         e.u8(f.width);
         e.u8(f.is_signed ? 1 : 0);
     }
-    if (f.kind == FieldKind::Int || f.kind == FieldKind::Float) {
+    if (data_ranged_kind(f.kind)) {
         e.f64(f.min);
         e.f64(f.max);
     }

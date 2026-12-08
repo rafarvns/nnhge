@@ -1154,7 +1154,6 @@ if(NOT MSVC)
                  "min_above_max|data_error_min_is_greater_than_max"
                  "listed_twice|data_error_field_listed_twice"
                  "not_aggregate|a data type must be a plain struct"
-                 "too_big|a data type can be at most 16 KiB"
                  "too_many_fields|a data type can list at most 64 fields"
                  "unknown_enum_name|Fier[^ ]* was not declared~undeclared identifier .Fier.")
         string(REPLACE "|" ";" case "${case}")

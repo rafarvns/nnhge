@@ -59,7 +59,7 @@ template <class E> constexpr void data_check_element() {
     if constexpr (std::is_pointer_v<E> || std::is_reference_v<E> || std::is_member_pointer_v<E>) {
         static_assert(data_always_false<E>,
                       "data fields can't be pointers or references: use data::Ref<T>, data::TextureRef, "
-                      "data::SoundRef or data::MusicRef");
+                      "data::SoundRef, data::MusicRef or data::MeshRef");
     } else if constexpr (std::is_array_v<E> || DataIsList<E>::value) {
         static_assert(data_always_false<E>, "arrays and lists of arrays or lists aren't data fields");
     } else if constexpr (std::is_floating_point_v<E> && !std::is_same_v<E, float>) {
@@ -107,6 +107,10 @@ template <class E> constexpr FieldKind data_kind_of() {
         return FieldKind::SoundRef;
     else if constexpr (std::is_same_v<E, data::MusicRef>)
         return FieldKind::MusicRef;
+    else if constexpr (std::is_same_v<E, Vec3>)
+        return FieldKind::Vec3;
+    else if constexpr (std::is_same_v<E, data::MeshRef>)
+        return FieldKind::MeshRef;
     else
         return FieldKind::Struct;
 }
@@ -155,6 +159,7 @@ template <> struct DataRange<float> {
     static constexpr double lowest = -static_cast<double>(FLT_MAX);
     static constexpr double highest = static_cast<double>(FLT_MAX);
 };
+template <> struct DataRange<Vec3> : DataRange<float> {}; // per component
 
 constexpr bool data_whole(double v) {
     if (v <= -9.0e18 || v >= 9.0e18) return true; // beyond any 32-bit range: only clamps

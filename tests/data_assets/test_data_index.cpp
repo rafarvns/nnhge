@@ -129,7 +129,7 @@ NNH_TEST(a_damaged_index_is_refused_and_nothing_is_kept) {
     CHECK(nnh::data::memory_used() == 0);
     CHECK(last_log_has("CRC"));
     data_test::Files newer = data_test::standard();
-    data_file::put16(newer.index, fmt::kVersionAt, 2);
+    data_file::put16(newer.index, fmt::kVersionAt, 3);
     data_test::start(newer);
     CHECK(preload_error() == ErrorCode::Unsupported);
     CHECK(nnh::data::memory_used() == 0);

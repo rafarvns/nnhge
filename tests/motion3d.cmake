@@ -5,6 +5,7 @@ set(_motion3d_tests
     collision3d/test_overlaps3d.cpp
     collision3d/test_raycast3d.cpp
     collision3d/test_sphere_view.cpp
+    data_assets/test_data_vec3.cpp
     curve/test_curve_create.cpp
     curve/test_curve_cursor.cpp
     curve/test_curve_distance.cpp

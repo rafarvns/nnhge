@@ -78,6 +78,8 @@ bool element(Walk& w, const FieldInfo& f, int level) {
         return float_value(w, f, true);
     case FieldKind::Vec2:
         return float_value(w, f, false) && float_value(w, f, false);
+    case FieldKind::Vec3:
+        return float_value(w, f, true) && float_value(w, f, true) && float_value(w, f, true);
     case FieldKind::String:
         return string_value(w, f);
     case FieldKind::Enum: {
@@ -92,6 +94,7 @@ bool element(Walk& w, const FieldInfo& f, int level) {
     case FieldKind::TextureRef:
     case FieldKind::SoundRef:
     case FieldKind::MusicRef:
+    case FieldKind::MeshRef:
         (void)w.in.take(4);
         return w.read_ok();
     case FieldKind::Struct: {

@@ -57,6 +57,7 @@ add_library(nnh_core_objects OBJECT
     src/data/enum_names.cpp
     src/data/index_validate.cpp
     src/data/schema_check.cpp
+    src/data/schema_size.cpp
     src/data/schema_fingerprint.cpp
     src/data/schema_registry.cpp
     src/data/schema_write.cpp

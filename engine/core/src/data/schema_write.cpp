@@ -62,7 +62,7 @@ const char* int_name(const FieldInfo& f) {
 
 /// The values the member's type holds, for deciding what min/max to write.
 void type_range(const FieldInfo& f, double& lowest, double& highest) {
-    if (f.kind == FieldKind::Float) {
+    if (f.kind == FieldKind::Float || f.kind == FieldKind::Vec3) {
         lowest = -static_cast<double>(FLT_MAX);
         highest = static_cast<double>(FLT_MAX);
         return;
@@ -84,8 +84,8 @@ void write_bound(const Out& out, const char* label, const FieldInfo& f, double v
 }
 
 void write_kind(const Out& out, const DataRegistry& r, const FieldInfo& f) {
-    static constexpr const char* kPlain[] = {"bool",  "", "float", "",        "",      "vec2",
-                                             "color", "", "",      "texture", "sound", "music"};
+    static constexpr const char* kPlain[] = {"bool",  "", "float", "",        "",      "vec2", "color",
+                                             "",      "", "texture", "sound", "music", "vec3", "mesh"};
     const auto k = static_cast<int>(f.kind);
     if (f.kind == FieldKind::Int) {
         out.text(int_name(f));
@@ -116,7 +116,7 @@ void write_field(const Out& out, const DataRegistry& r, const FieldInfo& f) {
         out.text(" ");
     }
     write_kind(out, r, f);
-    if (f.kind == FieldKind::Int || f.kind == FieldKind::Float) {
+    if (data_ranged_kind(f.kind)) {
         double lowest = 0;
         double highest = 0;
         type_range(f, lowest, highest);

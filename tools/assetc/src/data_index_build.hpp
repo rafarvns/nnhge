@@ -42,7 +42,7 @@ struct IndexModel {
         std::vector<std::string> paths; ///< its data assets, in byte order
     };
     std::vector<Type> types;          ///< every keyed type of the schema, by key
-    std::vector<std::string> media[3]; ///< referenced textures, sounds, music (paths without extension, sorted)
+    std::vector<std::string> media[4]; ///< referenced textures, sounds, music, meshes (paths without extension, sorted)
     std::uint32_t largest = 0;         ///< bytes of the largest converted data asset
 };
 

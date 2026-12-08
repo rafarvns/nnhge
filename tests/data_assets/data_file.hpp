@@ -54,7 +54,7 @@ struct IndexType {
 
 struct IndexSpec {
     std::vector<IndexType> types;
-    std::vector<std::string> media[3]; ///< textures, sounds, music (in this order, sorted for a valid index)
+    std::vector<std::string> media[4]; ///< textures, sounds, music, meshes (spec 042) (in this order, sorted)
     std::uint32_t largest = 0;
 };
 

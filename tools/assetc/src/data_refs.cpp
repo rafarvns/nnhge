@@ -17,6 +17,8 @@ const char* kind_name(detail::FieldKind kind) {
         return "sound";
     case detail::FieldKind::MusicRef:
         return "music";
+    case detail::FieldKind::MeshRef:
+        return "mesh";
     default:
         return "data";
     }
@@ -84,6 +86,7 @@ bool kind_of(std::string_view name, detail::FieldKind& kind) {
     else if (name == "texture") kind = detail::FieldKind::TextureRef;
     else if (name == "sound") kind = detail::FieldKind::SoundRef;
     else if (name == "music") kind = detail::FieldKind::MusicRef;
+    else if (name == "mesh") kind = detail::FieldKind::MeshRef;
     else return false;
     return true;
 }

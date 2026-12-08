@@ -13,7 +13,7 @@
 namespace nnh::detail {
 
 /// What a reference names (the index group it is looked up in).
-enum class DataRefKind : std::uint8_t { Data, Texture, Sound, Music };
+enum class DataRefKind : std::uint8_t { Data, Texture, Sound, Music, Mesh };
 
 Result<void> data_load(TypeId type, const char* path, void* out);
 Result<void> data_load_ref(TypeId type, std::uint32_t id, void* out);

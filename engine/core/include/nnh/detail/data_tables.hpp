@@ -33,7 +33,7 @@ constexpr FieldInfo make_field(const char* name, std::size_t offset, const data:
     f.capacity = static_cast<std::uint16_t>(DataStringCapacity<E>::value);
     f.target = data_target_of<E>();
     f.required = options.required;
-    const bool numeric = f.kind == FieldKind::Int || f.kind == FieldKind::Float;
+    const bool numeric = data_ranged_kind(f.kind);
     const bool bounded = options.min != data::FieldOptions{}.min || options.max != data::FieldOptions{}.max;
     if (!numeric) {
         if (bounded) data_error_min_or_max_on_a_field_that_is_not_a_number();
@@ -60,8 +60,8 @@ constexpr TypeInfo make_type(const char* name, const char* key, const char* sour
     static_assert(std::is_standard_layout_v<T>,
                   "a data type must be standard-layout (all members public, no virtual)");
     static_assert(std::is_trivially_copyable_v<T>, "a data type must be trivially copyable");
-    static_assert(sizeof(T) <= data::kMaxStructBytes,
-                  "a data type can be at most 16 KiB (data::kMaxStructBytes)");
+    // sizeof(T) <= data::kMaxStructBytes is checked by the schema step (spec 042 FR-15), whose message gives the size
+    // and the largest members: a static_assert can't.
     static_assert(N <= static_cast<std::size_t>(data::kMaxFields), "a data type can list at most 64 fields");
     for (std::size_t i = 0; i < N; ++i) {
         for (std::size_t j = 0; j < i; ++j) {

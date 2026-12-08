@@ -32,7 +32,14 @@ enum class FieldKind : std::uint8_t {
     TextureRef,
     SoundRef,
     MusicRef,
+    Vec3,    ///< spec 042 (experimental): three floats, `.min`/`.max` per component
+    MeshRef, ///< spec 042 (experimental)
 };
+
+/// Kinds that take `.min`/`.max` (each component of a Vec3).
+constexpr bool data_ranged_kind(FieldKind k) {
+    return k == FieldKind::Int || k == FieldKind::Float || k == FieldKind::Vec3;
+}
 
 /// How many values a field holds: one, exactly `count` (T[N]) or 0..count (data::List<T, N>).
 enum class FieldShape : std::uint8_t { One, Array, List };

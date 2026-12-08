@@ -53,6 +53,7 @@ function(_nnh_data_host_program target objs sources includes out_program out_why
         ${root}/engine/core/src/core/crc32_update.cpp
         ${root}/engine/core/src/data/enum_names.cpp
         ${root}/engine/core/src/data/schema_check.cpp
+        ${root}/engine/core/src/data/schema_size.cpp
         ${root}/engine/core/src/data/schema_fingerprint.cpp
         ${root}/engine/core/src/data/schema_registry.cpp
         ${root}/engine/core/src/data/schema_write.cpp)

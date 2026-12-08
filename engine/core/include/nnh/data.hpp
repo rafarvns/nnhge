@@ -29,6 +29,7 @@
 namespace nnh {
 
 struct Color; // <nnh/gfx.hpp>; a data struct with a Color member includes it
+struct Vec3;  // <nnh/math3d.hpp>; a data struct with a Vec3 member includes it (spec 042, experimental)
 
 namespace data {
 
@@ -36,7 +37,9 @@ inline constexpr int kMaxStringBytes = 255;               ///< capacity limit of
 inline constexpr int kMaxListItems = 256;                 ///< capacity limit of List<T, N>
 inline constexpr int kMaxFields = 64;                     ///< fields per type's schema
 inline constexpr int kMaxDepth = 4;                       ///< nested struct levels below a data type
-inline constexpr std::size_t kMaxStructBytes = 16 * 1024; ///< sizeof a data type
+/// sizeof a data type: checked by the build's schema step, whose message gives the size and the largest members
+/// (spec 042 FR-15; docs/api/data.md lists the size of every field kind).
+inline constexpr std::size_t kMaxStructBytes = 16 * 1024;
 
 /// UTF-8 text of up to N bytes (1 <= N <= 255), always NUL-terminated. Trivially copyable; the bytes after
 /// the text are always zero, so equal strings are equal bytes. In a data file: `name = "Goblin"`.
@@ -158,11 +161,19 @@ struct MusicRef {
     friend bool operator==(MusicRef, MusicRef) = default;
 };
 
+/// Experimental (spec 042): a reference to a model, by the path a game passes to load_mesh() (`model =
+/// "models/drone"`): the build fails when no `.gltf` or `.glb` of that name is in the assets.
+struct MeshRef {
+    std::uint32_t id = 0;
+    bool empty() const { return id == 0; }
+    friend bool operator==(MeshRef, MeshRef) = default;
+};
+
 /// Rules of one field, written as designated initializers in this order inside NNH_DATA_FIELD:
 /// `NNH_DATA_FIELD(hp, .min = 1, .max = 9999, .required = true)`.
 struct FieldOptions {
-    /// Smallest value a data file may set. Numbers only (a compile error on other kinds); whole numbers for
-    /// integer fields. Clamped to the member's type: `.min = -5` on a std::uint8_t means 0.
+    /// Smallest value a data file may set. Numbers only (a compile error on other kinds), and each component of a
+    /// Vec3; whole numbers for integer fields. Clamped to the member's type: `.min = -5` on a std::uint8_t means 0.
     double min = std::numeric_limits<double>::lowest();
     /// Largest value a data file may set (same rules as min).
     double max = std::numeric_limits<double>::max();
@@ -253,6 +264,10 @@ inline const char* path(SoundRef ref) {
 }
 inline const char* path(MusicRef ref) {
     return detail::data_path(detail::DataRefKind::Music, ref.id);
+}
+/// Experimental (spec 042): what load_mesh() takes ("models/drone").
+inline const char* path(MeshRef ref) {
+    return detail::data_path(detail::DataRefKind::Mesh, ref.id);
 }
 
 /// Loads the data index now (a loading scene), so later calls allocate nothing. Errors as load()'s that

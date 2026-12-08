@@ -140,14 +140,14 @@ marker fails the check.
 | `<nnh/logic3d.hpp>` | experimental | [logic3d.md](logic3d.md) | the 3D forms of the kit (spec 037) |
 | `<nnh/math.hpp>` | stable | [math.md](math.md) |  |
 | `<nnh/math3d.hpp>` | stable | [math3d.md](math3d.md) | plain value types with the same bits everywhere |
-| `<nnh/memory.hpp>` | stable | [memory.md](memory.md) |  |
+| `<nnh/memory.hpp>` | stable with experimental parts | [memory.md](memory.md) | `region_reserved()` and `engine_targets_tag()` are experimental (spec 038); the rest is stable |
 | `<nnh/mesh.hpp>` | experimental | [mesh.md](mesh.md) | 3D (spec 026; `make_quad`, `AlphaMode::Add`, spec 040): no game has used it before 1.0 |
 | `<nnh/nnh.hpp>` | stable |  | the umbrella header: includes the headers it lists |
 | `<nnh/particles.hpp>` | stable | [particles.md](particles.md) |  |
 | `<nnh/pathfinding.hpp>` | stable | [pathfinding.md](pathfinding.md) |  |
 | `<nnh/pool.hpp>` | stable | [pool.md](pool.md) |  |
 | `<nnh/prefabs.hpp>` | stable | [prefabs.md](prefabs.md) |  |
-| `<nnh/profile.hpp>` | stable | [profile.md](profile.md) |  |
+| `<nnh/profile.hpp>` | stable with experimental parts | [profile.md](profile.md) | spec 038's additions are experimental: `FrameMeter`, `MeterCounts`, `MeterSettings`, `Verdict`, `kDisplaySlot`, `kMeterLineChars`, `frames_judged`, `last_frame_interval`, the headroom probe (`HeadroomDesc`, `HeadroomResult`, `HeadroomState`, `headroom_start`/`cancel`/`result`, `format`), `busy`, `FrameParts`, `frame_parts`, `can_measure_gpu`, `scope`, `counting_new`, `new_calls_last_frame`, `new_calls`, `note_new`; the scopes and `slowest` are stable; the engine's scope names are not part of the promise |
 | `<nnh/random.hpp>` | experimental | [random.md](random.md) | spec 037; the sequences of `Random` and `hash` are frozen for 1.x by the changelog entry that declares the header stable, not before |
 | `<nnh/result.hpp>` | stable | [result.md](result.md) |  |
 | `<nnh/saves.hpp>` | stable | [saves.md](saves.md) |  |

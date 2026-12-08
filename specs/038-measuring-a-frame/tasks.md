@@ -55,7 +55,7 @@ warning; every earlier golden unchanged (`ui: PASS 30400DA6`, localization `2180
 - [x] **T2.2** The gate's trials measure with the meter (`slots_lost` for the search, the verdict for its last line)
   — files: `gate_run.*`, `bench.cpp`, `tests/platformer/test_gate_run.cpp` — test: the existing gate tests with frame
   times in `Duration`; `gate.nnhs`, `zoom_gate.nnhs` in the simulator — covers FR-3 (AC-2)
-- [ ] **T2.3** The testing guide's 60 Hz section uses the meter (one rule, the verdict words) — files:
+- [x] **T2.3** The testing guide's 60 Hz section uses the meter (one rule, the verdict words) — files:
   `docs/guides/testing-on-the-console.md` — covers FR-3
 
 ## Stage 3 — where the frame went
@@ -136,12 +136,12 @@ warning; every earlier golden unchanged (`ui: PASS 30400DA6`, localization `2180
 - [x] **T7.2** `examples/models/tests/parts.nnhs` (the Q1 spike: a fill-heavy and a draw-heavy case of the same CPU
   time, screenshots of the Frame page) and the measured cost of the stamps (a bench line) — files: `examples/models/…`
   — covers FR-8 (AC-5 on the console), constraint V
-- [ ] **T7.3** Docs: `docs/api/profile.md` (meter, verdict, probe, parts, scopes with the engine's scope names, `new`),
+- [x] **T7.3** Docs: `docs/api/profile.md` (meter, verdict, probe, parts, scopes with the engine's scope names, `new`),
   `memory.md` (what each region counts and does not), `gfx3d.md` (submissions; the "Costs" numbers keep their
   conditions until part B), `docs/guides/testing-on-the-console.md` (`headroom`), `docs/guides/models.md` (the
   report), `docs/architecture/foundation.md`, `docs/tech/cmake.md` (`COUNT_NEW`), header comments — covers FR-8,
   FR-9, FR-12 – FR-14 (AC-11 in part)
-- [ ] **T7.4** `docs/api/stability.md` (the new parts of `<nnh/profile.hpp>` and `<nnh/memory.hpp>` experimental; the
+- [x] **T7.4** `docs/api/stability.md` (the new parts of `<nnh/profile.hpp>` and `<nnh/memory.hpp>` experimental; the
   `.nnhs` line and the typed command stable from their release), `CHANGELOG.md` (Unreleased: the meter, the probe, the
   parts, `COUNT_NEW`, `region_stats(Vram)` now counts the targets), `docs/ROADMAP.md` (038 part A implemented,
   **console checks pending**), `CLAUDE.md`'s summary and commands, specs/README.md — covers FR-17

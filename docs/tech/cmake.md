@@ -257,6 +257,12 @@ warnings off — like `third_party/stb_vorbis` (spec 008), linked into `nnh_core
 for the font converter, never into a game; `nnh_add_game(... LANGUAGES en pt-BR ja [BASE en] [STRICT_STRINGS])`
 adds the string steps (`cmake/nnh_strings.cmake`); see [third-party.md](third-party.md).
 
+**`nnh_add_game(... COUNT_NEW)`** (spec 038) links the object library `nnh::count_new`
+(`engine/core/src/measure/count_new_hook.cpp`), which replaces the global `operator new`/`delete` in Debug and
+Development builds so `nnh::profile::new_calls_last_frame()` counts them; in Release the file is empty. A game with its
+own `operator new` leaves the keyword out and calls `nnh::profile::note_new()` (two replacements would not link). Model
+conversions also write `nnh_meshes/<name>.txt` (`nnh-assetc mesh --report`) beside their depfiles.
+
 **`nnh_tests` on MinGW links libstdc++ and libgcc statically** (`-static-libstdc++ -static-libgcc`, tests only; lead
 decision during spec 029, confirmed by the maintainer 2026-11-26): Git Bash puts its own `/mingw64/bin` (a `libstdc++-6.dll`
 built against `msvcrt.dll`) before the compiler's on `PATH`, and a string that DLL allocated, freed by an inlined Release

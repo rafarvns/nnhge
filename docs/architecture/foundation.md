@@ -65,6 +65,10 @@ may display the flavor but shouldn't branch gameplay on it.
 - At shutdown (Debug/Development), any live allocation is reported per tag: a leak list.
 - Per-frame code must not allocate (constitution V). An assert for "load-time only" tags allocating
   during a frame is a possible later addition.
+- Spec 038 (D71): the bytes a platform holds outside `alloc()` (the 3DS's render targets in VRAM) are in the region's
+  stats under the engine tag `targets`; `operator new` calls (outside these stats) are counted when a game asks
+  (`COUNT_NEW`, [profile.md](../api/profile.md#operator-new-experimental)), and the profile header measures a frame:
+  the 60 Hz meter, the frame's parts and the headroom probe (D70).
 
 ## Further reading
 

@@ -26,7 +26,8 @@ changing: in Release it never does (`changed()` is false). The platformer does e
 
 Start the game (`nnh run platformer`, or from the Homebrew Launcher), then:
 
-1. SELECT + L shows the overlay, SELECT + R goes to the Tunables page. The panel now has the controls.
+1. SELECT + L shows the overlay, SELECT + R twice goes to the Tunables page (past the Frame page). The panel now has
+   the controls.
 2. D-Pad Down to `player`, A opens it, Down to `jump`.
 3. Right raises it by one step, L or R + Right by ten. A `*` marks a value that differs from its default.
 4. SELECT + L closes the overlay: play and feel the jump. Repeat.

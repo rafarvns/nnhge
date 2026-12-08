@@ -49,6 +49,14 @@ in its own file per platform (`texture_update_<system>.cpp`) and declared at the
 never changes a texture or caches a text links neither. Conformance: `test_texture_update_fake.cpp`,
 `test_texture_update_pc.cpp`.
 
+Spec 038 (D70, D71, implemented, console checks pending): three queries, each with an "unknown"/0 answer —
+`frame_times_judged()` (system.hpp: the 3DS true, the simulator false; core ANDs it with "not a Debug build" for the 60 Hz
+verdict), `gpu_frame_time(ns)` (video.hpp, declared last: the 3DS from citro3d's `C3D_GetDrawingTime()`, the PC false) and
+`region_reserved(region)` (memory.hpp: the render targets' VRAM, computed from their sizes and formats by
+`engine/platforms/shared/target_bytes.hpp`; the PC reports the 3DS's numbers). One file per platform
+(`measure_<system>.cpp`); the fake sets each, steps its clock per read (`set_time_step_per_read`) or per `begin_frame()`
+(`set_begin_frame_wait`). Conformance: `test_measure_pc.cpp`.
+
 Spec 029 (D49/D50, implemented): video has `texture_create_alpha` (8-bit coverage in multiples of 17, drawn as white
 texels of that alpha: 3DS `GPU_LA4`, PC RGBA8 accounted as 1 byte per pixel, the fake a copy) and system has
 `system_language()` (a BCP 47-style tag: 3DS CFGU language and region, PC `NNH_SIM_LANGUAGE` or `language.ini`, fake

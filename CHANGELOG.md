@@ -95,6 +95,11 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
 
 ### Changed
 
+- `nnh::mem::region_stats(MemRegion::Vram)` now includes the render targets the engine holds in video memory (under the
+  engine tag `targets`): on the console it read 0 before; the simulator reports the console's numbers
+  ([memory.md](docs/api/memory.md#what-each-region-s-stats-count); spec [038](specs/038-measuring-a-frame/spec.md)).
+- The debug overlay's SELECT + R cycle is Stats → Frame → Tunables → Watches (the Frame page is new): the Tunables page
+  is two presses away ([debug.md](docs/api/debug.md); spec [038](specs/038-measuring-a-frame/spec.md)).
 - The PC simulator warns, in Debug and Development builds, the first time a frame of the game computes or reads a float
   too small to be normal ("subnormal", below about 1.2e-38): the 3DS treats such floats as zero, so the result may
   differ on the console. `NNH_SIM_SUBNORMALS=flush` makes a run treat them as zero too, in every preset
@@ -144,6 +149,16 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
   ([text-cache.md](docs/api/text-cache.md), [texture-pixels.md](docs/api/texture-pixels.md); spec
   [039](specs/039-cached-text-and-dynamic-textures/spec.md) part A; console checks pending). Stable from this release:
   `expect-same-picture NAME_A NAME_B` in `.nnhs` scripts (two different screenshots, each taken once). `nnh::mem` counts 47 tags apart (was 31).
+- Measuring a frame: the engine's frame meter and its 60 Hz verdict (`profile::FrameMeter`: frames rounded to whole
+  display slots, slots lost, late frames, stalls; "measured only" in the simulator and in Debug builds), the headroom
+  probe (`profile::headroom_start`, `busy`), the frame's parts with the GPU's share where the system measures it
+  (`profile::frame_parts`, `can_measure_gpu`), a profile scope by name (`profile::scope`), the `operator new` count
+  (`nnh_add_game(... COUNT_NEW)` or `profile::note_new()`; `new_calls_last_frame`, `new_calls`), the VRAM the platform
+  holds (`mem::region_reserved`, `engine_targets_tag`), the overlay's Frame page, and a report of each converted model's
+  numbers in the build folder (`nnh-assetc mesh --report`) ([profile.md](docs/api/profile.md),
+  [memory.md](docs/api/memory.md); spec [038](specs/038-measuring-a-frame/spec.md) part A; console checks pending).
+  Stable from this release: the `.nnhs` line `headroom [window N] [grid MS] [strict] [expect >= MS] [within N]`, the
+  typed `headroom` command of `nnh run`, and the `nnh_add_game()` keyword `COUNT_NEW`.
 - Live values: tunables and watches on the debug overlay and through `nnh run` ([live.md](docs/api/live.md); spec
   [030](specs/030-live-values/spec.md)).
 - Hot reload of assets under `nnh run`, and the queries that tell a game what was reloaded

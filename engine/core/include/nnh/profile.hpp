@@ -2,6 +2,8 @@
 /// @file nnh/profile.hpp
 /// Lightweight frame profiler: time named scopes, see the slowest ones in the debug overlay.
 /// Compiled out in Release. See docs/api/profile.md.
+/// Experimental in 1.x: spec 038's additions (the frame meter, the headroom probe, busy(), the frame's parts, scope(),
+/// the operator new count) may change in a minor release; the scopes and slowest() are stable.
 ///
 /// @code
 /// void update() {

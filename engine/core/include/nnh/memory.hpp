@@ -67,7 +67,7 @@ void reset();
 /// Name of a region ("heap", "linear", "vram").
 const char* region_name(MemRegion region);
 
-// ---- Experimental (spec 038 FR-13, D71) ----
+// ---- Experimental in 1.x (spec 038 FR-13, D71): may change in a minor release ----
 
 /// Bytes the platform itself holds in `region` outside alloc(): the render targets in Vram on the 3DS, from the sizes
 /// and formats it creates them with (the simulator reports the 3DS's numbers for the targets it simulates). They are

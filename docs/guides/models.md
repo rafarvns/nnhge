@@ -18,6 +18,18 @@ How to get a model from Blender (or any tool that writes glTF 2.0) into an NNHGE
 
 Editing the model, its `.bin` or its PNG reconverts only that model.
 
+**What a model costs** (spec 038): each conversion writes one line of numbers to the build folder,
+`build/<preset>/<game folder>/nnh_meshes/<model>.nnhmesh.txt` (never packed into the game):
+
+```text
+models/ship.gltf: triangles 12, vertices 36 (in the file 36), submeshes 2, bytes 648, radius 1.460
+```
+
+Triangles, vertices and submeshes are what `Mesh::triangle_count()`, `vertex_count()` and `submesh_count()` answer at run
+time; bytes are the vertex and index data kept in linear memory; each submesh is one submission (a draw's cost on the GPU,
+[gfx3d.md](../api/gfx3d.md)). "In the file" counts the model's own vertices: when primitives of different materials share
+vertices the converter copies them into each submesh, and the first number grows.
+
 ## What is read
 
 The default scene's nodes, their transforms **baked** into one mesh (mirrored nodes keep their faces outward);

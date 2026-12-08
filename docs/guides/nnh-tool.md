@@ -405,6 +405,8 @@ behaves as before until you type.
   repeatable: use a script for that.
 - `expect "TEXT" N` reports `matched at frame <n>` or `no matching line in frames ...` and never ends the
   run; `fail-on` reports matches.
+- `headroom [window N] [grid MS] [strict]` (spec 038) probes the frame's headroom and prints the console's line when it
+  ends, about 12 s later ([testing on the console](testing-on-the-console.md#headroom)).
 - `end` gives the game its controls back (the next command attaches again). In the simulator it doesn't
   close the game.
 

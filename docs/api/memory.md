@@ -35,9 +35,28 @@ out of memory in the simulator too.
 | `region_capacity(region)` | bytes the system offers (0 = unknown) |
 | `set_budget(region, bytes)` | warn once when usage passes `bytes` (default: the capacity); 0 disables |
 | `live_allocations()`, `report_leaks()` | leaks; reported automatically at `nnh::shutdown()` in Debug/Development |
+| `region_reserved(region)` (experimental) | bytes the platform holds in the region outside `alloc()` (spec 038) |
+| `engine_targets_tag()` (experimental) | the engine tag `targets`: `tag_stats()` of it = `region_reserved()` over every region |
 
 Tags: `NNH_MEM_TAG(name)` defines one, `NNH_MEM_TAG_EXTERN(name)` declares it, `NNH_MEM_TAG_REF(name)`
 passes it. Up to 47 tags are counted separately (31 before spec 039); more share an "other" slot.
+
+## What each region's stats count
+
+> Experimental in 1.x: `region_reserved()` and `engine_targets_tag()` (spec 038) may change in a minor release
+> ([stability.md](stability.md)); the rest of the header is stable.
+
+`region_stats(region)` is the bytes of `alloc()` blocks in the region **plus** `region_reserved(region)`, the bytes the
+platform itself holds there (spec 038 FR-13, D71); `peak` adds them too, `count` counts `alloc()` blocks only.
+
+| Region | Counted | Not counted |
+|--------|---------|-------------|
+| `Heap` | `alloc()` blocks: the engine's tables (events, draw lists, live values, pools, ...) and the game's | `malloc`/`new` outside `alloc()` (the game's own, the C library's, SDL's on the PC; count `new` with `COUNT_NEW`, [profile.md](profile.md#operator-new-experimental)) |
+| `Linear` | `alloc()` blocks, every texture (tag `textures`), the font (`font`), sounds (`audio`), meshes, text cache pages | citro2d's and citro3d's own command and vertex buffers |
+| `Vram` | `alloc()` blocks and, under the tag `targets`, the render targets: citro2d's screen targets (240 × 400 and 240 × 320, RGBA8 + a 16-bit depth buffer: 1 036 800 bytes) or, with 3D on, the two eye targets (240 × 400, RGBA8 + DEPTH24_STENCIL8) and the bottom one: 1 996 800 bytes | the frame buffers libctru keeps in linear memory (counted nowhere) |
+
+The simulator reports the 3DS's numbers for the targets it simulates (D4), so the overlay's `vram` line reads the same on
+the PC and the console. On the console `region_stats(Vram)` used to read 0 before spec 038.
 
 ## Costs and rules
 

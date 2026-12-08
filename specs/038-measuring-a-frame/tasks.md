@@ -123,7 +123,7 @@ warning; every earlier golden unchanged (`ui: PASS 30400DA6`, localization `2180
   `sum_of_tags_is_total`, `pc_reports_3ds_target_bytes` — covers FR-13 (AC-8)
 - [x] **T6.3** `examples/models` logs `vram:` (targets, total, sum of tags) in check mode; `tests/vram.nnhs` — files:
   `examples/models/…`, `tests/vram.nnhs` — test: `vram.nnhs` PASS in the simulator — covers FR-13 (AC-8 on the console)
-- [ ] **T6.4** [P] The model report: `nnh-assetc mesh --report FILE`, the build passes `nnh_meshes/<name>.txt`; the
+- [x] **T6.4** [P] The model report: `nnh-assetc mesh --report FILE`, the build passes `nnh_meshes/<name>.txt`; the
   shared-vertex fixture — files: `tools/assetc/src/mesh_report.hpp/.cpp`, `convert_mesh.cpp`, `cmake/nnh_assets.cmake`,
   `tests/data/gltf/shared_submeshes.gltf`, `tools/assetc/tests/test_mesh_report.cpp` — test:
   `report_equals_engine_counts`, `shared_vertices_both_counts`, `report_never_packed` — covers FR-14 (AC-9)

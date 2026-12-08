@@ -41,10 +41,30 @@ bool build_bytes(Context& ctx, const std::string& file, const gltf::Arrays& a, C
     return true;
 }
 
+/// The vertices in the file (spec 038 FR-14): each POSITION accessor the placed primitives use, counted once.
+int count_file_vertices(const gltf::Model& model, const std::vector<gltf::Placed>& placed) {
+    const json::Ref accessors = model.doc.root().get("accessors");
+    std::vector<int> seen;
+    int total = 0;
+    for (const gltf::Placed& p : placed) {
+        int index = 0;
+        if (!gltf::get_index(p.primitive.get("attributes"), "POSITION", accessors.size(), index)) continue;
+        bool known = false;
+        for (int s : seen) known = known || s == index;
+        if (known) continue;
+        seen.push_back(index);
+        json::Ref a = accessors.first();
+        for (int i = 0; i < index && a; ++i) a = a.next();
+        int count = 0;
+        if (gltf::get_index(a, "count", 1 << 30, count)) total += count;
+    }
+    return total;
+}
+
 } // namespace
 
 bool convert_mesh(FileSource& files, const std::string& model_path, const std::string& assets_root, Converted& out,
-                  Problem& problem, std::vector<std::string>* notes) {
+                  Problem& problem, std::vector<std::string>* notes, int* file_vertices) {
     out = {};
     Context ctx{files, normalize_path(assets_root), {}, {}};
     const std::string file = normalize_path(model_path);
@@ -80,6 +100,7 @@ bool convert_mesh(FileSource& files, const std::string& model_path, const std::s
     out.dependencies.push_back(file);
     for (const std::string& d : ctx.dependencies) out.dependencies.push_back(d);
     if (notes != nullptr) *notes = model.notes;
+    if (file_vertices != nullptr) *file_vertices = count_file_vertices(model, placed);
     return true;
 }
 

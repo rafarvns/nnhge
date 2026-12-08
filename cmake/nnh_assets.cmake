@@ -134,15 +134,18 @@ function(_nnh_add_sprite_step target source out name output_name assetc assetc_d
 endfunction()
 
 # One model conversion step (spec 026): <source>/<name> (.gltf/.glb) -> <out>/<output name> (.nnhmesh), with a
-# depfile listing the model, its buffers and its textures.
+# depfile listing the model, its buffers and its textures, and (spec 038 FR-14) the model report beside it:
+# nnh_meshes/<output name>.txt, one line of numbers, never packed into the game.
 function(_nnh_add_mesh_step target source out name output_name assetc assetc_depends)
     set(output "${out}/${output_name}")
     set(depfile "${CMAKE_CURRENT_BINARY_DIR}/nnh_meshes/${output_name}.d")
+    set(report "${CMAKE_CURRENT_BINARY_DIR}/nnh_meshes/${output_name}.txt")
     get_filename_component(output_dir "${output}" DIRECTORY)
     get_filename_component(depfile_dir "${depfile}" DIRECTORY)
     add_custom_command(OUTPUT "${output}"
+        BYPRODUCTS "${report}"
         COMMAND ${CMAKE_COMMAND} -E make_directory ${output_dir} ${depfile_dir}
-        COMMAND ${assetc} mesh ${source}/${name} ${output} --assets ${source} --depfile ${depfile}
+        COMMAND ${assetc} mesh ${source}/${name} ${output} --assets ${source} --depfile ${depfile} --report ${report}
         DEPENDS "${source}/${name}" ${assetc_depends}
         DEPFILE "${depfile}"
         COMMENT "Model ${name}"

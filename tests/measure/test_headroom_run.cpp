@@ -140,6 +140,20 @@ NNH_TEST(headroom_probe_while_paused_uses_ticks) {
     nnh::shutdown();
 }
 
+NNH_TEST(headroom_probe_overshooting_load_inconclusive) {
+    if constexpr (!nnh::build::kDevToolsEnabled) return;
+    nnh::shutdown();
+    fake::reset();
+    fake::set_time_step_per_read(3 * kMs); // a coarse clock: an 8 ms load takes 9 ms, over a 0.5 ms grid step
+    CHECK(nnh::init({}));
+    CHECK(nnh::frame());
+    CHECK(nnh::profile::headroom_start(quick(kMs / 2, 1, 0)));
+    for (int i = 0; i < 400 && nnh::profile::headroom_result().state == HeadroomState::Running; ++i) CHECK(nnh::frame());
+    CHECK(nnh::profile::headroom_result().state == HeadroomState::Inconclusive);
+    CHECK(nnh::profile::headroom_result().windows == 2); // the baseline, then the first load: it overshot
+    nnh::shutdown();
+}
+
 NNH_TEST(headroom_start_twice_refused) {
     if constexpr (!nnh::build::kDevToolsEnabled) return;
     restart();

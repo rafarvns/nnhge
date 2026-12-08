@@ -77,6 +77,19 @@ NNH_TEST(headroom_drifting_clock_inconclusive) {
     CHECK(d.state() == HeadroomState::Inconclusive);
 }
 
+NNH_TEST(headroom_third_step_down_is_inconclusive) {
+    // Two step-downs are allowed; the third failed confirmation ends the search, even if the next step would hold.
+    const int c0 = run(10'000'000, 1).windows() - 1; // the first confirmation window
+    const HeadroomSearch s =
+        run(10'000'000, 1, [&](int w) { return w >= c0 && w <= c0 + 2; }, [](int) { return false; });
+    CHECK(s.state() == HeadroomState::Inconclusive);
+    CHECK(s.windows() == c0 + 3);
+    const HeadroomSearch two =
+        run(10'000'000, 1, [&](int w) { return w >= c0 && w <= c0 + 1; }, [](int) { return false; });
+    CHECK(two.state() == HeadroomState::Done); // two step-downs, then confirmed
+    CHECK(two.best() == 24);
+}
+
 NNH_TEST(headroom_losing_baseline_none) {
     const HeadroomSearch s = run(20'000'000); // over a slot without any load
     CHECK(s.state() == HeadroomState::Done);

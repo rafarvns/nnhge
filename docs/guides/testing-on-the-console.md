@@ -231,7 +231,9 @@ composed by `nnh` on the PC: depth can be checked from a console run on any moni
 pixel by pixel once every screenshot is in (at `end`): every screen both have must be the same, else the run fails at
 that line with the first differing pixel (`first and second differ on the bottom screen at pixel (41, 93): 219,39,39
 vs 220,40,40 (20 pixels differ)`). With two frames that draw the same thing in two ways it proves them equal on the
-console too. Examples: `examples/text/tests/cached.nnhs`, `examples/pixels/tests/check.nnhs`.
+console too. The two names must differ, and a name a comparison uses is taken once in the script (the parser refuses a
+second `screenshot` of it). Only the screens both pictures have are compared: a stereo shot's right eye against a mono
+shot is skipped. Examples: `examples/text/tests/cached.nnhs`, `examples/pixels/tests/check.nnhs`.
 
 ## The 3D slider
 

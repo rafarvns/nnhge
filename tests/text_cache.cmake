@@ -19,8 +19,6 @@ if(TARGET nnh_conformance_pc)
     target_sources(nnh_conformance_pc PRIVATE platform_conformance/test_texture_update_pc.cpp)
 endif()
 
-# FR-16 (AC-12): a program that uses neither feature links neither. Release on the PC (the engines
-
 # FR-16 (AC-12): a program that uses neither feature links neither. Release on the PC (the engine's Debug tools draw
 # text): hello holds no text cache, no texture update and no text counter.
 if(NNH_PLATFORM STREQUAL "pc" AND CMAKE_BUILD_TYPE STREQUAL "Release" AND CMAKE_NM AND TARGET hello)

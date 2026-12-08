@@ -7,7 +7,7 @@
 # on both screens. The sum covers each entry's lines and size and the cache's numbers (the console's must be the
 # simulator's).
 fail-on "] E "
-fail-on "text cache"
+fail-on "drew with glyphs"
 
 wait 30
 tap Y

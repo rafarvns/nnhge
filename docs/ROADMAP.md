@@ -468,7 +468,7 @@ spec; the order below is a proposal.
      `comfort_bench.nnhs` (costs into gfx3d.md) and `stereo.nnhs`/`presentation.nnhs` again; part B (stereo for
      2D-only games) after that console run
    - [x] [039 Cached text and textures that change](../specs/039-cached-text-and-dynamic-textures/spec.md): implemented,
-     **console checks pending** (part A, 2026-12-08: D68, D69; [plan](../specs/039-cached-text-and-dynamic-textures/plan.md),
+     **console checks pending** (part A, 2026-12-08: D68, D69; [reviewed](reviews/2026-12-08-spec-039.md), Linux checks passed; [plan](../specs/039-cached-text-and-dynamic-textures/plan.md),
      [tasks](../specs/039-cached-text-and-dynamic-textures/tasks.md)): the experimental [text cache](api/text-cache.md)
      (texts composed once into coverage pages, one quad per line and layer with `draw_text`'s pixels, colours at the draw,
      windows of wrapped lines, glyphs when full with a log of what would have been enough, languages and font reloads

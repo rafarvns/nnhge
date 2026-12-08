@@ -49,6 +49,25 @@ NNH_TEST(language_switch_redraws_keyed_next_frame) {
     nnh::loc::stop();
 }
 
+NNH_TEST(queries_follow_a_switch_before_any_draw) {
+    // review 039: the switch overwrites the string block, so a keyed entry's old pointer must not be read; the queries
+    // are a call of the frame too and follow first
+    loc_test::fresh_engine();
+    loc_test::four_languages().install();
+    fake::set_system_language("en");
+    CHECK(nnh::loc::start({.language = "en"}).ok());
+    CHECK(nnh::frame());
+    TextCache c = make({.resolver = &tr});
+    const CachedText e = c.add(CacheText::name("menu.new_game"));
+    const nnh::Vec2 before = c.size(e);
+    CHECK(nnh::loc::set_language("pt-BR").ok());
+    CHECK(nnh::frame());
+    CHECK(std::strcmp(c.text(e), "Novo jogo") == 0);
+    CHECK(c.size(e).x > before.x); // "Novo jogo" is a character longer than "New game"
+    CHECK(c.line_count(e) == 1);
+    nnh::loc::stop();
+}
+
 NNH_TEST(string_reload_redraws_keyed) {
     start_engine();
     g_word = "one";

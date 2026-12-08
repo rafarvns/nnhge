@@ -133,6 +133,7 @@ public:
     /// Every entry (their handles go stale).
     void clear();
     bool valid(CachedText entry) const;
+    /// line_count, size and text are calls of the frame too: a language switch or a reload is followed first.
     int line_count(CachedText entry) const; ///< its wrapped lines (0 for a stale handle)
     Vec2 size(CachedText entry) const;      ///< gfx::measure_text of its text and shape ({} for a stale handle)
     const char* text(CachedText entry) const; ///< its text as drawn ("" for a stale handle)

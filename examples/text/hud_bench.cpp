@@ -1,7 +1,7 @@
 // The HUD bench (spec 039 AC-9, AC-10): a bottom-screen HUD of ten labels (about 200 static characters) and a score and a
 // timer (20 characters that change every frame, always by glyphs), drawn for 600 frames in blocks of 60 by glyphs and
 // cached. Logged: the time to cache the labels, each mode's recording time and its "gfx submit" (Development builds), the
-// gain a frame, and 60 Hz. On the Old 3DS the cached HUD must cost at least 1 ms less a frame (console run pending).
+// gain a frame, and 60 Hz. On the console (Development) the gain is judged: 1 ms or more a frame (AC-10; run pending).
 
 #include <cstdio>
 #include <cstring>
@@ -10,6 +10,7 @@
 #include <nnh/build.hpp>
 #include <nnh/gfx.hpp>
 #include <nnh/profile.hpp>
+#include <nnh/system.hpp>
 #include <nnh/time.hpp>
 
 #include "text_demo.hpp"
@@ -89,6 +90,12 @@ bool hud_frame(HudBench& b) {
         NNH_LOG_INFO(demo, "text bench: 60 Hz");
     } else {
         NNH_LOG_ERROR(demo, "text bench: FAIL (%d late frames)", b.late);
+    }
+    // AC-10: the gain is judged on the console only (a PC's frame says nothing about the Old 3DS's), in Development
+    const bool console = std::strcmp(nnh::system::info().name, "Nintendo 3DS") == 0;
+    if (nnh::build::flavor() == nnh::build::Flavor::Development && console) {
+        if (glyphs - cached >= 1.0) NNH_LOG_INFO(demo, "text bench: gain PASS (1 ms or more)");
+        else NNH_LOG_ERROR(demo, "text bench: FAIL (gain %.4f ms, under 1 ms)", glyphs - cached);
     }
     return false;
 }

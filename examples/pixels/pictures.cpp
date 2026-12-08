@@ -29,6 +29,25 @@ void minimap_pixels(std::uint32_t frame, std::uint32_t out[kMap * kMap]) {
     }
 }
 
+void patch_base(std::uint32_t out[kPatch * kPatch]) {
+    for (int y = 0; y < kPatch; ++y)
+        for (int x = 0; x < kPatch; ++x) out[y * kPatch + x] = rgba32(x * 8, y * 8, 128);
+}
+
+void patch_rect(std::uint32_t out[kPatchPitch * kPatchH]) {
+    for (int y = 0; y < kPatchH; ++y)
+        for (int x = 0; x < kPatchPitch; ++x) // columns past kPatchW are the pitch's padding: never written
+            out[y * kPatchPitch + x] = x < kPatchW ? rgba32(255 - x * 16, 40 + ((x + y) & 1) * 120, y * 28) : rgba32(255, 0, 255);
+}
+
+void patch_after(std::uint32_t out[kPatch * kPatch]) {
+    std::uint32_t rows[kPatchPitch * kPatchH];
+    patch_base(out);
+    patch_rect(rows);
+    for (int y = 0; y < kPatchH; ++y)
+        for (int x = 0; x < kPatchW; ++x) out[(kPatchY + y) * kPatch + kPatchX + x] = rows[y * kPatchPitch + x];
+}
+
 void check_pattern(int parity, std::uint32_t out[64]) {
     const std::uint32_t colours[2][2] = {{rgba32(250, 60, 60), rgba32(60, 200, 90)}, {rgba32(70, 110, 250), rgba32(250, 230, 70)}};
     for (int y = 0; y < 8; ++y)

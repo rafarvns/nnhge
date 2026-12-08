@@ -1,6 +1,6 @@
 # Spec 039: Cheap static 2D: cached text and textures that change
 
-Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions); the eleven open questions decided under that delegation when the plan was written (2026-12-08): [plan](plan.md), [tasks](tasks.md), decisions D68 and D69; **part A implemented 2026-12-08, console checks pending** (cached text, textures from pixels); part B (UI labels, font roles, colour fonts) after part A's console run
+Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions); the eleven open questions decided under that delegation when the plan was written (2026-12-08): [plan](plan.md), [tasks](tasks.md), decisions D68 and D69; **part A implemented 2026-12-08, console checks pending** (cached text, textures from pixels; [reviewed](../../docs/reviews/2026-12-08-spec-039.md) and checked on Linux the same day); part B (UI labels, font roles, colour fonts) after part A's console run
 Author: NNHGE maintainers · Date: 2026-12-07
 Depends on: [spec 004](../004-2d-graphics/spec.md) (textures, the draw list),
 [spec 005](../005-text-and-builtin-font/spec.md) and [spec 029](../029-game-fonts-and-localization/spec.md) (text,

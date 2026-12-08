@@ -28,6 +28,7 @@ inline u32 texel_index(u32 x, u32 y, u32 w) { return (((y >> 3) * (w >> 3) + (x 
 void texture_update(TextureHandle texture, int x, int y, int w, int h, const void* pixels, int pitch) {
     C3D_Tex* tex = ctr::texture_of(texture);
     if (tex == nullptr || w <= 0 || h <= 0) return;
+    if (x < 0 || y < 0 || x + w > tex->width || y + h > tex->height) return; // inside only (core never asks otherwise)
     const u32 tw = tex->width;
     const auto* src = static_cast<const u8*>(pixels);
     u32 bytes_per_texel = 1;
@@ -63,9 +64,13 @@ void texture_read_alpha(TextureHandle texture, int x, int y, int w, int h, std::
     const bool la4 = tex != nullptr && tex->fmt == GPU_LA4;
     const u32 tw = la4 ? tex->width : 0;
     const auto* texels = la4 ? static_cast<const u8*>(tex->data) : nullptr;
+    const int th = la4 ? tex->height : 0;
     for (int r = 0; r < h; ++r) {
         for (int c = 0; c < w; ++c) {
-            out[r * pitch + c] = la4 ? static_cast<u8>((texels[texel_index(static_cast<u32>(x + c), static_cast<u32>(y + r), tw)] & 0x0Fu) * 17u) : 0;
+            const int sx = x + c, sy = y + r;
+            const bool inside = la4 && sx >= 0 && sy >= 0 && sx < static_cast<int>(tw) && sy < th; // outside: 0, as the PC
+            out[r * pitch + c] =
+                inside ? static_cast<u8>((texels[texel_index(static_cast<u32>(sx), static_cast<u32>(sy), tw)] & 0x0Fu) * 17u) : 0;
         }
     }
 }

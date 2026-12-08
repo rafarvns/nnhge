@@ -1,7 +1,7 @@
 # Spec 039 AC-10: the HUD bench — ten labels (about 200 static characters) and a score and a timer (20 changing ones,
 # always glyphs), 600 frames in blocks of 60 by glyphs and cached. Logged: the time to cache the labels, each mode's
 # recording and "gfx submit" (Development builds), the gain a frame. Judged in Development builds (3ds-dev on the
-# console: 60 Hz; the gain must be 1 ms or more on the Old 3DS XL — read from the log; the numbers then go into
+# console: 60 Hz, and "text bench: gain PASS" when the cached HUD costs 1 ms or more less (console only); the numbers go into
 # docs/api/text-cache.md with this bench and its date); Debug reports "not judged".
 #   nnh run text [--pc] --script examples/text/tests/cached_bench.nnhs
 fail-on "] E "

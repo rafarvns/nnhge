@@ -92,8 +92,8 @@ game font may differ only where two characters' pixels overlap (a negative kerni
 `draw_text` draws the second character's shadow and outline over the first one's glyph; the cache draws every shadow,
 then every outline, then every glyph, and two glyphs on one texel combine to a multiple of 17. Under another zoom a
 cached line is scaled as a sprite is (the unit tests' compositor finds no difference at zoom 2 for the built-in font, and reports it).
-Checked by `tests/text_cache/test_cache_pixels.cpp` and, in the simulator and on the console, by `examples/text`'s
-`tests/cached.nnhs` (`expect-same-picture`).
+Checked by `tests/text_cache/test_cache_pixels.cpp` and, in the simulator, by `examples/text`'s `tests/cached.nnhs`
+(`expect-same-picture`); the same script on the console is **pending** (spec 039 T8.1).
 
 ## Full means slower, never missing
 
@@ -115,6 +115,10 @@ drawn. An entry keeps the `FontRef` it was added with: a language that changes r
 entry again (font roles come in part B). An entry does not keep its font alive: once the font is released, the entry
 draws as `draw_text` does with that stale `FontRef` (an assert in Debug/Development, the built-in font in Release) and
 counts as a fallback.
+
+`line_count`, `size` and `text` are calls of the frame too: they follow a switch or a reload first, so they never read
+the text a switch overwrote. A keyed entry keeps the resolver's pointer, so with the localization module **release or
+`clear()` keyed entries before `loc::stop()`** (it frees the strings), as with any text a resolver gave.
 
 ## Numbers
 

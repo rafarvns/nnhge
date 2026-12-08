@@ -270,6 +270,9 @@ NNH_TEST(fractional_rect_asserts) {
     gfx_test::restart();
     g_misuse = make(8, 8);
     CHECK(crashes([] { nnh::update_texture(g_misuse, {0, 0, 2, 2.25f}, g_pixels); }) == nnh::build::kAssertsEnabled);
+    gfx_test::restart(); // review 039: values no int holds are refused before any conversion
+    g_misuse = make(8, 8);
+    CHECK(crashes([] { nnh::update_texture(g_misuse, {3e9f, 0, 2, 2}, g_pixels); }) == nnh::build::kAssertsEnabled);
     CHECK(fake::state().texture_updates == 0);
     g_misuse.reset();
 }

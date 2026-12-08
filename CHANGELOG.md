@@ -143,7 +143,7 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
   and changed in code (`<nnh/texture_pixels.hpp>`: `create_texture`, `update_texture`, `texture_pixel_stats`)
   ([text-cache.md](docs/api/text-cache.md), [texture-pixels.md](docs/api/texture-pixels.md); spec
   [039](specs/039-cached-text-and-dynamic-textures/spec.md) part A; console checks pending). Stable from this release:
-  `expect-same-picture NAME_A NAME_B` in `.nnhs` scripts. `nnh::mem` counts 47 tags apart (was 31).
+  `expect-same-picture NAME_A NAME_B` in `.nnhs` scripts (two different screenshots, each taken once). `nnh::mem` counts 47 tags apart (was 31).
 - Live values: tunables and watches on the debug overlay and through `nnh run` ([live.md](docs/api/live.md); spec
   [030](specs/030-live-values/spec.md)).
 - Hot reload of assets under `nnh run`, and the queries that tell a game what was reloaded

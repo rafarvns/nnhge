@@ -177,6 +177,10 @@ void remember(ScriptParser& parser, const Step& step, Script& script) {
         break;
     case Command::End: parser.ended = true; break;
     case Command::Screenshot: parser.shots.push_back(step.text); break;
+    case Command::ExpectSamePicture:
+        parser.compared.push_back(step.text);
+        parser.compared.push_back(step.value);
+        break;
     default: break;
     }
     remember_live(parser, step);
@@ -195,12 +199,19 @@ std::string parse_command(const ScriptParser& parser, const std::vector<Token>& 
     const std::string error = read_arguments(tokens, step);
     if (!error.empty()) return error;
     if (step.command == Command::Drag && !parser.touching) return "drag needs a touch down first (touch X Y)";
+    if (step.command == Command::Screenshot) {
+        for (const std::string& name : parser.compared) {
+            if (name == step.text) return "screenshot '" + name + "' is compared by expect-same-picture: take it once";
+        }
+    }
     if (step.command == Command::ExpectSamePicture) {
         for (const std::string* name : {&step.text, &step.value}) {
-            bool known = false;
-            for (const std::string& shot : parser.shots) known = known || shot == *name;
-            if (!known) return "no screenshot '" + *name + "' earlier in the script";
+            int taken = 0;
+            for (const std::string& shot : parser.shots) taken += shot == *name ? 1 : 0;
+            if (taken == 0) return "no screenshot '" + *name + "' earlier in the script";
+            if (taken > 1) return "screenshot '" + *name + "' is taken more than once: expect-same-picture needs one";
         }
+        if (step.text == step.value) return "expect-same-picture compares two different screenshots";
     }
     return paused_rule(parser, step);
 }

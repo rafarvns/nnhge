@@ -421,6 +421,15 @@ None (spec IV: a cache is queried; changes are followed through a counter).
 - `scripts/check_release_strings.sh` flags `dev_pause.hpp` in every 3DS release `.elf`, also with spec 041's
   `app.cpp` (pre-existing, not this spec's; a file name in the debug line table).
 
+## Stage 7 results (2026-12-08)
+
+[Independent review](../../docs/reviews/2026-12-08-spec-039.md): no blockers; eight should-fix findings fixed test-first
+(the queries `line_count`/`size`/`text` follow the frame before reading a keyed text; `cached.nnhs`'s `fail-on` matches
+the fallback log; the PC's coverage copy is required; both platforms stay inside the texture; `expect-same-picture`
+refuses one picture twice and a reshot name; the pixels check updates a sub-rectangle with a pitch over three rows of
+tiles; the HUD bench judges the 1 ms gain on the console). `ctest` pc-debug 421 and pc-release 366 passed; 3DS presets
+without a warning; `vm_check.sh final` passed (4614 unit tests on GCC 13/14, 32-bit and ASan).
+
 ## Constitution Check (after design)
 
 Unchanged from the check before design. The contract gains two functions, declared last in `video.hpp`; every

@@ -83,7 +83,8 @@ struct ScriptParser {
     std::uint32_t since_expect = 0;
     bool warned = false;     ///< the warning for that expect was given
     bool paused = false;     ///< spec 030: after `pause` or `step`, until `resume`
-    std::vector<std::string> shots{}; ///< spec 039: screenshot names so far (expect-same-picture names two of them)
+    std::vector<std::string> shots{};    ///< spec 039: screenshot names so far (expect-same-picture names two of them)
+    std::vector<std::string> compared{}; ///< spec 039: names an expect-same-picture used (not shot again)
 };
 
 /// Parses one line (no '\n'), appending its step, if any, to `script.steps`, a warning to

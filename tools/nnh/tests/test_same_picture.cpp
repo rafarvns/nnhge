@@ -49,6 +49,17 @@ NNH_TEST(refuses_unknown_shot) {
     CHECK(has_error(parse_script("screenshot a\nexpect-same-picture a \"a\"\n", "t.nnhs"), "only TEXT goes in double quotes"));
 }
 
+NNH_TEST(refuses_one_picture_compared_with_itself) {
+    // review 039: a compare must name two pictures, each taken once (a reshot name would compare the last one)
+    CHECK(has_error(parse_script("screenshot a\nexpect-same-picture a a\n", "t.nnhs"), "t.nnhs:2: expect-same-picture compares two different"));
+    CHECK(has_error(parse_script("screenshot a\nscreenshot a\nscreenshot b\nexpect-same-picture a b\n", "t.nnhs"),
+                    "t.nnhs:4: screenshot 'a' is taken more than once"));
+    CHECK(has_error(parse_script("screenshot a\nscreenshot b\nexpect-same-picture a b\nscreenshot a\n", "t.nnhs"),
+                    "t.nnhs:4: screenshot 'a' is compared by expect-same-picture"));
+    CHECK(parse_script("screenshot a\nscreenshot a\nscreenshot b\nscreenshot c\nexpect-same-picture b c\n", "t.nnhs")
+              .errors.empty()); // a name no compare uses may still be reused
+}
+
 NNH_TEST(compare_pictures_names_the_first_difference) {
     RgbImage a = picture(4, 3, 9), b = picture(4, 3, 9);
     CHECK(compare_pictures(a, b).empty());

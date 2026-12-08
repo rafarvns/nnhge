@@ -348,7 +348,7 @@ void ScriptRunner::script_line(const std::string& line, std::uint32_t frame, cha
         if (level == 'F') { // the game stopped: it passes only when nothing of the script is left
             const Segment& next = segments_[segment_];
             if (next.until.command == Command::End && next.events.empty() && next.length == 0) {
-                finish(Verdict::Pass, 0, "");
+                if (pictures_match()) finish(Verdict::Pass, 0, ""); // spec 039: the compares hold here too
             } else {
                 finish(Verdict::Fail, next.until.line,
                        "the game stopped at a fatal error before the script's end: " + line);

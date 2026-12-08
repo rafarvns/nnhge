@@ -27,6 +27,9 @@ void texture_update(TextureHandle handle, int x, int y, int w, int h, const void
     const auto* src = static_cast<const std::uint8_t*>(pixels);
     pc::Coverage* coverage = coverage_of(texture);
     if (coverage == nullptr) {
+        float tw = 0, th = 0;
+        SDL_GetTextureSize(texture, &tw, &th);
+        if (x < 0 || y < 0 || x + w > static_cast<int>(tw) || y + h > static_cast<int>(th)) return; // inside only
         const SDL_Rect rect{x, y, w, h};
         SDL_UpdateTexture(texture, &rect, src, pitch);
         pc::texels3d_update(handle, x, y, w, h, src, pitch);

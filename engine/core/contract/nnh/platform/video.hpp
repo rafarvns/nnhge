@@ -139,7 +139,8 @@ bool texture_create_alpha(const void* coverage, int width, int height, TextureIn
 void texture_update(TextureHandle texture, int x, int y, int w, int h, const void* pixels, int pitch);
 
 /// Reads the w × h rectangle at (x, y) of a texture made by texture_create_alpha() as coverage bytes (multiples of 17),
-/// rows `pitch` bytes apart in `out`. Any time after the texture was made. Must not allocate.
+/// rows `pitch` bytes apart in `out`. Any time after the texture was made. Texels outside the texture read as 0, and an
+/// update of a rectangle not inside it changes nothing (core never asks for either). Must not allocate.
 void texture_read_alpha(TextureHandle texture, int x, int y, int w, int h, std::uint8_t* out, int pitch);
 
 } // namespace nnh::platform

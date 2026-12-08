@@ -1,6 +1,6 @@
 # Tasks 039: Cheap static 2D: cached text and textures that change
 
-Status: approved 2026-12-08 (with plan.md, under the maintainer's delegation); part A implemented (stages 0-6; Linux `fast` passed); stage 7 (independent review + Linux `final`) and stage 8 (console checks) pending
+Status: approved 2026-12-08 (with plan.md, under the maintainer's delegation); part A implemented, console checks pending (stages 0-7 done: [reviewed](../../docs/reviews/2026-12-08-spec-039.md), Linux `final` passed); stage 8 (console checks) pending
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
 Each task is one or a few TDD loops (test first, then code). `[P]` = can be done in parallel with the previous task.
@@ -112,8 +112,8 @@ goldens, the platformer replay ctest, the `reload` check); `python -I scripts/do
 
 - [x] **T5.1** `examples/text` cached mode: the case table by glyphs and cached on alternate frames, the HUD (~200
   static + 20 changing characters), `TEXT_DEMO=cached|cached_bench`, a self-check sum — files: `examples/text/…`,
-  `tests/cached.nnhs`, `tests/cached_bench.nnhs` — test: `cached.nnhs` PASS in the simulator (`expect-same-picture`
-  per case, the sum); screenshots read back — covers FR-4, FR-11 (AC-2, AC-9)
+  `tests/cached.nnhs`, `tests/cached_bench.nnhs` — test: `cached.nnhs` PASS in the simulator (two `expect-same-picture`
+  of a glyph frame and a cached frame over the whole table, the sum); screenshots read back — covers FR-4, FR-11 (AC-2, AC-9)
 - [x] **T5.2** `examples/pixels` (new): an 8 × 8 twinkle changed every frame, a 64 × 64 minimap on a timer, the
   3D material probe page, `PIXELS_DEMO=showcase|check|bench` — files: `examples/pixels/…`, `examples/CMakeLists.txt`,
   `tests/check.nnhs`, `tests/bench.nnhs` — test: `check.nnhs` PASS in the simulator (the frame shows the update in a
@@ -134,7 +134,7 @@ goldens, the platformer replay ctest, the `reload` check); `python -I scripts/do
 
 ## Stage 7 — review and Linux
 
-- [ ] **T7.1** One independent review (`nnh-reviewer`) and `scripts/vm_check.sh final` together; fixes re-checked
+- [x] **T7.1** One independent review (`nnh-reviewer`) and `scripts/vm_check.sh final` together; fixes re-checked
   with `fast`; findings into `docs/reviews/` — covers all
 
 ## Stage 8 — console checks (pending: the maintainer presses Y)

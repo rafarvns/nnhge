@@ -151,18 +151,30 @@ TextCache& TextCache::operator=(TextCache&& other) noexcept {
 
 bool TextCache::valid(CachedText entry) const { return block_ != nullptr && detail::cache_entry(*block_, entry) != nullptr; }
 
+namespace {
+
+/// A query's entry, after the frame's follow: a language switch overwrites the string block and a string reload frees
+/// it, so a keyed entry's text is resolved again before it is read (review 039).
+const detail::EntryRecord* followed_entry(detail::TextCacheBlock* block, CachedText entry) {
+    if (block == nullptr) return nullptr;
+    detail::cache_follow(*block);
+    return detail::cache_entry(*block, entry);
+}
+
+} // namespace
+
 int TextCache::line_count(CachedText entry) const {
-    const detail::EntryRecord* e = block_ != nullptr ? detail::cache_entry(*block_, entry) : nullptr;
+    const detail::EntryRecord* e = followed_entry(block_, entry);
     return e != nullptr ? e->lines : 0;
 }
 
 Vec2 TextCache::size(CachedText entry) const {
-    const detail::EntryRecord* e = block_ != nullptr ? detail::cache_entry(*block_, entry) : nullptr;
+    const detail::EntryRecord* e = followed_entry(block_, entry);
     return e != nullptr ? gfx::measure_text(e->text, detail::entry_shape(*e)) : Vec2{};
 }
 
 const char* TextCache::text(CachedText entry) const {
-    const detail::EntryRecord* e = block_ != nullptr ? detail::cache_entry(*block_, entry) : nullptr;
+    const detail::EntryRecord* e = followed_entry(block_, entry);
     return e != nullptr && e->text != nullptr ? e->text : "";
 }
 

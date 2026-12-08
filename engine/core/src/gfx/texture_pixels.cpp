@@ -26,7 +26,8 @@ void misuse([[maybe_unused]] const char* what) {
     NNH_ASSERT(false, "update_texture: %s", what);
 }
 
-bool whole(float v) { return v == static_cast<float>(static_cast<int>(v)); }
+/// A whole number an int holds (NaN and huge values first: converting them is undefined).
+bool whole(float v) { return v >= -1048576.0f && v <= 1048576.0f && v == static_cast<float>(static_cast<int>(v)); }
 
 } // namespace
 

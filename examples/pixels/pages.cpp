@@ -51,7 +51,14 @@ bool pixels_load(Pixels& p) {
     for (int i = 0; i < 2; ++i) p.reference[i] = made(8, 8, p.pattern[i]);
     p.late_cube = cube_of(p.late);
     for (int i = 0; i < 2; ++i) p.reference_cube[i] = cube_of(p.reference[i]);
-    return p.twinkle.valid() && p.minimap.valid() && p.late.valid() && p.reference[1].valid() && p.late_cube.valid();
+    std::uint32_t patch[kPatch * kPatch];
+    patch_base(patch);
+    p.patch = made(kPatch, kPatch, patch);
+    patch_after(patch);
+    p.patch_reference = made(kPatch, kPatch, patch);
+    patch_rect(p.patch_rows);
+    return p.twinkle.valid() && p.minimap.valid() && p.late.valid() && p.reference[1].valid() && p.late_cube.valid() &&
+           p.patch_reference.valid();
 }
 
 void showcase_frame(Pixels& p) {
@@ -84,12 +91,16 @@ bool check_frame(Pixels& p) {
         nnh::gfx::draw(nnh::Screen::Top, p.late, {60, 80}, {.scale = {10, 10}});
         draw_cube(p.late_cube);
         nnh::update_texture(p.late, kAll, p.pattern[parity]);
+        // a rectangle off the tiles, rows of a wider buffer (pitch), over three rows of tiles
+        nnh::gfx::draw(nnh::Screen::Bottom, p.patch, {200, 130}, {.scale = {3, 3}});
+        nnh::update_texture(p.patch, {kPatchX, kPatchY, kPatchW, kPatchH}, p.patch_rows, kPatchPitch * 4);
     } else { // the same picture from textures that never change
         nnh::gfx::draw(nnh::Screen::Top, p.reference[parity], {60, 80}, {.scale = {10, 10}});
         draw_cube(p.reference_cube[parity]);
+        nnh::gfx::draw(nnh::Screen::Bottom, p.patch_reference, {200, 130}, {.scale = {3, 3}});
     }
     if (k + 1 < kCheckFrames) return true;
-    nnh::Checksum sum; // the pictures and what the updates cost in counts: the same on every system
+    nnh::Checksum sum; // the computed pictures (the same on every system); the pixels shown are judged by the script
     for (int i = 0; i < 64; ++i) sum.add(p.pattern[0][i]).add(p.pattern[1][i]);
     for (std::uint32_t f = 0; f < 60; ++f) {
         std::uint32_t t[64];

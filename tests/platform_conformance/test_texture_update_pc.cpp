@@ -73,6 +73,17 @@ NNH_TEST(pc_texture_update_shows_in_the_next_draw) {
     std::uint8_t back[3 * 2] = {};
     platform::texture_read_alpha(alpha.handle, 3, 6, 3, 2, back, 3);
     CHECK(back[0] == 0 && back[1] == 255 && back[2] == 255 && back[3] == 0 && back[4] == 0);
+    // review 039: a rectangle not inside the texture changes nothing (core never asks; the platform stays in bounds)
+    static unsigned char blue[4 * 4 * 4];
+    for (int i = 0; i < 16; ++i) blue[i * 4 + 2] = 255, blue[i * 4 + 3] = 255;
+    platform::texture_update(rgba.handle, 6, 6, 4, 4, blue, 16);
+    platform::texture_update(rgba.handle, -1, 6, 2, 2, blue, 16);
+    pixel_after(items, 2, 8 + 6, 8 + 6, p);
+    CHECK(p[0] == 255 && p[2] == 0);
+    platform::texture_update(alpha.handle, 6, 6, 4, 1, full, 4);
+    std::uint8_t outside[2] = {9, 9};
+    platform::texture_read_alpha(alpha.handle, 7, 7, 2, 1, outside, 2);
+    CHECK(outside[0] == 0 && outside[1] == 0);
     platform::texture_destroy(rgba.handle);
     platform::texture_destroy(alpha.handle);
     platform::shutdown();

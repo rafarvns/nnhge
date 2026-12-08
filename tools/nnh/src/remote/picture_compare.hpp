@@ -1,6 +1,6 @@
 #pragma once
 // Two screenshots compared pixel by pixel (spec 039 AC-2: `expect-same-picture A B`). Pure; tested in
-// tools/nnh/tests/test_picture_compare.cpp.
+// tools/nnh/tests/test_same_picture.cpp.
 
 #include <string>
 

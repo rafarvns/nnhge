@@ -274,7 +274,7 @@ anaglyph` (`stereo_pictures.cpp`, `script_runner_stereo.cpp`: `-top-anaglyph.png
 left|right|anaglyph` (`NNH_SIM_EYE` now wins over nnh run's left eye). Self-check `13D25C09`
 ([api/stereo.md](docs/api/stereo.md), [gfx3d.md#comfort](docs/api/gfx3d.md#comfort), guide
 [models](docs/guides/models.md#comfortable-stereo)). Part B (stereo for 2D-only games) after the console run.
-Cheap static 2D (spec 039 part A, implemented, PC checks passed, **console checks pending**; D68, D69; experimental):
+Cheap static 2D (spec 039 part A, implemented, reviewed, PC and Linux checks passed, **console checks pending**; D68, D69; experimental):
 `<nnh/text_cache.hpp>` — `TextCache::create(desc)` (one block, tag `text_cache`, + `pages` coverage pages of `page_size`
 made by `texture_from_page`), `add(CacheText copy|borrow|key, shape)` lays the text out with `draw_text`'s own code
 (`src/text_cache/line_strips.hpp`) and composes each line at scale 1 into a glyph strip and an outline strip

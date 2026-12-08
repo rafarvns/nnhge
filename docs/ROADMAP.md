@@ -448,7 +448,10 @@ spec; the order below is a proposal.
      the PC and Linux; pending: `check.nnhs` and `bench.nnhs` on the Old 3DS XL (the sum, 60 Hz, the update costs, by
      eye and ear: the subtitle keeps pace with the voice); part B (the bars' stereo depth with 041, pages from 039's
      cache) later
-   - [ ] [040 3D presentation](../specs/040-3d-presentation/spec.md)
+   - [ ] [040 3D presentation](../specs/040-3d-presentation/spec.md): planned (2026-12-07: D64, D65;
+     [plan](../specs/040-3d-presentation/plan.md), [tasks](../specs/040-3d-presentation/tasks.md)): part A (billboards and
+     batches, additive blending, overlays, fades, background draws) next; part B (fog, saturation) after its console
+     spikes
    - [ ] [041 Stereo comfort and depth for 2D](../specs/041-stereo-comfort/spec.md)
    - [ ] [039 Cached text and textures that change](../specs/039-cached-text-and-dynamic-textures/spec.md)
    - [ ] [038 Measuring a frame](../specs/038-measuring-a-frame/spec.md)

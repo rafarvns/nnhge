@@ -34,7 +34,7 @@ void draw_bottom() {
                         "L  back to the mixer page\n"
                         "   (fades the wind and the track)\n"
                         "R  bench    SELECT  self-check\n"
-                        "Down  HOME and sleep check\n"
+                        "Down  read-ahead, HOME, sleep\n"
                         "START  exit");
 }
 

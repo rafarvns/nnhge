@@ -288,9 +288,18 @@ streamed case's seek worst at most 5 ms and a loop), and step 6 (read-ahead thre
 - **Bench.** The reading cases are judged: ≤ 1 slot lost per 600 frames, music worst ≤ 8.5 ms (Ogg: its decoding) and
   ≤ 2 ms (WAV: a 16 KB copy), to be confirmed by the console run; an `audio ahead:` line per case. PC (pc-debug, not judged): every case 0 slots lost, worst frame
   17.3–17.7 ms, `audio ahead:` all 0 (the PC reads synchronously); `speech.nnhs` self-check `2611094F`.
-- **Console run owed** (Development): `nnh run audio --script examples/audio/tests/bench.nnhs` (the reading cases'
-  `audio ahead:` misses ~0 and their verdicts) and `nnh run audio --keep-open --script
-  examples/audio/tests/suspend.nnhs` (HOME and sleep while streaming: PASS on the screen).
+- **Review fixes** (same branch): a byte check for the threaded path, which no host test runs
+  (`music::set_read_ahead_check()`, Debug/Development: each hit read again from the file and compared; a switch,
+  since it doubles the reads: off in the bench, on in the read-ahead page); the HOME/sleep page first verifies two
+  streamed tracks (`verify.nnhs`, scripted), then after HOME and three lid closes requires read-ahead hits to grow,
+  at most 1 miss and no wrong byte; reloaded streams unbuffered on the 3DS; misaligned memory and an already hinted
+  stream declined with their own messages; a declined hint logged once; fake controls for declined hints and failed
+  or wrong fills, with tests (declined, no memory, fill error, wrong bytes found, crossfade and a reload with other
+  bytes giving the same samples, a fill that ends during a miss; fuzz ops for that and for close + attach).
+- **Console run owed** (Development): `nnh run audio --script examples/audio/tests/verify.nnhs` (nnh: PASS: hits
+  checked, 0 wrong), `nnh run audio --script examples/audio/tests/bench.nnhs` (the reading cases' `audio ahead:`
+  misses ~0 and their verdicts) and `nnh run audio --keep-open --script examples/audio/tests/suspend.nnhs` (HOME
+  and three sleeps while streaming: PASS on the screen).
 
 ## 3. Options and trade-offs (Old 3DS: one 268 MHz app core, syscore usable only by time slice)
 

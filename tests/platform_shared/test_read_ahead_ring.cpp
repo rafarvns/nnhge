@@ -295,3 +295,23 @@ NNH_TEST(read_ahead_ring_stops_when_the_loop_point_is_where_the_file_ends) {
     CHECK(r.fill_one() == 64); // reads nothing: the file ended at the loop point
     CHECK(!r.ring.can_claim()); // no endless empty reads
 }
+
+NNH_TEST(read_ahead_ring_takes_a_fill_that_ends_during_a_miss) {
+    // The 3DS's usual order when a read misses while the thread reads: the miss begins, the thread's fill ends (it held
+    // the file first), then the miss's own read ends and re-aims the ring.
+    Rig r;
+    ReadAheadRing::Fill f;
+    CHECK(r.ring.claim(f)); // [0, 64) in flight
+    std::uint8_t out[64];
+    std::size_t got = 0;
+    CHECK(r.ring.serve(400, out, 32, got) == Served::Miss);
+    r.ring.miss_begin();
+    r.ring.filled(f, direct(f.offset, f.to, f.size), true); // overtaken: dropped, its chunk free
+    CHECK(!r.ring.busy() && !r.ring.can_claim());           // still held until the miss ends
+    got = direct(400, out, 32);
+    r.ring.miss_end(400 + got);
+    CHECK(r.fill_one() == 432);
+    CHECK(r.fill_one() == 432 + static_cast<long long>(kChunk)); // both chunks for the new aim
+    CHECK(r.read(432, 100, got) == Served::Hit);
+    CHECK(r.read(0, 16, got) == Served::Miss); // the dropped fill's bytes are not served
+}

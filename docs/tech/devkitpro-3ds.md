@@ -263,14 +263,26 @@ running beside the main thread.
 - **Locks**: one `LightLock` with two `CondVar`s (`3ds/synchronization.h`: work for the thread, done for a
   read waiting on a chunk in flight) guards the rings; a per-stream `LightLock` keeps each `FILE` used by
   one thread at a time, and the file is read outside the global lock. A read in the frame that misses
-  reads the file itself and re-aims the ring. No `malloc` in the thread; the chunks are the memory core gave.
+  reads the file itself and re-aims the ring (while the thread reads that file, the miss waits for its read first:
+  two reads). No `malloc` in the thread; the chunks are the memory core gave, and every stream it reads is
+  unbuffered (`setvbuf(_IONBF)` in `asset_open()` and hot reload's `reload_stream_open()`), so newlib never
+  allocates a buffer on its first read. Each `CondVar` has one waiter: `g_work` the thread, `g_done` the main
+  thread (a read waiting for a fill, or a close). Memory must be 16-byte aligned (else the hint is declined).
+  Load-time reads of other romfs files may queue behind a fill at the FS service (one 32 KB read, up to ~10 ms).
 - **Close**: `asset_close()` stops the ring, waits for a fill in flight to end and detaches it before
   `fclose`, so core may free the memory after it. **Shutdown**: `assets_unmount()` (before `romfsExit()`)
   and the platform's shutdown set a quit flag, wake the thread and `threadJoin(t, U64_MAX)` + `threadFree`.
-- **HOME and sleep**: nothing to do. While the game is suspended its threads are scheduled out; a read in
-  flight resumes or returns when the system gives the FS back, and the music's frames don't run, so nothing
-  waits on the thread meanwhile. Checked by `examples/audio/tests/suspend.nnhs` (the speech page, D-Pad
-  Down): music keeps playing after HOME and after closing the lid, with no warning.
+- **HOME and sleep**: nothing to do. On the HOME Menu the application's other threads keep running while
+  `aptMainLoop()` holds the main thread: the read-ahead thread fills its free chunks (two reads at most) and
+  sleeps on `g_work`, since no read frees one; nothing waits for it. In sleep the system stops everything; a
+  read in flight ends after the wake-up. The main thread holds none of the locks while suspended.
+- **Byte check** (Debug/Development, `music::set_read_ahead_check()` → `asset_read_ahead_check()`): a stream
+  hinted while it is on gets a scratch block of the ring's size (`malloc` at the hint, freed at the close), and
+  each hit's range is read again on the main thread, under the file lock, and compared (`checked`,
+  `mismatches`). It doubles that stream's reads, so the bench keeps it off. Checked on the console by
+  `examples/audio/tests/verify.nnhs` (scripted: two streamed tracks, hits checked, no wrong byte) and
+  `suspend.nnhs` (the same, then HOME and three lid closes by hand: the music goes on, read-ahead hits grow,
+  at most 1 miss, no wrong byte, no warning).
 
 ## Getting it onto the console
 

@@ -1,0 +1,24 @@
+# D75: the read-ahead's bytes, fully scripted (nnh: PASS), in the simulator and on the console.
+#   nnh run audio [--pc] --script examples/audio/tests/verify.nnhs
+# A touch opens the speech page, D-Pad Down the read-ahead page, which turns the byte check on
+# (music::set_read_ahead_check: every read-ahead hit read again from the file and compared) and plays a streamed WAV
+# and a streamed Ogg 420 frames each (both loop). On the console each line shows hits, at most 1 miss, checked > 0 and
+# mismatches 0; the simulator reads without read-ahead and says so. START leaves before the HOME and sleep part.
+fail-on "] E "
+fail-on "audio verify: FAIL"
+wait 30
+touch 160 120
+wait 2
+untouch
+expect "speech: memory track" 60
+wait 30
+tap Down
+expect "audio verify: started" 20
+expect "audio verify: bench/wav32k" 460
+expect "audio verify: bench/ogg16k" 460
+expect "audio verify: PASS" 5
+wait 5
+screenshot verify
+tap Start
+wait 10
+end

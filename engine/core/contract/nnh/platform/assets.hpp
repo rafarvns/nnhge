@@ -62,21 +62,32 @@ struct ReadAheadPlan {
 /// read ahead (the PC: the disk is fast and the file cache warm), then core doesn't ask. Constant while the program runs.
 std::size_t asset_read_ahead_bytes();
 
-/// Asks the platform to read `stream` ahead of its asset_read_at() calls, into `memory` (`bytes`, 16-byte aligned,
-/// core's, untouched by core until asset_close(stream) returns). Load time (it may start a thread the first time).
-/// @return false if the platform declines (no read-ahead, too little memory, too many streams already, a thread that
-/// can't start; last_error() may say why): the stream reads as before and core may free `memory`.
+/// Asks the platform to read `stream` ahead of its asset_read_at() calls, into `memory` (`bytes`, 16-byte aligned: a
+/// platform may decline other memory; core's, untouched by core until asset_close(stream) returns). Load time (it may
+/// start a thread the first time, and set aside memory for the byte check).
+/// @return false if the platform declines (no read-ahead, too little or misaligned memory, too many streams already, a
+/// stream already reading ahead, a thread that can't start; last_error() says why): the stream reads as before and core
+/// may free `memory`.
 bool asset_read_ahead(AssetStream stream, void* memory, std::size_t bytes, const ReadAheadPlan& plan);
 
-/// What read-ahead did since the program started (every stream): reads copied from memory (`hits`; `waits` of them
-/// first waited for a read-ahead read in flight), reads that went to the file (`misses`), and the platform's own
-/// read-ahead reads (`fills`). All zero on a platform without read-ahead.
+/// What read-ahead did since the platform started (every stream; the platform's shutdown sets them back to zero, so core
+/// diffs two reads): reads copied from memory (`hits`; `waits` of them first waited for a read-ahead read in flight),
+/// reads that went to the file (`misses`), the platform's own read-ahead reads (`fills`), and with the byte check on,
+/// hits read again from the file (`checked`) and of them those whose bytes differed (`mismatches`). All zero on a
+/// platform without read-ahead.
 struct ReadAheadCounts {
     std::uint32_t hits = 0;
     std::uint32_t waits = 0;
     std::uint32_t misses = 0;
     std::uint32_t fills = 0;
+    std::uint32_t checked = 0;
+    std::uint32_t mismatches = 0;
 };
 ReadAheadCounts asset_read_ahead_counts();
+
+/// The byte check, a Debug/Development aid (core calls it only there): for the streams hinted while it is on, the
+/// platform reads each hit's bytes again from the file, after the copy, and compares them (`checked`, `mismatches`).
+/// It doubles the reads of those streams; off at start and after shutdown.
+void asset_read_ahead_check(bool on);
 
 } // namespace nnh::platform

@@ -53,8 +53,9 @@ struct Model {
         in_flight = ring.claim(fill);
         if (in_flight && (fill.size == 0 || fill.size > ring.chunk_bytes())) std::abort();
     }
-    /// One read as a platform does it. @return the bytes it read.
-    std::size_t read(std::uint64_t offset, std::size_t size) {
+    /// One read as a platform does it; `finish_in_miss`: a fill in flight ends between miss_begin() and miss_end() (the
+    /// 3DS's order when the thread holds the file first). @return the bytes it read.
+    std::size_t read(std::uint64_t offset, std::size_t size, bool finish_in_miss) {
         static std::uint8_t out[1024];
         static std::uint8_t want[1024];
         std::size_t got = 0;
@@ -67,6 +68,7 @@ struct Model {
             }
             if (s == ReadAheadRing::Served::Miss) {
                 ring.miss_begin();
+                if (finish_in_miss) complete(true);
                 got = read_file(file, offset, out, size);
                 ring.miss_end(offset + got);
             }
@@ -99,7 +101,7 @@ int read_ahead_target(const std::uint8_t* data, std::size_t size) {
     std::uint64_t next = loop.next; // the consumer starts there too, mostly
     while (in.left()) {
         const std::uint8_t op = in.u8();
-        switch (op % 6) {
+        switch (op % 7) {
         case 0:
         case 1: { // goes on where the last read ended (a track: at its loop's end, the loop point)
             std::uint64_t at = next;
@@ -107,16 +109,24 @@ int read_ahead_target(const std::uint8_t* data, std::size_t size) {
             if (at >= m.file) at = loops ? loop.restart : 0;
             std::size_t n = 1 + in.u8() % 300u;
             if (loops && at < loop.end && loop.end - at < n) n = static_cast<std::size_t>(loop.end - at);
-            next = at + m.read(at, n);
+            next = at + m.read(at, n, (op & 0x40) != 0);
             break;
         }
         case 2: { // a seek
             const std::uint64_t at = in.u16() % m.file;
-            next = at + m.read(at, 1 + in.u8() % 700u);
+            next = at + m.read(at, 1 + in.u8() % 700u, (op & 0x40) != 0);
             break;
         }
         case 3: m.step(true); break;
         case 4: m.step(in.u8() != 0xFF); break; // now and then a read error
+        case 5: // closed and attached again (a hot-reload reopen in the same memory), aimed where the reads go on
+            m.ring.stop();
+            m.complete(true);
+            if (m.ring.busy() || m.ring.can_claim()) std::abort();
+            m.ring.detach();
+            loop.next = next;
+            if (!m.ring.attach(memory, chunk * static_cast<std::size_t>(chunks), chunks, loop)) std::abort();
+            break;
         default:
             for (int i = 0; i < 8; ++i) m.step(true);
             break;

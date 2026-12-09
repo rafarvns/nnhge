@@ -29,6 +29,7 @@ bool init(const AppConfig&) {
 
 void shutdown() {
     ++mutable_state().shutdown_calls;
+    platform_fake::detail::read_ahead_reset(); // its counts and byte check start again (contract assets.hpp)
     mutable_state().initialized = false;
 }
 

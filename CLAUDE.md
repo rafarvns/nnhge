@@ -496,6 +496,7 @@ build/pc-debug/tools/nnh/nnh run prefabs [--pc] --script examples/prefabs/tests/
 build/pc-debug/tools/nnh/nnh run hierarchy [--pc] --script examples/hierarchy/tests/check.nnhs  # yard, self-check 23DB5C36, bench
 build/pc-debug/tools/nnh/nnh run audio [--pc] --script examples/audio/tests/speech.nnhs   # speech page: ducks, channel, pause, self-check 2611094F
 build/pc-debug/tools/nnh/nnh run audio [--pc] --script examples/audio/tests/bench.nnhs    # mix, streamed formats, memory (60 Hz judged in Development)
+build/pc-debug/tools/nnh/nnh run audio [--pc] --script examples/audio/tests/verify.nnhs   # D75: read-ahead hits re-read and compared (console: 0 wrong); suspend.nnhs: HOME + 3 lid closes by hand (--keep-open)
 AUDIO_DEMO=speech NNH_EXIT_AFTER_FRAMES=60 NNH_SCREENSHOT=build/speech.png build/pc-debug/examples/audio/audio.exe   # mixer (default)|speech|check|bench
 build/pc-debug/tools/nnh/nnh run dialogue [--pc] --script examples/dialogue/tests/check.nnhs   # radio, pages, cutscene, self-check 30B775F9
 build/pc-debug/tools/nnh/nnh run dialogue [--pc] --script examples/dialogue/tests/bench.nnhs   # queue/mode update costs, 60 Hz (judged in Development)

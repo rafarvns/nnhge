@@ -207,6 +207,13 @@ void fail_next_asset_reads(int count);
 /// ahead without a thread: a stream that reads ahead is filled right after each of its reads (two chunks of half the
 /// memory), so a read that goes on where the last one ended is a hit (platform::asset_read_ahead_counts()).
 void set_asset_read_ahead_bytes(std::size_t bytes);
+/// When true, asset_read_ahead() declines (last_error() says so) like a platform out of read-ahead streams.
+void set_read_ahead_declines(bool declines);
+/// The next `count` read-ahead fills fail (the platform's own read errs): the ring stops until the next miss.
+void fail_next_read_ahead_fills(int count);
+/// The next `count` read-ahead fills keep a wrong byte (the first one flipped): what the byte check
+/// (asset_read_ahead_check()) must find.
+void corrupt_next_read_ahead_fills(int count);
 
 /// Flips the bits of one byte of a stored file (simulates corruption on the SD card).
 void corrupt_file(const char* path, std::size_t byte_index);

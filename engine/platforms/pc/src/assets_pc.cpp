@@ -87,5 +87,6 @@ void asset_close(AssetStream stream) {
 std::size_t asset_read_ahead_bytes() { return 0; }
 bool asset_read_ahead(AssetStream, void*, std::size_t, const ReadAheadPlan&) { return false; }
 ReadAheadCounts asset_read_ahead_counts() { return {}; }
+void asset_read_ahead_check(bool) {}
 
 } // namespace nnh::platform

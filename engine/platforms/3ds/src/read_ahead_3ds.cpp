@@ -16,11 +16,21 @@
 // file lock, so the main thread's miss and a thread read of the same FILE never overlap. The thread touches a stream
 // only inside a claimed fill: read_ahead_close() stops the ring and waits until no fill is in flight, so when it
 // returns the memory is core's again. HOME Menu and sleep: aptMainLoop() blocks the main thread while it holds none
-// of these locks; the thread finishes its read (or the FS module resumes it after sleep), fills the ring and sleeps.
+// of these locks. On the HOME Menu the application's other threads keep running: this one fills the free chunks (two
+// reads at most) and sleeps on g_work, since no read frees one. In sleep the system stops everything; a read in flight
+// ends after the wake-up. Load-time reads of other romfs files may queue behind a fill at the FS service (one 32 KB
+// read, up to ~10 ms).
+//
+// The byte check (asset_read_ahead_check(), Debug/Development aid): a stream hinted while it is on gets a scratch block
+// of the ring's size (malloc at the hint, load time; freed at the close), and each hit's range is read again into it
+// on the main thread, under the file lock, and compared. It doubles that stream's reads.
 
 #include "read_ahead_3ds.hpp"
 
 #include <3ds.h>
+
+#include <cstdlib>
+#include <cstring>
 
 #include "context_3ds.hpp"
 #include "nnh/platform/assets.hpp"
@@ -42,15 +52,19 @@ struct Stream {
     ReadAheadRing ring;
     LightLock file_lock;       ///< the FILE: one thread at a time
     std::uint64_t file_pos = kUnknownPosition; ///< where the FILE is (an fseek only when a read starts elsewhere)
+    std::uint8_t* scratch = nullptr; ///< the byte check's second read (main thread only); null: not checked
 };
 
 Stream g_streams[kAheadStreams];
 LightLock g_lock;   // the rings, the table, the counts
+// One waiter each: g_work only ever has the read-ahead thread (so Signal is enough), g_done only the main thread (a
+// read waiting for a fill, or a close waiting for one to end; Broadcast for clarity).
 CondVar g_work;     // the thread sleeps here when it has nothing to read
 CondVar g_done;     // a fill ended (a read waiting for it, a close)
 Thread g_thread = nullptr;
 bool g_ready = false; // the locks are initialised (main thread only)
 bool g_quit = false;
+bool g_check = false; // asset_read_ahead_check(): main thread only
 int g_next = 0;       // round robin between streams
 ReadAheadCounts g_counts;
 
@@ -123,11 +137,24 @@ bool start_thread() {
     if (g_thread != nullptr) return true;
     s32 main_priority = 0x30;
     svcGetThreadPriority(&main_priority, CUR_THREAD_HANDLE);
-    const int priority = main_priority > 0x18 ? main_priority - 1 : 0x18; // applications: 0x18..0x3F
+    // One above the main thread (applications: 0x18..0x3F, lower is more urgent). A main thread already at 0x18 (the
+    // most urgent an application gets) leaves the thread at the same priority: it still sleeps in each read's IPC.
+    const int priority = main_priority > 0x18 ? main_priority - 1 : 0x18;
     g_quit = false;
     g_thread = threadCreate(thread_main, nullptr, kStackBytes, priority, 0, false);
     if (g_thread == nullptr) ctr::set_error("read-ahead: threadCreate failed");
     return g_thread != nullptr;
+}
+
+/// The byte check of one hit (main thread, outside g_lock): the same range read again from the file and compared.
+void check_hit(Stream& s, std::uint64_t offset, const void* out, std::size_t size, std::size_t read) {
+    std::size_t again = 0;
+    const bool ok = read_file(s, offset, s.scratch, size, again);
+    const bool same = ok && again == read && std::memcmp(out, s.scratch, read) == 0;
+    LightLock_Lock(&g_lock);
+    ++g_counts.checked;
+    if (!same) ++g_counts.mismatches;
+    LightLock_Unlock(&g_lock);
 }
 
 } // namespace
@@ -136,21 +163,38 @@ std::size_t asset_read_ahead_bytes() { return kChunkBytes * kChunks; }
 
 bool asset_read_ahead(AssetStream stream, void* memory, std::size_t bytes, const ReadAheadPlan& plan) {
     auto* file = reinterpret_cast<std::FILE*>(stream);
-    if (file == nullptr || memory == nullptr || bytes < kChunkBytes * kChunks) return false;
+    if (file == nullptr || memory == nullptr || bytes < kChunkBytes * kChunks) {
+        ctr::set_error("read-ahead: no stream or too little memory");
+        return false;
+    }
+    if (reinterpret_cast<std::uintptr_t>(memory) % 16 != 0) {
+        ctr::set_error("read-ahead: memory not 16-byte aligned");
+        return false;
+    }
     init_once();
     if (!start_thread()) return false;
+    std::uint8_t* scratch = nullptr;
+    if (g_check) { // load time; a check without memory is simply not made
+        scratch = static_cast<std::uint8_t*>(std::malloc(kChunkBytes * kChunks));
+    }
     LightLock_Lock(&g_lock);
-    Stream* s = find(file) == nullptr ? find(nullptr) : nullptr;
+    const bool known = find(file) != nullptr;
+    Stream* s = known ? nullptr : find(nullptr);
     const bool ok = s != nullptr && s->ring.attach(memory, kChunkBytes * kChunks, kChunks, plan);
     if (ok) {
         s->file = file;
         s->file_pos = kUnknownPosition;
+        s->scratch = scratch;
         CondVar_Signal(&g_work); // it starts at the plan's next read, during load time
     }
     LightLock_Unlock(&g_lock);
-    if (!ok) ctr::set_error("read-ahead: no free stream");
-    return ok;
+    if (ok) return true;
+    std::free(scratch);
+    ctr::set_error(known ? "read-ahead: the stream already reads ahead" : "read-ahead: no free stream (4 at most)");
+    return false;
 }
+
+void asset_read_ahead_check(bool on) { g_check = on; }
 
 ReadAheadCounts asset_read_ahead_counts() {
     if (!g_ready) return {};
@@ -183,6 +227,7 @@ bool ctr::read_ahead_read(std::FILE* file, std::uint64_t offset, void* out, std:
         if (waited) ++g_counts.waits;
         if (s->ring.can_claim()) CondVar_Signal(&g_work); // the read freed a chunk
         LightLock_Unlock(&g_lock);
+        if (s->scratch != nullptr) check_hit(*s, offset, out, size, read);
         return true;
     }
     ++g_counts.misses;
@@ -207,23 +252,32 @@ void ctr::read_ahead_close(std::FILE* file) {
         s->file = nullptr;
     }
     LightLock_Unlock(&g_lock);
+    if (s != nullptr) {
+        std::free(s->scratch); // main thread only, like every use of it
+        s->scratch = nullptr;
+    }
 }
 
 void ctr::read_ahead_shutdown() {
-    if (!g_ready || g_thread == nullptr) return;
-    LightLock_Lock(&g_lock);
-    g_quit = true;
-    CondVar_Broadcast(&g_work);
-    LightLock_Unlock(&g_lock);
-    threadJoin(g_thread, U64_MAX); // a read in flight ends first (one read: ~10 ms)
-    threadFree(g_thread);
-    g_thread = nullptr;
-    g_quit = false;
+    g_check = false;
+    if (!g_ready) return;
+    if (g_thread != nullptr) {
+        LightLock_Lock(&g_lock);
+        g_quit = true;
+        CondVar_Broadcast(&g_work);
+        LightLock_Unlock(&g_lock);
+        threadJoin(g_thread, U64_MAX); // a read in flight ends first (one read: ~10 ms)
+        threadFree(g_thread);
+        g_thread = nullptr;
+        g_quit = false;
+    }
     for (Stream& s : g_streams) { // streams core left open: the files are closed by asset_close() as usual
         s.ring.detach();
         s.file = nullptr;
+        std::free(s.scratch);
+        s.scratch = nullptr;
     }
-    g_counts = {};
+    g_counts = {}; // the contract's "since the platform started": a new start counts from zero
 }
 
 } // namespace nnh::platform

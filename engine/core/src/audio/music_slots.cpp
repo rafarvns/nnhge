@@ -14,6 +14,7 @@
 #include "nnh/build.hpp"
 #include "nnh/events.hpp"
 #include "nnh/log.hpp"
+#include "nnh/platform/app.hpp"
 #include "nnh/platform/reload.hpp"
 #include "nnh/platform/time.hpp"
 #include "nnh/profile.hpp"
@@ -45,6 +46,9 @@ void attach_read_ahead(Slot& s) {
     if (s.ahead == nullptr) s.ahead = mem::alloc(MemRegion::Heap, detail::audio_memory_tag(), bytes, 16);
     if (s.ahead == nullptr) return; // no memory: the track reads the file as before
     if (platform::asset_read_ahead(s.asset, s.ahead, bytes, s.track.read_ahead_plan())) return;
+    static bool told = false; // once: the platform declines the same way each time
+    if (!told) NNH_LOG_INFO(audio, "music reads without read-ahead: %s", platform::last_error());
+    told = true;
     mem::free(s.ahead);
     s.ahead = nullptr;
 }

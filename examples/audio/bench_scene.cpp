@@ -81,6 +81,7 @@ void BenchScene::on_enter() {
     case_ = 0;
     failed_ = done_ = false;
     remove_speech_rules(); // the bench moves the ducks itself
+    music::set_read_ahead_check(false); // D75's byte check doubles the reads: never while timing (verify.nnhs checks)
     audio::set_paused(AudioGroup::Dialogue, true); // a line the speech page was playing waits
     if (!demo_.memory_track.valid()) demo_.memory_track = load("music/memory");
     voices_[0] = audio::play(demo_.wind, {.volume = 0.4f, .loop = true});
@@ -149,13 +150,15 @@ void BenchScene::finish_case() {
     const bool slow_music = target.music_worst_ms > 0 && ms(music_part_.worst) > target.music_worst_ms;
     const bool slow_seek = target.seek_worst_ms > 0 && ms(seek_.worst) > target.seek_worst_ms;
     const bool no_loop = kTracks[case_] != nullptr && looped_at_ < 0;
-    if (m.slots_lost > allowed || slow_music || slow_seek || no_loop) {
+    const bool wrong = stats.ahead_mismatches > 0; // only with the byte check on (off here: verify.nnhs turns it on)
+    if (m.slots_lost > allowed || slow_music || slow_seek || no_loop || wrong) {
         failed_ = true;
         NNH_LOG_WARN(demo,
                      "audio target: %s lost %d (at most %d), music worst %.2f ms (at most %.2f), seek worst %.2f ms "
-                     "(at most %.2f), looped %s",
+                     "(at most %.2f), looped %s, wrong bytes %u",
                      kNames[case_], m.slots_lost, allowed, ms(music_part_.worst), target.music_worst_ms, ms(seek_.worst),
-                     target.seek_worst_ms, kTracks[case_] == nullptr ? "n/a" : no_loop ? "no" : "yes");
+                     target.seek_worst_ms, kTracks[case_] == nullptr ? "n/a" : no_loop ? "no" : "yes",
+                     static_cast<unsigned>(stats.ahead_mismatches));
     }
     if (++case_ == kCases) {
         done_ = true; // the verdict follows next frame: a script expects one line per frame

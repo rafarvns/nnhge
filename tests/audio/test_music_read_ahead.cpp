@@ -6,72 +6,17 @@
 #include <cstring>
 
 #include "audio/audio_internal.hpp"
-#include "audio_test_util.hpp"
 #include "nnh/audio.hpp"
 #include "nnh/build.hpp"
 #include "nnh/memory.hpp"
 #include "nnh/platform/assets.hpp"
+#include "nnh/platform_fake.hpp"
+#include "read_ahead_fixture.hpp"
 #include "test.hpp"
 
 namespace fake = nnh::platform_fake;
 namespace music = nnh::music;
-
-namespace {
-
-constexpr std::size_t kAhead = 64 * 1024;
-constexpr std::uint32_t kWavFrames = 20000; // 80 KB of 16-bit stereo: buffers of 16 KB, a ring of 2 x 32 KB
-std::uint8_t g_wav[44 + kWavFrames * 4];
-std::size_t g_wav_size = 0;
-std::uint8_t g_ogg[16 * 1024];
-std::size_t g_ogg_size = 0;
-constexpr char kIndex[] = "music/song.ogg\nmusic/tune.wav\n";
-
-void start(std::size_t ahead) {
-    nnh::shutdown();
-    fake::reset();
-    g_wav_size = audio_test::make_wav(g_wav, 2, 16, 32000, kWavFrames,
-                                      [](std::uint32_t i) { return static_cast<int>((i * 37u) % 30000u) - 15000; });
-    g_ogg_size = audio_test::load_fixture("sweep_stereo_32k_loop.ogg", g_ogg, sizeof g_ogg); // 1 s, LOOPSTART=12345
-    CHECK(g_ogg_size > 0);
-    fake::add_asset(".nnh_assets", kIndex, sizeof kIndex - 1);
-    fake::add_asset("music/song.ogg", g_ogg, g_ogg_size);
-    fake::add_asset("music/tune.wav", g_wav, g_wav_size);
-    fake::set_asset_read_ahead_bytes(ahead);
-    CHECK(nnh::init());
-}
-
-bool play_frame() {
-    if (fake::state().streams[0].active) fake::consume_stream(0, 533); // 32 kHz at 60 Hz
-    fake::advance_time(nnh::Duration{16'666'667});
-    return nnh::frame();
-}
-
-std::size_t audio_bytes() { return nnh::mem::tag_stats(nnh::detail::audio_memory_tag()).bytes; }
-
-/// The first `frames` frames stream 0 received while `path` played `n` frames (`ahead` bytes of read-ahead).
-std::uint32_t record(const char* path, std::size_t ahead, int n, std::int16_t* out, std::uint32_t frames) {
-    start(ahead);
-    CHECK(music::play(path).ok());
-    for (int i = 0; i < n; ++i) CHECK(play_frame());
-    std::uint32_t logged = 0;
-    const std::int16_t* log = fake::stream_log(0, logged);
-    const std::uint32_t count = logged < frames ? logged : frames;
-    std::memcpy(out, log, static_cast<std::size_t>(count) * 2 * sizeof(std::int16_t));
-    nnh::shutdown();
-    return count;
-}
-
-void same_samples(const char* path) {
-    static std::int16_t plain[2 * 200 * 1024];
-    static std::int16_t ahead[2 * 200 * 1024];
-    const std::uint32_t a = record(path, 0, 200, plain, 200 * 1024);
-    const std::uint32_t b = record(path, kAhead, 200, ahead, 200 * 1024);
-    CHECK(a > 100 * 533); // several loops of both tracks
-    CHECK(a == b);
-    CHECK(std::memcmp(plain, ahead, static_cast<std::size_t>(a) * 2 * sizeof(std::int16_t)) == 0);
-}
-
-} // namespace
+using namespace read_ahead_fixture;
 
 NNH_TEST(music_asks_no_read_ahead_where_the_platform_wants_none) {
     start(0);
@@ -160,7 +105,7 @@ NNH_TEST(music_read_ahead_counts_a_miss_and_its_time) {
     start(kAhead);
     CHECK(music::play("music/tune").ok());
     music::reset_stream_stats();
-    fake::replace_asset("music/tune.wav", g_wav, g_wav_size); // the same bytes; the fake's ring is dropped
+    fake::replace_asset("music/tune.wav", negated_wav(), wav_size()); // the fake's ring is dropped
     fake::set_time_step_per_read(1000);                       // each clock read: 1 us later
     for (int i = 0; i < 10; ++i) CHECK(play_frame());          // a buffer is read about every 8 frames
     const music::StreamStats s = music::stream_stats();
@@ -181,4 +126,56 @@ NNH_TEST(music_reloaded_file_reads_ahead_in_the_same_memory) {
     for (int i = 0; i < 10; ++i) CHECK(play_frame());
     CHECK(music::playing());
     nnh::shutdown();
+}
+
+namespace {
+
+/// play the WAV, 5 frames, the file swapped for `bytes` (null: kept) and reopened as hot reload does, 60 frames.
+/// @return stream 0's log; `at_reopen` = what it held at the reopen.
+std::uint32_t reload_run(std::size_t ahead, const std::uint8_t* bytes, std::int16_t* out, std::uint32_t& at_reopen) {
+    start(ahead);
+    CHECK(music::play("music/tune").ok());
+    for (int i = 0; i < 5; ++i) CHECK(play_frame());
+    if (bytes != nullptr) fake::replace_asset("music/tune.wav", bytes, wav_size());
+    nnh::detail::music_reload_reopen(0, "music/tune.wav");
+    fake::stream_log(0, at_reopen);
+    for (int i = 0; i < 60; ++i) CHECK(play_frame());
+    const std::uint32_t n = copy_log(0, out, 64 * 1024);
+    nnh::shutdown();
+    return n;
+}
+
+} // namespace
+
+NNH_TEST(music_reloaded_file_with_other_bytes_reads_them_ahead) {
+    if constexpr (!nnh::build::kDevToolsEnabled) return;
+    static std::int16_t kept[2 * 64 * 1024];
+    static std::int16_t plain[2 * 64 * 1024];
+    static std::int16_t ahead[2 * 64 * 1024];
+    std::uint32_t at_kept = 0, at_plain = 0, at_ahead = 0;
+    const std::uint32_t k = reload_run(0, nullptr, kept, at_kept);
+    const std::uint32_t a = reload_run(0, negated_wav(), plain, at_plain);
+    const std::uint32_t b = reload_run(kAhead, negated_wav(), ahead, at_ahead);
+    CHECK(a == b && at_plain == at_ahead && a > at_plain + 533);
+    CHECK(std::memcmp(plain, ahead, static_cast<std::size_t>(a) * 2 * sizeof(std::int16_t)) == 0);
+    // The new file's samples are what plays after the reopen (not the old ones a stale ring would hold).
+    CHECK(k == a && std::memcmp(kept + 2 * a - 2 * 533, plain + 2 * a - 2 * 533, 2 * 533 * sizeof(std::int16_t)) != 0);
+}
+
+NNH_TEST(music_crossfade_plays_the_same_samples_with_read_ahead) {
+    static std::int16_t logs[2][2][2 * 64 * 1024];
+    std::uint32_t counts[2][2] = {};
+    for (int run = 0; run < 2; ++run) {
+        start(run == 0 ? 0 : kAhead);
+        CHECK(music::play("music/song").ok());
+        for (int i = 0; i < 20; ++i) CHECK(play_frame());
+        CHECK(music::crossfade("music/tune", 1.0f).ok()); // both streams read (ahead) at once
+        for (int i = 0; i < 90; ++i) CHECK(play_frame());
+        for (int s = 0; s < 2; ++s) counts[run][s] = copy_log(s, logs[run][s], 64 * 1024);
+        nnh::shutdown();
+    }
+    for (int s = 0; s < 2; ++s) {
+        CHECK(counts[0][s] > 20 * 533 && counts[0][s] == counts[1][s]);
+        CHECK(std::memcmp(logs[0][s], logs[1][s], static_cast<std::size_t>(counts[0][s]) * 2 * sizeof(std::int16_t)) == 0);
+    }
 }

@@ -5,14 +5,14 @@
 //     L / R crossfade to the calm / action track · Up/Down choose a volume · Left/Right change it
 //     SELECT pause the effects · a touch on the bottom screen: the speech page · START exit
 //   Speech page (speech_scene.hpp): A talk · B cut · X pause the channel · Y click · L back · R bench · SELECT self-check
-//     Down: the HOME and sleep check (suspend_scene.hpp)
+//     Down: the read-ahead check, then HOME and sleep (suspend_scene.hpp)
 //   SELECT + L debug overlay (frame time)
 //
 // AUDIO_DEMO picks the first page: mixer (default), speech, check (the self-check, then exit), bench, suspend.
 // Screenshots (Debug/Development):
 //   NNH_EXIT_AFTER_FRAMES=60 NNH_SCREENSHOT=build/audio.png build/pc-debug/examples/audio/audio.exe
 //   AUDIO_DEMO=speech NNH_EXIT_AFTER_FRAMES=60 NNH_SCREENSHOT=build/speech.png build/pc-debug/examples/audio/audio.exe
-// Test scripts: nnh run audio [--pc] --script examples/audio/tests/speech.nnhs (and bench.nnhs; suspend.nnhs on the
+// Test scripts: nnh run audio [--pc] --script examples/audio/tests/speech.nnhs (and bench.nnhs, verify.nnhs; suspend.nnhs on the
 // console with --keep-open)
 
 #include <cstdlib>

@@ -1797,7 +1797,9 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/motion3d.cmake) # spec 042: 3D motion and co
 # into nnh::platform_fake), its operation-stream fuzz target (a mini-fuzz here, libFuzzer on Linux), and music on a
 # platform that reads ahead.
 target_sources(nnh_tests PRIVATE platform_shared/test_read_ahead_ring.cpp fuzz/test_fuzz_read_ahead.cpp
-                                 audio/test_music_read_ahead.cpp)
+                                 audio/test_music_read_ahead.cpp
+                                 audio/test_music_read_ahead_faults.cpp
+                                 audio/read_ahead_fixture.cpp)
 target_include_directories(nnh_tests PRIVATE ${PROJECT_SOURCE_DIR}/engine/platforms/shared)
 target_sources(nnh_fuzz_targets PRIVATE fuzz/fuzz_read_ahead.cpp)
 target_include_directories(nnh_fuzz_targets PRIVATE ${PROJECT_SOURCE_DIR}/engine/platforms/shared)

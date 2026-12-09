@@ -15,6 +15,9 @@ bool reload_stream_open(const char* data_path, AssetStream& out) {
     out = 0;
     if (n <= 0 || static_cast<std::size_t>(n) >= sizeof full) return false;
     std::FILE* file = std::fopen(full, "rb");
+    // Unbuffered, as asset_open()'s: each read goes straight to the SD card in one call (newlib's buffer would split
+    // it), and no buffer is allocated by a read-ahead thread's first read (D75).
+    if (file != nullptr) std::setvbuf(file, nullptr, _IONBF, 0);
     out = reinterpret_cast<AssetStream>(file);
     return file != nullptr;
 }

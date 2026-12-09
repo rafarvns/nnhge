@@ -64,6 +64,11 @@ NNH_TEST(pass_fixed_slots_follow_the_loaders_of_each_layout) {
 // A layout that reads fewer bytes than the mesh's vertex holds (the colours of a mesh drawn with vertex_colors =
 // false) names the rest as padding: without it the Old 3DS drew nothing (models probe "layouts", layout 0 of a mesh
 // with colours and no uv).
+// Every layout the meshes can have (strides 12, 16, 20; the pass drops only the colour), pinned at compile time too.
+static_assert(nnh::platform::ctr::vertex_buffer_layout(0, 16).permutation == 0xC10u);
+static_assert(nnh::platform::ctr::vertex_buffer_layout(1, 20).permutation == 0xC210u);
+static_assert(nnh::platform::ctr::loader_count(3) == 4);
+
 NNH_TEST(pass_vertex_buffer_layout_pads_the_bytes_a_layout_skips) {
     using nnh::platform::ctr::vertex_buffer_layout;
     const auto plain = vertex_buffer_layout(0, 12); // position, normal

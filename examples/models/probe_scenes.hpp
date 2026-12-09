@@ -26,11 +26,13 @@ public:
     /// uv and vertex colours (3), the checker quad again (1), a quad with vertex colours and no uv (2), the layout-3
     /// quad again and that last quad drawn with vertex_colors = false (0). Each must show its own colour: on the 3DS a
     /// layout-3 draw overwrites the fixed white colour of the next layout-1 or layout-0 draw unless the pass sends the
-    /// fixed attributes again when the layout changes (pass3d_3ds.cpp).
+    /// fixed attributes again when the layout changes (pass3d_3ds.cpp). Last, a strip of the uv + colour quad with
+    /// vertex_colors = false (layout 1 reading 16 of its 20 bytes): yellow on the 3DS only with the padding component
+    /// (vertex_buffer_layout(); layout 0's cyan quad tests the same for 12 of 16 bytes).
     static constexpr int kScenes = 9;
     static constexpr int kLayoutsScene = 6;
     static constexpr int kBottomScene = kScenes - 1; ///< the one scene drawn on the bottom screen
-    static constexpr int kMaxProbes = 6;
+    static constexpr int kMaxProbes = 7;
 
     /// Makes the scenes' own meshes (a textured quad, a fine sphere, plain quads, vertex-coloured quads).
     /// @return false on failure.

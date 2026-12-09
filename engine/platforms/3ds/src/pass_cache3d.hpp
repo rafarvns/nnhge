@@ -5,8 +5,9 @@
 // every C3D_GetBufInfo), the uv decode and colour scale uniforms (8 words together, so the matrices' upload stays one
 // run) and the texture (C3D_TexBind makes citro3d set the unit again and clear the GPU's texture cache). Reset at the
 // start of every pass: citro2d changes the same state between passes. The fixed attributes are not cached: they are
-// sent with every layout change (fixed_attribute_slots, FB-053). Pure (no citro3d), tested on the PC
-// (tests/platform_3ds/test_pass_cache3d.cpp).
+// sent with every layout change (fixed_attribute_slots, FB-053). The attribute layout's helpers live here too: the
+// fixed slots and the vertex buffer's components with their padding (vertex_buffer_layout). Pure (no citro3d), tested
+// on the PC (tests/platform_3ds/test_pass_cache3d.cpp).
 
 #include <cstdint>
 #include <cstring>
@@ -19,6 +20,11 @@ namespace nnh::platform::ctr {
 /// — not the shader's input register. A slot that is a loader in one layout loses its fixed value on the PICA200, so
 /// the pass sends both values again whenever the layout changes (FB-053: a uv + colour mesh drawn between two meshes
 /// without colours left the second one reading garbage).
+/// The vertex buffer loaders of a mesh layout (flags: uv = 1, colour = 2): position and normal, then uv, then colour.
+constexpr int loader_count(std::uint8_t flags) {
+    return 2 + ((flags & 1) != 0 ? 1 : 0) + ((flags & 2) != 0 ? 1 : 0);
+}
+
 struct FixedSlots {
     int uv = -1;
     int colour = -1;
@@ -26,7 +32,7 @@ struct FixedSlots {
 
 constexpr FixedSlots fixed_attribute_slots(std::uint8_t flags) {
     FixedSlots s;
-    int next = 2 + ((flags & 1) != 0 ? 1 : 0) + ((flags & 2) != 0 ? 1 : 0); // after the loaders
+    int next = loader_count(flags); // the fixed slots come after the loaders
     if ((flags & 1) == 0) s.uv = next++;
     if ((flags & 2) == 0) s.colour = next;
     return s;
@@ -37,17 +43,19 @@ constexpr FixedSlots fixed_attribute_slots(std::uint8_t flags) {
 /// with vertex_colors = false skips its last 4). On the PICA200 the components must fill the stride: without the
 /// padding component (0xC = 4 bytes ... 0xF = 16) the Old 3DS drew nothing (models probe "layouts", layout 0).
 struct VertexBufferLayout {
-    int count = 0;              ///< components, padding included
+    int count = 0;                 ///< components, padding included
     std::uint64_t permutation = 0; ///< one nibble per component, first in the lowest
 };
 
 constexpr VertexBufferLayout vertex_buffer_layout(std::uint8_t flags, int stride) {
     VertexBufferLayout l;
-    l.count = 2 + ((flags & 1) != 0 ? 1 : 0) + ((flags & 2) != 0 ? 1 : 0);
+    l.count = loader_count(flags);
     for (int i = 0; i < l.count; ++i) l.permutation |= static_cast<std::uint64_t>(i) << (4 * i);
     const int read = 12 + 4 * (l.count - 2); // position 8, normal 4, uv 4, colour 4
-    for (int pad = stride - read; pad > 0; pad -= 16) {
-        const int bytes = pad < 16 ? pad : 16; // multiples of 4: the vertex format keeps every attribute 4-aligned
+    // The vertex format keeps every attribute 4-aligned, so the bytes skipped are a multiple of 4; any other count
+    // names no padding component and gets none (the test's static_asserts pin every layout the meshes can have).
+    for (int pad = stride - read; pad >= 4 && pad % 4 == 0; pad -= 16) {
+        const int bytes = pad < 16 ? pad : 16;
         l.permutation |= static_cast<std::uint64_t>(0xB + bytes / 4) << (4 * l.count++);
     }
     return l;

@@ -85,9 +85,9 @@ std::uint32_t MusicTrack::read_memory(std::int16_t* out, std::uint32_t capacity)
     return n;
 }
 
-Result<std::uint32_t> MusicTrack::read_source(std::int16_t* out, std::uint32_t capacity) {
+Result<std::uint32_t> MusicTrack::read_source(std::int16_t* out, std::uint32_t capacity, std::uint32_t& work) {
     switch (source_) {
-    case Source::Ogg: return ogg_reader_.read(out, capacity);
+    case Source::Ogg: return ogg_reader_.read(out, capacity, work);
     case Source::Memory: return read_memory(out, capacity);
     default: return wav_reader_.read(out, capacity);
     }
@@ -105,21 +105,28 @@ Result<void> MusicTrack::seek_source(std::uint64_t frame) {
 }
 
 Result<std::uint32_t> MusicTrack::read(std::int16_t* out, std::uint32_t capacity) {
+    std::uint32_t unlimited = ~std::uint32_t{0};
+    return read(out, capacity, unlimited);
+}
+
+Result<std::uint32_t> MusicTrack::read(std::int16_t* out, std::uint32_t capacity, std::uint32_t& work) {
     const auto ch = static_cast<std::size_t>(channels());
     std::uint32_t total = 0;
     bool just_looped = false;
     while (total < capacity) {
-        auto got = read_source(out + total * ch, capacity - total);
+        auto got = read_source(out + total * ch, capacity - total, work);
         if (!got) return got.error();
         total += got.value();
         if (got.value() > 0) {
             just_looped = false;
             continue;
         }
+        if (work == 0) break; // the budget is spent, not the track
         if (!loop_ || just_looped) break; // the end (or a loop that yields nothing: give up)
         auto sought = [&] {
-            NNH_PROFILE_SCOPE("audio seek"); // the loop's seek (the audio bench reports its worst frame)
-            return seek_source(loop_start_);
+            NNH_PROFILE_SCOPE("audio seek"); // the loop's seek (the audio bench reports its worst frame); an Ogg
+                                             // track's decoding to the loop point is left to the reads (D74)
+            return source_ == Source::Ogg ? ogg_reader_.seek_later(loop_start_) : seek_source(loop_start_);
         }();
         if (!sought) return sought.error();
         just_looped = true;

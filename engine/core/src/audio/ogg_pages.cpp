@@ -69,6 +69,15 @@ bool read_ogg_page(const ByteSource& source, std::uint64_t offset, OggPage& out)
     return parse_ogg_page(header, kHeaderBytes + count, offset, source.size, out) == PageParse::Ok;
 }
 
+/// The checksum of a page held whole in memory (its checksum field counts as zeros).
+bool page_crc_ok(const unsigned char* page, std::uint32_t size) {
+    static const unsigned char kZeros[4] = {};
+    std::uint32_t crc = crc_update(0, page, 22);
+    crc = crc_update(crc, kZeros, 4);
+    crc = crc_update(crc, page + 26, size - 26);
+    return crc == le32(page + 22);
+}
+
 bool ogg_page_crc_ok(const ByteSource& source, const OggPage& page, unsigned char* scratch, std::size_t scratch_size) {
     if (scratch_size < kHeaderBytes) return false;
     std::uint32_t stored = 0;
@@ -86,6 +95,37 @@ bool ogg_page_crc_ok(const ByteSource& source, const OggPage& page, unsigned cha
     return crc == stored;
 }
 
+std::uint64_t find_ogg_page_before(const ByteSource& source, std::uint64_t from, std::uint64_t frame, unsigned char* window,
+                                   std::size_t window_size, std::uint64_t& granule) {
+    // `window` holds the file's bytes [start, start + held): none yet.
+    std::uint64_t best = 0;
+    granule = 0;
+    std::uint64_t start = ~std::uint64_t{0};
+    std::size_t held = 0;
+    for (std::uint64_t at = from; at < source.size;) {
+        OggPage page;
+        PageParse parsed = at >= start && at < start + held
+                               ? parse_ogg_page(window + (at - start), held - static_cast<std::size_t>(at - start), at,
+                                                source.size, page)
+                               : PageParse::NeedMore;
+        if (parsed == PageParse::NeedMore && start != at) { // the header isn't all in the window: a window from it
+            const std::uint64_t left = source.size - at;
+            held = left < window_size ? static_cast<std::size_t>(left) : window_size;
+            start = at;
+            if (!read_exact(source, at, window, held)) break;
+            parsed = parse_ogg_page(window, held, at, source.size, page);
+        }
+        if (parsed != PageParse::Ok) break;
+        if (page.granule >= 0) {
+            if (static_cast<std::uint64_t>(page.granule) > frame) break;
+            best = at;
+            granule = static_cast<std::uint64_t>(page.granule);
+        }
+        at += page.size;
+    }
+    return best;
+}
+
 std::uint64_t ogg_last_granule(const ByteSource& source, unsigned char* scratch, std::size_t scratch_size) {
     // Search backwards, one scratch-sized window at a time, for "OggS" starting a valid page.
     std::uint64_t end = source.size;
@@ -97,6 +137,12 @@ std::uint64_t ogg_last_granule(const ByteSource& source, unsigned char* scratch,
             if (std::memcmp(scratch + i, "OggS", 4) != 0) continue;
             OggPage page;
             const std::uint64_t at = start + i;
+            const PageParse parsed = parse_ogg_page(scratch + i, n - i, at, source.size, page);
+            if (parsed == PageParse::Invalid) continue;
+            if (parsed == PageParse::Ok && page.size <= n - i) { // the whole page is in the window: no read at all
+                if (page.granule >= 0 && page_crc_ok(scratch + i, page.size)) return static_cast<std::uint64_t>(page.granule);
+                continue;
+            }
             if (read_ogg_page(source, at, page) && page.granule >= 0 && ogg_page_crc_ok(source, page, scratch, scratch_size)) {
                 return static_cast<std::uint64_t>(page.granule);
             }

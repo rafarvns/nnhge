@@ -63,6 +63,43 @@ def packets_to_segments(packet):
     return segments
 
 
+def _header_pages(pages):
+    """The number of pages holding the three header packets (identification, comment, setup)."""
+    packets, current, header_pages = 0, b"", 1
+    for _, _, _, _, segments in pages[1:]:
+        header_pages += 1
+        for segment in segments:
+            current += segment
+            if len(segment) < 255:
+                packets += 1
+                current = b""
+        if packets >= 2:
+            break
+    assert packets == 2 and current == b"", "unexpected header layout"
+    return header_pages
+
+
+def share_header_page(src, dst):
+    """Writes `src` to `dst` with the first audio packet moved onto the setup header's page, so that the headers don't
+    end a page (a test fixture: NNHGE's Ogg reader can't rewind such a file in place and parses its headers again)."""
+    with open(src, "rb") as f:
+        pages = read_pages(f.read())
+    h = _header_pages(pages)
+    header_type, granule, serial, sequence, segments = pages[h]
+    assert header_type == 0, "the first audio page continues a packet"
+    first = 0
+    while len(segments[first]) == 255:
+        first += 1
+    moved, rest = segments[:first + 1], segments[first + 1:]
+    assert rest, "the first audio page holds one packet"
+    last = pages[h - 1]
+    assert len(last[4]) + len(moved) <= 255
+    pages[h - 1] = (last[0], last[1], last[2], last[3], last[4] + moved)
+    pages[h] = (header_type, granule, serial, sequence, rest)
+    with open(dst, "wb") as f:
+        f.write(b"".join(write_page(*p) for p in pages))
+
+
 def add_comments(path, tags):
     """Appends `tags` ("KEY=value") to the Vorbis comment header of an Ogg Vorbis file."""
     with open(path, "rb") as f:

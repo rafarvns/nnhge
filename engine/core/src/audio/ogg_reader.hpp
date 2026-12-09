@@ -47,17 +47,25 @@ public:
     /// The LOOPSTART comment tag, in frames, when the file has a valid one.
     bool has_loop_start() const { return has_loop_start_; }
     std::uint64_t loop_start() const { return loop_start_; }
-    /// Index of the frame the next read() returns.
-    std::uint64_t position() const { return position_; }
+    /// Index of the frame the next read() returns (a seek_later() target counts as reached).
+    std::uint64_t position() const { return resync_ ? target_ : position_ + skip_left_; }
     /// Arena bytes stb_vorbis needs for this file.
     std::size_t arena_used() const { return arena_used_; }
+    /// Frames stb_vorbis decoded since open(), those a seek dropped included (tests count the work per frame).
+    std::uint64_t frames_decoded() const { return frames_decoded_; }
 
     /// Decodes up to `capacity` frames into `out` (interleaved, `capacity * channels()` values).
     /// @return frames written; 0 at the end of the file. Errors: IoError, Corrupted, InvalidArgument.
     Result<std::uint32_t> read(std::int16_t* out, std::uint32_t capacity);
+    /// The same, decoding packets only while `work` (frames, lowered by each packet's frames) is above 0: it may stop
+    /// early, before the end, and returns 0 while a seek_later() still needs work (D74: a frame's decode budget).
+    Result<std::uint32_t> read(std::int16_t* out, std::uint32_t capacity, std::uint32_t& work);
 
     /// The next read() starts at `frame` (<= length()). Errors: InvalidArgument, IoError, Corrupted.
     Result<void> seek(std::uint64_t frame);
+    /// seek() without its decoding: it finds the page (cached) and restarts there; the reads that follow decode up to
+    /// `frame` and drop what comes before it, under their `work`. Errors: InvalidArgument, IoError, Corrupted.
+    Result<void> seek_later(std::uint64_t frame);
     /// Finds now (load time) the page a later seek(`frame`) resumes from, so that seek reads no page headers: a loop
     /// point. Decoding goes on where it was. Errors: InvalidArgument (not open, past the end), IoError.
     Result<void> prepare_seek(std::uint64_t frame);
@@ -68,7 +76,13 @@ private:
     Result<void> rewind();
     Result<bool> fill_input();
     Result<bool> decode_packet();
-    Result<void> skip_frames(std::uint64_t count);
+    /// Decodes towards a seek_later() target while `work` lasts. @return true once read() is at the target.
+    Result<bool> settle(std::uint32_t& work);
+    /// Lowers `work` by the frames of the packet just decoded.
+    void spend(std::uint32_t& work) const {
+        const auto n = static_cast<std::uint32_t>(pending_count_);
+        work -= n < work ? n : work;
+    }
     Result<std::uint64_t> find_page_before(std::uint64_t frame, std::uint64_t& granule);
     void read_tags();
 
@@ -82,8 +96,12 @@ private:
     std::uint64_t loop_start_ = 0;
     bool has_loop_start_ = false;
     std::size_t arena_used_ = 0;
+    std::uint64_t frames_decoded_ = 0;
 
-    std::uint64_t position_ = 0;  ///< next frame read() returns
+    std::uint64_t position_ = 0;  ///< next frame decoded output gives (before any frames still to skip)
+    std::uint64_t target_ = 0;    ///< a seek_later() frame, while resync_
+    std::uint64_t skip_left_ = 0; ///< frames to drop before read() returns any
+    bool resync_ = false;         ///< restarted at a page: stb_vorbis doesn't know its position yet
     std::uint64_t file_at_ = 0;   ///< file offset of input_[input_size_]
     std::uint64_t audio_start_ = 0; ///< file offset of the first audio page
     bool rewindable_ = false;     ///< the first audio packet starts a page: rewind() needs no new setup

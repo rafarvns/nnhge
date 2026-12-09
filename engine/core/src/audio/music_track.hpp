@@ -31,10 +31,15 @@ public:
     bool from_memory() const { return source_ == Source::Memory; }
     /// True for an Ogg track: reading decodes, so streaming spreads it over frames (D74). WAV and memory read whole.
     bool compressed() const { return source_ == Source::Ogg; }
+    /// Frames the Ogg decoder decoded so far, those a loop seek dropped included (0 for WAV and memory; tests).
+    std::uint64_t frames_decoded() const { return source_ == Source::Ogg ? ogg_reader_.frames_decoded() : 0; }
 
     /// Up to `capacity` frames; at the end it continues from the loop point when looping.
     /// @return frames; fewer than `capacity` only at the end of a track that doesn't loop.
     Result<std::uint32_t> read(std::int16_t* out, std::uint32_t capacity);
+    /// The same under a decode budget (D74): an Ogg track decodes packets, loop seeks' dropped frames included, only
+    /// while `work` (frames) is above 0. With `work` spent it may return fewer than `capacity` before the end.
+    Result<std::uint32_t> read(std::int16_t* out, std::uint32_t capacity, std::uint32_t& work);
 
     /// The track position after `played` frames from its start (loops counted).
     std::uint64_t position_at(std::uint64_t played) const;
@@ -51,7 +56,7 @@ private:
         std::uint32_t cursor = 0;
     };
 
-    Result<std::uint32_t> read_source(std::int16_t* out, std::uint32_t capacity);
+    Result<std::uint32_t> read_source(std::int16_t* out, std::uint32_t capacity, std::uint32_t& work);
     Result<void> seek_source(std::uint64_t frame);
     Result<void> check_loop(std::uint64_t loop_start);
     std::uint32_t read_memory(std::int16_t* out, std::uint32_t capacity);

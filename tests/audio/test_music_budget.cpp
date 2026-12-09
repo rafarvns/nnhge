@@ -86,15 +86,52 @@ NNH_TEST(music_ogg_decodes_at_most_its_budget_per_frame) {
     for (int n = 1; n <= 240; ++n) { // 4 s: three loops
         const std::uint64_t before = decoded();
         const std::uint32_t now = played_in_frame(n);
+        const std::uint32_t queued = fake::state().streams[0].queued;
+        const bool low = stream_low(queued > now ? queued - now : 0, 4096); // a loop seek's skip can get it there
         CHECK(play_frame(now));
         played += now;
         const std::uint64_t step = decoded() - before;
-        most = step > most ? step : most;
+        if (!low) most = step > most ? step : most;
         starved = starved || fake::state().streams[0].queued == 0;
         const std::uint64_t at = played < kSongFrames ? played : 12345 + (played - kSongFrames) % (kSongFrames - 12345);
         position_ok = position_ok && std::fabs(music::position() - static_cast<float>(at) / 32000.0f) < 1e-5f;
     }
     CHECK(most > 0 && most <= 667);
+    CHECK(!starved && position_ok);
+    nnh::shutdown();
+}
+
+NNH_TEST(music_ogg_loop_seek_spreads_its_skip_over_frames) {
+    start();
+    CHECK(music::play("music/song").ok()); // looping: the loop seek resumes at a page before 12345 and skips to it
+    const auto& track = nnh::detail::tracks::g_slots[0].track;
+    std::uint64_t played = 0;
+    std::uint64_t most_budgeted = 0; // the frames whose fill found the queue above the low mark
+    std::uint64_t most = 0;
+    bool starved = false;
+    bool position_ok = true;
+    for (int n = 1; n <= 240; ++n) { // three loops
+        const std::uint64_t before = track.frames_decoded();
+        const std::uint32_t now = played_in_frame(n);
+        const std::uint32_t queued = fake::state().streams[0].queued;
+        const bool low = stream_low(queued > now ? queued - now : 0, 4096);
+        CHECK(play_frame(now));
+        played += now;
+        const std::uint64_t step = track.frames_decoded() - before;
+        most = step > most ? step : most;
+        if (!low) most_budgeted = step > most_budgeted ? step : most_budgeted;
+        starved = starved || fake::state().streams[0].queued == 0;
+        const std::uint64_t at = played < kSongFrames ? played : 12345 + (played - kSongFrames) % (kSongFrames - 12345);
+        position_ok = position_ok && std::fabs(music::position() - static_cast<float>(at) / 32000.0f) < 1e-5f;
+    }
+    // Decoded per frame, a loop seek's dropped frames included: the budget plus at most one packet (1024 frames for this
+    // file's long blocks), checked before each packet.
+    CHECK(most_budgeted > 0 && most_budgeted <= 667 + 1024);
+    // This file's loop seek decodes two pages (about 12 200 frames) before the loop point: more than the budget's quarter
+    // of headroom covers, so the queue reaches the low mark and the rest is finished whole (D74). Decoded all at once
+    // it was 12 864 frames in one frame; spread, at most one buffer and the rest of the skip.
+    CHECK(most <= 4096 + 2048);
+    CHECK(track.frames_decoded() > decoded()); // the loop seeks decoded frames they dropped
     CHECK(!starved && position_ok);
     nnh::shutdown();
 }

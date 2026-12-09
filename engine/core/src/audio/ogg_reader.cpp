@@ -73,6 +73,9 @@ void OggDecoder::close() {
     loop_start_ = 0;
     has_cache_ = false;
     rewindable_ = false;
+    frames_decoded_ = 0;
+    resync_ = false;
+    skip_left_ = 0;
     pending_count_ = pending_at_ = 0;
 }
 
@@ -84,6 +87,8 @@ Result<void> OggDecoder::start_decoder() {
     source_done_ = false;
     pending_count_ = pending_at_ = 0;
     position_ = 0;
+    resync_ = false;
+    skip_left_ = 0;
     const stb_vorbis_alloc alloc{reinterpret_cast<char*>(arena_), static_cast<int>(arena_size_)};
     for (;;) {
         auto more = fill_input();
@@ -141,6 +146,7 @@ Result<bool> OggDecoder::decode_packet() {
         }
         input_used_ += static_cast<std::size_t>(used);
         if (samples > 0) {
+            frames_decoded_ += static_cast<std::uint64_t>(samples);
             pending_ = output;
             pending_count_ = samples;
             pending_at_ = 0;
@@ -150,13 +156,23 @@ Result<bool> OggDecoder::decode_packet() {
 }
 
 Result<std::uint32_t> OggDecoder::read(std::int16_t* out, std::uint32_t capacity) {
+    std::uint32_t unlimited = ~std::uint32_t{0};
+    return read(out, capacity, unlimited);
+}
+
+Result<std::uint32_t> OggDecoder::read(std::int16_t* out, std::uint32_t capacity, std::uint32_t& work) {
     if (vorbis_ == nullptr) return Error::make(ErrorCode::InvalidArgument, "Ogg decoder not open");
+    auto settled = settle(work);
+    if (!settled) return settled.error();
+    if (!settled.value()) return 0u;
     std::uint32_t written = 0;
     while (written < capacity && position_ < length_) {
         if (pending_at_ == pending_count_) {
+            if (work == 0) break;
             auto decoded = decode_packet();
             if (!decoded) return decoded.error();
             if (!decoded.value()) break;
+            spend(work);
             continue;
         }
         std::uint64_t n = static_cast<std::uint64_t>(pending_count_ - pending_at_);

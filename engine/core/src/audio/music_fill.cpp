@@ -46,9 +46,10 @@ void fill(int i, Fill how) {
         std::uint32_t want = s.capacity - s.filled;
         if (!low && want > budget) want = budget;
         const auto channels = static_cast<std::size_t>(s.track.channels());
+        std::uint32_t work = low ? kNoBudget : budget; // frames it may decode, a loop seek's dropped ones included
         auto got = [&] {
             NNH_PROFILE_SCOPE("audio decode"); // decoding or converting, its reads and loop seeks
-            return s.track.read(s.buffer + static_cast<std::size_t>(s.filled) * channels, want);
+            return s.track.read(s.buffer + static_cast<std::size_t>(s.filled) * channels, want, work);
         }();
         if (!got) {
             NNH_LOG_WARN(audio, "music stopped early: %s", got.error().message);
@@ -56,8 +57,11 @@ void fill(int i, Fill how) {
             return submit(i, s); // what was decoded before still plays
         }
         s.filled += got.value();
-        if (budget != kNoBudget) budget -= got.value() < budget ? got.value() : budget;
-        if (got.value() < want) s.finishing = true; // the end of a track that doesn't loop
+        if (budget != kNoBudget) { // both the frames given and those decoded count
+            budget -= got.value() < budget ? got.value() : budget;
+            if (!low && work < budget) budget = work;
+        }
+        if (got.value() < want && work > 0) s.finishing = true; // the end of a track that doesn't loop (else: budget)
         if (s.filled < s.capacity && !s.finishing) return; // the budget is spent: the buffer goes on next frame
         submit(i, s);
     }

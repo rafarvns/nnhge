@@ -30,6 +30,12 @@ PageParse parse_ogg_page(const unsigned char* bytes, std::size_t n, std::uint64_
 /// Whether the page's checksum matches its bytes (read through `scratch`).
 bool ogg_page_crc_ok(const ByteSource& source, const OggPage& page, unsigned char* scratch, std::size_t scratch_size);
 
+/// The last page from `from` on whose granule is at most `frame` (0 if none), scanning the pages in windows of
+/// `window_size` (>= 282: the largest page header) bytes read into `window`; its granule goes to `granule`. The scan
+/// stops at a page that isn't well formed, the end of the source or a failed read.
+std::uint64_t find_ogg_page_before(const ByteSource& source, std::uint64_t from, std::uint64_t frame, unsigned char* window,
+                                   std::size_t window_size, std::uint64_t& granule);
+
 /// Granule of the last complete page with a valid checksum and a granule: the file's length in frames.
 /// 0 if there is none.
 std::uint64_t ogg_last_granule(const ByteSource& source, unsigned char* scratch, std::size_t scratch_size);

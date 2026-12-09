@@ -9,6 +9,10 @@ namespace nnh::platform::pc {
 /// A texture's RGBA pixels for the rasteriser (read back once, freed with the texture). Empty when unknown.
 raster3d::TextureView texels3d(TextureHandle handle);
 
+/// Spec 039: the texels a texture_update() wrote (RGBA rows `pitch` bytes apart), copied into the rasteriser's texels when
+/// they were read back already (otherwise the first read-back sees them).
+void texels3d_update(TextureHandle handle, int x, int y, int w, int h, const std::uint8_t* rgba, int pitch);
+
 /// eyes_pc.cpp: frees the right eye's target and puts the top screen's own back (video3d_shutdown).
 void eyes_shutdown();
 

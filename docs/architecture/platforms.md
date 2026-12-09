@@ -41,6 +41,14 @@ the linker ([patterns.md](patterns.md)).
 
 Games link one target, `nnh::engine`, which is `nnh::core` + the selected platform.
 
+Spec 039 (D69, implemented): video has `texture_update` (a rectangle of an RGBA or coverage texture made by the
+platform, written when the GPU uses no submitted frame: 3DS Morton-order writes in linear memory and a data-cache
+flush of the tile rows touched, PC `SDL_UpdateTexture` and the CPU rasteriser's copy, the fake its copies) and
+`texture_read_alpha` (coverage read back exactly: the 3DS from its `GPU_LA4` nibbles, the PC from a kept copy), each
+in its own file per platform (`texture_update_<system>.cpp`) and declared at the end of `video.hpp`; a game that
+never changes a texture or caches a text links neither. Conformance: `test_texture_update_fake.cpp`,
+`test_texture_update_pc.cpp`.
+
 Spec 029 (D49/D50, implemented): video has `texture_create_alpha` (8-bit coverage in multiples of 17, drawn as white
 texels of that alpha: 3DS `GPU_LA4`, PC RGBA8 accounted as 1 byte per pixel, the fake a copy) and system has
 `system_language()` (a BCP 47-style tag: 3DS CFGU language and region, PC `NNH_SIM_LANGUAGE` or `language.ini`, fake

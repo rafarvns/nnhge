@@ -467,7 +467,19 @@ spec; the order below is a proposal.
      [reviewed](reviews/2026-12-08-spec-041.md) and checked on Linux; pending: on the Old 3DS XL `comfort.nnhs` (sum, readout, five PNGs, six yes/no answers),
      `comfort_bench.nnhs` (costs into gfx3d.md) and `stereo.nnhs`/`presentation.nnhs` again; part B (stereo for
      2D-only games) after that console run
-   - [ ] [039 Cached text and textures that change](../specs/039-cached-text-and-dynamic-textures/spec.md)
+   - [x] [039 Cached text and textures that change](../specs/039-cached-text-and-dynamic-textures/spec.md): implemented,
+     **console checks pending** (part A, 2026-12-08: D68, D69; [reviewed](reviews/2026-12-08-spec-039.md), Linux checks passed; [plan](../specs/039-cached-text-and-dynamic-textures/plan.md),
+     [tasks](../specs/039-cached-text-and-dynamic-textures/tasks.md)): the experimental [text cache](api/text-cache.md)
+     (texts composed once into coverage pages, one quad per line and layer with `draw_text`'s pixels, colours at the draw,
+     windows of wrapped lines, glyphs when full with a log of what would have been enough, languages and font reloads
+     followed through a core text counter) and [textures changed in code](api/texture-pixels.md) (`create_texture`,
+     `update_texture`; the contract's `texture_update` and `texture_read_alpha`); the `.nnhs` line
+     `expect-same-picture`; `examples/text` cached page (`cached.nnhs` PASS in the simulator: glyphs and cache the same
+     picture) and HUD bench, `examples/pixels` (self-check `FBD3587B`, `check.nnhs` PASS: an update after the frame's
+     draws shows in that frame, in 2D and on a 3D material); pending: on the Old 3DS XL `cached.nnhs`,
+     `cached_bench.nnhs` (the cached HUD ≥ 1 ms cheaper a frame, caching 200 characters), `pixels` `check.nnhs` and
+     `bench.nnhs` (the Q9 spike: the cost per pixel and of the flush), numbers into the API pages; part B (UI labels,
+     font roles, colour fonts) after that run
    - [ ] [038 Measuring a frame](../specs/038-measuring-a-frame/spec.md)
    - [ ] [042 3D motion and collision](../specs/042-3d-motion-and-collision/spec.md)
 2. **M9 — 3DS hardware features.** Interfaces that cover every 3DS feature a homebrew game can use. Each one follows

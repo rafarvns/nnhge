@@ -1,0 +1,5 @@
+# The cached page's Latin body font (spec 039): the OFL subset at 16 px.
+source = "src/NNHExampleSansJP.otf"
+size = 16
+chars = ["ascii", "latin1"]
+licence = "licences/OFL-NNHExampleSansJP.txt"

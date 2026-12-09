@@ -17,6 +17,7 @@ add_library(nnh_platform_fake STATIC
     src/remote_fake.cpp
     src/system_fake.cpp
     src/texture_alpha_fake.cpp
+    src/texture_update_fake.cpp
     src/time_fake.cpp
     src/video_fake.cpp
     src/video3d_fake.cpp

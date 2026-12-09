@@ -77,6 +77,7 @@ bool texture_create_rgba(const void* pixels, int width, int height, TextureInfo&
     out.bytes = static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 4;
     ++mutable_state().live_textures;
     ++mutable_state().rgba_textures_created;
+    mutable_state().last_rgba_texture = out.handle;
     platform_fake::detail::texture_recorded(out.handle, width, height, pixels);
     return true;
 }

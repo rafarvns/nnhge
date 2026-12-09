@@ -1,15 +1,38 @@
 // text: the built-in NNHGE font — the same pixels on every system (spec 005).
 // The whole character set, Portuguese with accents, alignment, scale, shadow and a box sized by
 // measuring the text. START exits.
+// Spec 039 (cached text): Y opens the cached page — a table of texts in the built-in font and in game fonts, drawn by
+// glyphs on even frames and from a TextCache on odd ones, the same picture (cached_page.cpp) — and X the HUD bench
+// (hud_bench.cpp); B goes back. TEXT_DEMO=cached|cached_bench opens one of them (the bench then exits).
 //
 // Screenshot (Debug/Development): NNH_EXIT_AFTER_FRAMES=10 NNH_SCREENSHOT=build/text.png \
 //   build/pc-debug/examples/text/text.exe
+// Test scripts: nnh run text [--pc] --script examples/text/tests/cached.nnhs (and cached_bench.nnhs)
+
+#include <cstdlib>
+#include <cstring>
+#include <new>
 
 #include <nnh/app.hpp>
 #include <nnh/gfx.hpp>
 #include <nnh/input.hpp>
 
+#include "text_demo.hpp"
+
+NNH_LOG_CHANNEL(demo);
+
 namespace {
+
+bool env_is(const char* name, const char* value) {
+    const char* v = std::getenv(name);
+    return v != nullptr && std::strcmp(v, value) == 0;
+}
+
+/// The cached pages, on the heap (the 3DS main-thread stack is small).
+struct Pages {
+    CachedPage cached;
+    HudBench bench;
+};
 
 using nnh::Screen;
 using nnh::TextAlign;
@@ -83,11 +106,31 @@ int main() {
     nnh::gfx::set_clear_color(Screen::Bottom, nnh::rgb(24, 24, 32));
     static char charset[512];
     build_charset(charset);
+    auto* pages = new (std::nothrow) Pages;
+    const bool bench_alone = env_is("TEXT_DEMO", "cached_bench");
+    if (pages != nullptr && env_is("TEXT_DEMO", "cached")) cached_open(pages->cached);
+    if (pages != nullptr && bench_alone) hud_open(pages->bench);
     while (nnh::frame()) {
+        if (pages != nullptr && (pages->cached.open || pages->bench.open)) { // spec 039's pages
+            if (nnh::input::pressed(nnh::Button::B)) {
+                if (pages->cached.open) cached_close(pages->cached);
+                if (pages->bench.open) hud_close(pages->bench);
+                continue;
+            }
+            if (pages->cached.open) cached_frame(pages->cached);
+            if (pages->bench.open && !hud_frame(pages->bench)) {
+                hud_close(pages->bench);
+                if (bench_alone) break;
+            }
+            continue;
+        }
         if (nnh::input::pressed(nnh::Button::Start)) break;
+        if (pages != nullptr && nnh::input::pressed(nnh::Button::Y)) cached_open(pages->cached);
+        if (pages != nullptr && nnh::input::pressed(nnh::Button::X)) hud_open(pages->bench);
         draw_top(charset);
         draw_bottom();
     }
+    delete pages; // the caches and fonts go back before shutdown() counts what is left
     nnh::shutdown();
     return 0;
 }

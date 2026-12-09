@@ -79,4 +79,14 @@ raster3d::TextureView texels3d(TextureHandle handle) {
     return {t->rgba, t->width, t->height};
 }
 
+void texels3d_update(TextureHandle handle, int x, int y, int w, int h, const std::uint8_t* rgba, int pitch) {
+    auto* texture = reinterpret_cast<SDL_Texture*>(handle);
+    if (texture == nullptr) return;
+    auto* t = static_cast<Texels*>(SDL_GetPointerProperty(SDL_GetTextureProperties(texture), kProperty, nullptr));
+    if (t == nullptr || x < 0 || y < 0 || x + w > t->width || y + h > t->height) return;
+    for (int row = 0; row < h; ++row)
+        std::memcpy(t->rgba + (static_cast<std::size_t>(y + row) * t->width + x) * 4,
+                    rgba + static_cast<std::size_t>(row) * pitch, static_cast<std::size_t>(w) * 4);
+}
+
 } // namespace nnh::platform::pc

@@ -12,6 +12,7 @@
 #include "nnh/assets.hpp"
 #include "nnh/memory.hpp"
 #include "reload/reload_kind.hpp"
+#include "text/text_epoch.hpp"
 
 namespace nnh::detail::loc {
 namespace {
@@ -116,6 +117,7 @@ void commit(const ReloadItem&, void* state) {
         s.header = p->header;
         s.languages = reinterpret_cast<const LanguageRecord*>(s.manifest + s.header.off_languages);
     }
+    ++g_text_epoch.strings; // spec 039: text caches redraw their keyed entries
     ++s.serial; // text_changed() and the UI's widgets resolve their keys again
     mem::free(p);
     g_prepared = nullptr;

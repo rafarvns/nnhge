@@ -56,6 +56,13 @@ Each failure is also logged on the `gfx` channel with the image name.
 A 3D material names a texture by value with `nnh::texture_id(texture)`; models loaded with `load_mesh` own their
 textures ([mesh.md](mesh.md)). The same size rules apply.
 
+## Changing pixels
+
+A texture can also be made from pixels the game computes and have a rectangle of them replaced later:
+`create_texture` and `update_texture` in `<nnh/texture_pixels.hpp>` (spec 039, experimental:
+[texture-pixels.md](texture-pixels.md#changing-pixels)). The result is an ordinary `Texture`; textures loaded with
+`load_texture` never change.
+
 ## Hot reload (spec 031)
 
 In Debug/Development builds run under `nnh run`, a texture loaded from an asset reloads when its PNG is saved: the same

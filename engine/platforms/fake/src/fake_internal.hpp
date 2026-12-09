@@ -52,6 +52,10 @@ void video3d_frame_ended(); // video3d_fake.cpp
 /// 3D pixel tests.
 void texture_recorded(platform::TextureHandle handle, int width, int height, const void* rgba);
 void texture_forgotten(platform::TextureHandle handle);
+/// video3d_fake.cpp (spec 039): the RGBA copy of a texture (width × height × 4), or nullptr for an unknown handle.
+std::uint8_t* texture_rgba(platform::TextureHandle handle, int& width, int& height);
+/// texture_alpha_fake.cpp (spec 039): the coverage copy of a coverage texture, writable, or nullptr.
+std::uint8_t* alpha_coverage(platform::TextureHandle handle, int& width, int& height);
 void language_reset();                                       // language_fake.cpp
 void alpha_reset();                                          // texture_alpha_fake.cpp
 void alpha_texture_forgotten(platform::TextureHandle handle); // texture_alpha_fake.cpp

@@ -1,0 +1,25 @@
+# Spec 039 AC-2, AC-9: cached text puts the pixels draw_text puts (nnh: PASS).
+#   PC:      nnh run text --pc --script examples/text/tests/cached.nnhs
+#   Console: nnh run text --script examples/text/tests/cached.nnhs   (Homebrew Launcher open, press Y)
+# Y opens the cached page: a table of texts — the built-in font at scales 1 to 4, shadows, three alignments, wrapped and
+# cut texts, a HUD line, under a camera at zoom 1; a baked game font, an outlined title, a BMFont and Japanese — drawn by
+# glyphs on even frames and from one TextCache on odd frames. Two pairs of consecutive frames must be the same pictures
+# on both screens. The sum covers each entry's lines and size and the cache's numbers (the console's must be the
+# simulator's).
+fail-on "] E "
+fail-on "drew with glyphs"
+
+wait 30
+tap Y
+expect "text: cached page (18 cases, 24 strips, 315 glyphs composed, 0 fallbacks), sum E3F6CE03" 10
+wait 10
+screenshot first
+screenshot second
+wait 7
+screenshot third
+screenshot fourth
+expect-same-picture first second
+expect-same-picture third fourth
+tap B
+wait 10
+end

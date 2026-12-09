@@ -51,6 +51,14 @@ const std::uint8_t* platform_fake::alpha_texture_coverage(platform::TextureHandl
     return it->second.bytes.data();
 }
 
+std::uint8_t* platform_fake::detail::alpha_coverage(platform::TextureHandle handle, int& width, int& height) {
+    const auto it = coverages().find(handle);
+    if (it == coverages().end()) return nullptr;
+    width = it->second.width;
+    height = it->second.height;
+    return it->second.bytes.data();
+}
+
 void platform_fake::detail::alpha_reset() { coverages().clear(); }
 
 void platform_fake::detail::alpha_texture_forgotten(platform::TextureHandle handle) { coverages().erase(handle); }

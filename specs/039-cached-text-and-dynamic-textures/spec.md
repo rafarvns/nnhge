@@ -1,6 +1,6 @@
 # Spec 039: Cheap static 2D: cached text and textures that change
 
-Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions: each is decided, with its reason, when this spec's plan is written)
+Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions); the eleven open questions decided under that delegation when the plan was written (2026-12-08): [plan](plan.md), [tasks](tasks.md), decisions D68 and D69; **part A implemented 2026-12-08, console checks pending** (cached text, textures from pixels; [reviewed](../../docs/reviews/2026-12-08-spec-039.md) and checked on Linux the same day); part B (UI labels, font roles, colour fonts) after part A's console run
 Author: NNHGE maintainers · Date: 2026-12-07
 Depends on: [spec 004](../004-2d-graphics/spec.md) (textures, the draw list),
 [spec 005](../005-text-and-builtin-font/spec.md) and [spec 029](../029-game-fonts-and-localization/spec.md) (text,
@@ -187,26 +187,113 @@ texture the engine made once** and draws it as one quad per line with the pixels
 
 ## Open questions
 
-- [ ] **Q1 How far this spec goes.** Cached text and pixel updates only (recommended: smaller, and it is what the
+- [x] **Q1 How far this spec goes.** Cached text and pixel updates only (recommended: smaller, and it is what the
   console measurements ask for), or also a draw target or a retained screen? A short console spike could say what
   "keep the bottom screen's last frame" would save and whether the two display buffers allow it.
-- [ ] **Q2 When the pixels are made.** At run time on the console (handles languages, edits and dynamic text; costs
+  **Decided (2026-12-07, delegated by the maintainer):** cached text and pixel updates only, as recommended. The
+  console numbers (constraint II) say the cost is the number of quads, which this spec removes; a draw target and a
+  retained screen stay non-goals, and their spike is not needed by anything here (a later spec may ask for it).
+- [x] **Q2 When the pixels are made.** At run time on the console (handles languages, edits and dynamic text; costs
   load time, to be measured), or at build time from the game's string files (free at load, static texts only)?
   Recommendation: run time.
-- [ ] **Q3 Explicit or automatic.** The game asks for caching (FR-2), or the engine caches `draw_text` calls it
+  **Decided (2026-12-07, delegated by the maintainer):** at run time, at the game's call, as recommended: it follows
+  languages, edits and hot reloads with no build step, and the first game's build-time bake is what this replaces.
+  The cost per glyph is measured on the console (AC-10, pending) and documented.
+- [x] **Q3 Explicit or automatic.** The game asks for caching (FR-2), or the engine caches `draw_text` calls it
   sees repeated? Recommendation: explicit; automatic caching hides memory and cost (constitution V).
-- [ ] **Q4 The page format.** 4-bit coverage as game fonts use, 8-bit, or full colour for colour fonts; and are a
+  **Decided (2026-12-07, delegated by the maintainer):** explicit, as recommended (constitution V): the game creates
+  the cache, adds entries and draws handles; `draw_text` is unchanged.
+- [x] **Q4 The page format.** 4-bit coverage as game fonts use, 8-bit, or full colour for colour fonts; and are a
   text's shadow and outline stored in the same entry or drawn as a second quad?
-- [ ] **Q5 UI labels (FR-12)** in this spec or a later step?
-- [ ] **Q6 Updating loaded textures.** May a texture loaded from an asset be updated too (and what then happens on
+  **Decided (2026-12-07, delegated by the maintainer):** pages are coverage textures made exactly as game font pages
+  are (`texture_create_alpha`: 16 levels, 1 byte a texel on the console), so every glyph texel keeps its value and
+  the built-in font's are 0 or 255. A line is stored at scale 1 as up to two strips, the glyphs' and (for an
+  outlined text) the outline glyphs'; the shadow reuses the glyph strip, drawn one scaled pixel down-right. So a
+  cached line draws as one quad per layer (shadow, outline, glyph), and **all three colours are given at the draw**,
+  not only the text's. Why: the smallest format that holds every glyph exactly, and one entry serves every colour.
+  The one difference this allows from `draw_text` (FR-4) is the order of layers where two characters' pixels
+  overlap: glyph by glyph draws the second character's shadow or outline over the first one's glyph, the cache draws
+  all shadows, then all outlines, then all glyphs. The built-in font never overlaps (8-pixel cells, glyphs inside
+  columns 1–6, the shadow one pixel right), so its texts are identical in every case; for a game font the plan
+  computes the overlapping pixels from the layout and the pixel tests require every other pixel to be equal.
+  A pre-coloured (RGBA) font's text is not cached in part A: it draws with glyphs and counts as a fallback (FR-7).
+- [x] **Q5 UI labels (FR-12)** in this spec or a later step?
+  **Decided (2026-12-07, delegated by the maintainer):** in this spec, as **part B**, built after part A's console
+  run confirms the gain (AC-10): the UI's text seam then draws labels through a given cache. Why: part A is the
+  engine's own text and texture work, already a full step; the UI only consumes it.
+- [x] **Q6 Updating loaded textures.** May a texture loaded from an asset be updated too (and what then happens on
   a hot reload), or only textures made in code?
-- [ ] **Q7 Mesh colours.** The first game wanted per-star brightness on one mesh. Is changing a mesh's vertex
+  **Decided (2026-12-07, delegated by the maintainer):** only textures made in code; an update of a loaded texture
+  asserts (FR-15). Why: no interplay with spec 031's reload to define, and a game that wants to edit a loaded image
+  can make a texture from its pixels.
+- [x] **Q7 Mesh colours.** The first game wanted per-star brightness on one mesh. Is changing a mesh's vertex
   colours part of this spec, a later one, or left to the texture update?
-- [ ] **Q8 Where the API lives**: additions to the stable headers, or a new `<nnh/text_cache.hpp>`?
-- [ ] **Q9 Where pages live on the console** (linear memory or VRAM) and what an upload costs: needs a console
+  **Decided (2026-12-07, delegated by the maintainer):** not in this spec (a non-goal stays one); the texture update
+  covers the case (each star samples its own texel of a small texture the game changes). A later spec may add it.
+- [x] **Q8 Where the API lives**: additions to the stable headers, or a new `<nnh/text_cache.hpp>`?
+  **Decided (2026-12-07, delegated by the maintainer):** two new experimental headers, `<nnh/text_cache.hpp>` and
+  `<nnh/texture_pixels.hpp>`; `<nnh/gfx.hpp>` and `<nnh/texture.hpp>` do not change. A cached draw takes the stable
+  `TextOptions` (its drawing fields), so switching a label over is one call. Why: constitution XII at no cost, and
+  constraint III (the stable headers gain no include).
+- [x] **Q9 Where pages live on the console** (linear memory or VRAM) and what an upload costs: needs a console
   measurement before the plan fixes capacities.
-- [ ] **Q10 Cached text under a zoomed camera.** `Camera2D::zoom` (0.5 to 4) scales text glyph by glyph; a cached
+  **Decided (2026-12-07, delegated by the maintainer):** linear memory, as every texture today: the CPU writes the
+  texels in the GPU's tiled order and flushes the data cache, the platform's own business behind the contract, so a
+  move to VRAM later changes no core code. The capacities are the game's (`TextCacheDesc`) with defaults that hold on
+  the Old 3DS whatever the cost (one 256 × 256 page, 64 KB). **Console spike pending**: `examples/pixels`
+  `bench.nnhs` measures the write cost per pixel and the cost of caching 200 characters; the docs take the numbers.
+- [x] **Q10 Cached text under a zoomed camera.** `Camera2D::zoom` (0.5 to 4) scales text glyph by glyph; a cached
   line is one quad scaled like a sprite. Promise equal pixels at whole zooms (2, 3, 4) too, only "as a sprite of
   those pixels would look" at fractional zooms, or draw cached text with glyphs whenever the zoom is not 1?
-- [ ] **Q11 An entry and its font.** A game font is refcounted and can be released or hot-reloaded. Does an entry
+  **Decided (2026-12-07, delegated by the maintainer):** equal pixels are promised with `ignore_camera` and at zoom 1
+  only; at any other zoom a cached line is drawn as a sprite of those pixels is (no glyph fallback). Why: the
+  smallest promise FR-4 needs, and a zoomed HUD label is rare; the pixel test also runs zoom 2 and reports, so the
+  docs can say what is seen there.
+- [x] **Q11 An entry and its font.** A game font is refcounted and can be released or hot-reloaded. Does an entry
   keep its font alive, fall back to glyphs of the built-in font like a stale `FontRef`, or become an assert?
+  **Decided (2026-12-07, delegated by the maintainer):** the entry does not keep the font alive. Its draw then does
+  what `draw_text` does with that stale `FontRef` (the built-in font's glyphs), counted as a fallback. A hot reload of
+  the font redraws the entry's pixels before its next draw (FR-6). Why: `draw_text`'s behaviour, so "the same pixels"
+  still holds, and no hidden lifetime.
+
+## Decisions taken while planning (2026-12-08)
+
+Clarifications of FRs the plan needed, recorded here so the spec stays the reference:
+
+- **FR-3**: "one quad per line" is per layer: a line with a shadow is two quads, with an outline three (a glyph
+  draw is two or three per character).
+- **FR-6**: keys and fonts are followed by the engine without the localization module: the core text module keeps a
+  counter that `loc` bumps when a language switch or a string reload takes effect and the font module bumps on a
+  font reload; a cache compares it at its first call of a frame and redraws its keyed entries (and, after a font
+  reload, its entries in game fonts) then. An entry keeps the `FontRef` it was added with: a language that swaps
+  role fonts needs the game to set the entry again (part B adds font roles).
+- **FR-7**: "full" is the pixels (pages and strips): the handle stays valid and draws with glyphs. The entry records
+  and the bytes for copied texts are capacities the game declares, like a pool's: going past them asserts in
+  Debug/Development and returns an empty handle in Release (nothing can be drawn without a record for its text).
+- **FR-7 log**: written once, at the cache's first call after the frame in which the first fallback happened, so
+  the capacities it names are computed over every text that frame asked for (a replay of the packer).
+- **FR-9**: a cached draw with `max_chars ≥ 0` draws with glyphs (the line coming in), not counted as a fallback.
+- **FR-14**: an update is allowed anywhere on the main thread after `init()`. Inside a frame (the game's update and
+  draw, events, scene update and draw) and before the first frame it costs only the write; between two frames
+  (scene `on_enter`/`on_exit`, transitions' callbacks) the engine first waits for the GPU to finish the frame it is
+  drawing (the wait the next frame would do anyway). Two updates of a texture in one frame: the frame shows the
+  last. After `shutdown()` and from another thread it is a misuse (FR-15).
+- **AC-2**: the simulator's comparison is a new `.nnhs` line, `expect-same-picture NAME_A NAME_B`, which compares two
+  screenshots of the script pixel by pixel (the console run uses it too).
+
+## For the maintainer
+
+Decisions taken for you that you may want to look at again (all in new experimental headers, so each is cheap to
+change):
+
+1. **Shadow and outline layers** (Q4): one quad per layer per line, all three colours at the draw. Where two
+   characters of a game font overlap, the cache draws every glyph over every outline and shadow; glyph by glyph
+   draws a later character's outline over an earlier glyph. The built-in font is identical in every case.
+2. **UI labels are part B** (Q5), after the console says how much a cached HUD saves.
+3. **Pre-coloured fonts are not cached** in part A (Q4): they draw with glyphs and count as fallbacks.
+4. **Only textures made in code can change** (Q6); a loaded one asserts.
+5. **Equal pixels only at zoom 1 and with `ignore_camera`** (Q10).
+6. **An entry's font can go away** (Q11): it then draws like `draw_text` with a stale font (built-in glyphs).
+7. **Updates between frames wait for the GPU** (FR-14): a texture changed in `on_enter` costs one GPU wait.
+8. **Records and copied-text bytes are declared capacities** (FR-7): only the pixels fall back to glyphs when full.
+9. **A new script line** `expect-same-picture` (AC-2), stable from the release that ships it, as the other lines.

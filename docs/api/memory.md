@@ -37,7 +37,7 @@ out of memory in the simulator too.
 | `live_allocations()`, `report_leaks()` | leaks; reported automatically at `nnh::shutdown()` in Debug/Development |
 
 Tags: `NNH_MEM_TAG(name)` defines one, `NNH_MEM_TAG_EXTERN(name)` declares it, `NNH_MEM_TAG_REF(name)`
-passes it. Up to 31 tags are counted separately; more share an "other" slot.
+passes it. Up to 47 tags are counted separately (31 before spec 039); more share an "other" slot.
 
 ## Costs and rules
 
@@ -48,4 +48,6 @@ passes it. Up to 31 tags are counted separately; more share an "other" slot.
   textures: the engine counts each one under the tag `textures` in `Linear` ([texture.md](texture.md)),
   so they show in stats, budgets and the leak report. The built-in font's texture (64 KB, created at
   `init()`) is tag `font`; the 2D draw list is tag `gfx`, the event bus `events`. Decoded sounds are
-  tag `audio` in `Linear`, as are the voice and sound tables on the heap ([audio.md](audio.md)).
+  tag `audio` in `Linear`, as are the voice and sound tables on the heap ([audio.md](audio.md)). A text cache's
+  block (Heap) and its coverage pages (Linear) are tag `text_cache` ([text-cache.md](text-cache.md)); textures made
+  by `create_texture` count under `textures` like loaded ones.

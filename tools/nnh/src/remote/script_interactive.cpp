@@ -88,6 +88,9 @@ void ScriptRunner::typed_step(const Step& step) {
     case Command::FailOn:
         fail_ons_.push_back(Watch{.pattern = step.text, .from = last_frame_, .to = 0, .line = step.line});
         return;
+    case Command::ExpectSamePicture: // spec 039: it compares a script's screenshots once all are in
+        notes_.push_back("line " + std::to_string(step.line) + ": expect-same-picture works in scripts only");
+        return;
     case Command::ExpectValue: { // spec 030: a follow of the value from the next typed frame
         if (!catalog_.complete) {
             notes_.push_back("line " + std::to_string(step.line) + ": the catalogue isn't here yet: try again");

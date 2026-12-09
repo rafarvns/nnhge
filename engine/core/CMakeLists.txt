@@ -602,6 +602,26 @@ set(_nnh_dialogue_sources
     src/dialogue/text_ring.cpp
 )
 target_sources(nnh_core_objects PRIVATE ${_nnh_dialogue_sources})
+# Cheap static 2D (spec 039, D68, D69): textures made and changed in code, and the text cache (pure packing, line strips
+# and composition; entries, drawing, following languages and fonts, the scene binding). Reached only through
+# create_texture/update_texture and TextCache: a game that uses neither links neither.
+set(_nnh_texture_pixels_sources
+    src/gfx/texture_pixels.cpp
+)
+set(_nnh_text_cache_sources
+    src/text/text_epoch.cpp
+    src/text_cache/cache_compose.cpp
+    src/text_cache/cache_create.cpp
+    src/text_cache/cache_draw.cpp
+    src/text_cache/cache_entries.cpp
+    src/text_cache/cache_follow.cpp
+    src/text_cache/cache_scene.cpp
+    src/text_cache/capacity.cpp
+    src/text_cache/compose.cpp
+    src/text_cache/span_alloc.cpp
+    src/text_cache/strip_packer.cpp
+)
+target_sources(nnh_core_objects PRIVATE ${_nnh_texture_pixels_sources} ${_nnh_text_cache_sources})
 # Game fonts (spec 029, D49): the .nnhfont format and validator (pure, shared with nnh-assetc), the page codec, the font
 # table, loading, lookups. Reached only through load_font() (it sets gfx's resolver): a game that never loads a font
 # links none of it.

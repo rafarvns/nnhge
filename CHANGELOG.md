@@ -139,6 +139,13 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
   [models](docs/guides/models.md#comfortable-stereo); spec [041](specs/041-stereo-comfort/spec.md) part A; console
   checks pending). Stable from this release: `screenshot NAME anaglyph` in `.nnhs` scripts (an anaglyph and a
   side-by-side pair of the top screen) and `nnh run --pc --eye left|right|anaglyph`.
+- Cheap static 2D: a text cache (`<nnh/text_cache.hpp>`: `TextCache`, `CachedText`) that keeps a piece of text as
+  coverage in pages it made once and draws it as one quad per line, with the pixels `draw_text` gives (any colour at
+  the draw, pages of a wrapped text, languages and hot-reloaded fonts followed, glyphs when full), and textures made
+  and changed in code (`<nnh/texture_pixels.hpp>`: `create_texture`, `update_texture`, `texture_pixel_stats`)
+  ([text-cache.md](docs/api/text-cache.md), [texture-pixels.md](docs/api/texture-pixels.md); spec
+  [039](specs/039-cached-text-and-dynamic-textures/spec.md) part A; console checks pending). Stable from this release:
+  `expect-same-picture NAME_A NAME_B` in `.nnhs` scripts (two different screenshots, each taken once). `nnh::mem` counts 47 tags apart (was 31).
 - Live values: tunables and watches on the debug overlay and through `nnh run` ([live.md](docs/api/live.md); spec
   [030](specs/030-live-values/spec.md)).
 - Hot reload of assets under `nnh run`, and the queries that tell a game what was reloaded

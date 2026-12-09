@@ -31,6 +31,7 @@ add_library(nnh_platform_pc STATIC
     src/texels3d_pc.cpp
     src/texture_alpha_pc.cpp
     src/texture_pc.cpp
+    src/texture_update_pc.cpp
     src/time_pc.cpp
     src/touch_pc.cpp
     src/video_pc.cpp

@@ -145,6 +145,7 @@ void Timeline::add(const Step& step) {
         send(wire::pause_message(wire::PauseOp::Step, static_cast<std::uint16_t>(step.frames)), now, line);
         open_.length += step.frames;
         break;
+    case Command::ExpectSamePicture: break; // spec 039: the runner compares the pictures at the end
     case Command::ExpectValue:
     case Command::Expect:
     case Command::SwapAsset: // spec 031: barriers the runner carries out (script_runner_reload.cpp)

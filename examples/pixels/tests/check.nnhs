@@ -1,0 +1,22 @@
+# Spec 039 AC-8, AC-9: a texture changed after the frame's draws shows in that frame (nnh: PASS).
+#   PC:      nnh run pixels --pc --script examples/pixels/tests/check.nnhs
+#   Console: nnh run pixels --script examples/pixels/tests/check.nnhs   (Homebrew Launcher open, press Y)
+# The showcase first (a twinkle changed every frame, a minimap on a timer). Y opens the check: for 60 frames a texture is
+# drawn as a sprite and as a cube's material and changed afterwards in the same frame, to a pattern that alternates with
+# the frame's parity; for 60 more the same pictures come from two textures made at load. A frame of each half, of the
+# same parity, must be the same picture: the late update was in its own frame, in 2D and in 3D. Then the self-check
+# sum (the console's must be the simulator's).
+fail-on "] E "
+fail-on "pixels: FAIL"
+
+wait 30
+screenshot showcase
+tap Y
+expect "pixels: check started" 10
+wait 30
+screenshot late
+wait 59
+screenshot reference
+expect "pixels: PASS FBD3587B" 120
+expect-same-picture late reference
+end

@@ -36,7 +36,7 @@ struct MemStats {
 
 namespace mem {
 
-inline constexpr int kMaxTags = 32;
+inline constexpr int kMaxTags = 48; // spec 039: 32 until the engine's own tags (text_cache) filled the table
 inline constexpr int kMaxVramAllocations = 512;
 
 /// Allocates `size` bytes aligned to `align` (power of two) in `region`, counted under `tag`.

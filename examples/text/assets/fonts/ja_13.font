@@ -1,0 +1,5 @@
+# The cached page's Japanese font (spec 039): kana and a few kanji at 13 px.
+source = "src/NNHExampleSansJP.otf"
+size = 13
+chars = ["ascii", "kana", "cjk-punctuation", "U+65E5", "U+672C", "U+8A9E", "U+6587", "U+5B57", "U+6F22"]
+licence = "licences/OFL-NNHExampleSansJP.txt"

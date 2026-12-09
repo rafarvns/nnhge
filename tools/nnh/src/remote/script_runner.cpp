@@ -223,6 +223,7 @@ void ScriptRunner::screen(Record& record) {
     job.file_name = file;
     screens_.push_back(std::move(job));
     if (sent.anaglyph && record.screen.screen != 1) keep_eye(sent, record, screens_.back().image, sent.name);
+    keep_picture(sent.name, record.screen.screen, screens_.back().image); // spec 039: expect-same-picture
     if (!options_.interactive) check_end();
 }
 
@@ -317,7 +318,9 @@ void ScriptRunner::check_end() {
     if (verdict_ != Verdict::Running || !attached_) return;
     const Segment& seg = segments_[segment_];
     if (seg.until.command != Command::End || next_event_ < seg.events.size()) return;
-    if (last_tick_ >= final_frame_ && screens_pending_ == 0) finish(Verdict::Pass, 0, "");
+    if (last_tick_ < final_frame_ || screens_pending_ != 0) return;
+    if (!pictures_match()) return; // spec 039: failed with the first difference
+    finish(Verdict::Pass, 0, "");
 }
 
 void ScriptRunner::script_line(const std::string& line, std::uint32_t frame, char level) {
@@ -345,7 +348,7 @@ void ScriptRunner::script_line(const std::string& line, std::uint32_t frame, cha
         if (level == 'F') { // the game stopped: it passes only when nothing of the script is left
             const Segment& next = segments_[segment_];
             if (next.until.command == Command::End && next.events.empty() && next.length == 0) {
-                finish(Verdict::Pass, 0, "");
+                if (pictures_match()) finish(Verdict::Pass, 0, ""); // spec 039: the compares hold here too
             } else {
                 finish(Verdict::Fail, next.until.line,
                        "the game stopped at a fatal error before the script's end: " + line);

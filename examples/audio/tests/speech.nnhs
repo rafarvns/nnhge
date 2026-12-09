@@ -2,7 +2,8 @@
 #   nnh run audio [--pc] --script examples/audio/tests/speech.nnhs
 # A touch opens the speech page (the track's facts are read before it loads); A plays three lines on a SoundChannel one
 # after the other (each on the previous one's SoundFinished, in the same frame) while Music ducks to 0.3 and Effects to
-# 0.5; X pauses the channel (its position must hold: "MOVED while paused" fails) and resumes it; the ducks come back to
+# 0.5; X pauses the channel (once the pause has landed, 3 frames later, its position must hold: "MOVED while paused"
+# fails; the Old 3DS played 10 ms after the call) and resumes it; the ducks come back to
 # 1 exactly hold + release = 60 frames after the last line; A again, B cuts to the next line; SELECT runs the
 # self-check (the console's sum must be the simulator's); L goes back to the mixer page through a fade that fades the
 # wind and the track.
@@ -25,6 +26,7 @@ expect "speech: line 2 started (0.90 s)" 120
 wait 15
 tap X
 expect "speech: channel paused at" 10
+expect "speech: channel held at" 10
 wait 60
 screenshot paused
 tap X

@@ -34,6 +34,8 @@ private:
     bool talking_ = false;
     bool ducked_logged_ = false;
     std::uint64_t ended_frame_ = 0; ///< the frame the last line ended (0: not waiting for the release)
-    float paused_at_ = -1.0f;
+    float paused_at_ = -1.0f;      ///< position() in the frame the channel was paused
+    float held_at_ = -1.0f;        ///< position() once the pause has landed (kPauseSettle frames later)
+    std::uint64_t paused_frame_ = 0; ///< the frame it was paused (0: not paused by X)
     nnh::Subscription on_sound_;
 };

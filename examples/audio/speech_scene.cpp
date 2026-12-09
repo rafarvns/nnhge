@@ -19,6 +19,9 @@ constexpr const char* kSubtitles[3] = {"KITE: Tower, Kite. Requesting a low pass
                                        "KITE: Copy. Going in low and slow."};
 constexpr const char* kGroupNames[nnh::kAudioGroupCount] = {"Effects", "Music", "Dialogue", "Interface"};
 constexpr nnh::Frames kLeaveOut{40};
+// The 3DS's DSP takes a pause at its next audio frame (about 5 ms each): up to ~10 ms more plays after set_paused(),
+// and position() follows the output. Three frames later the pause has landed everywhere; from then on it must hold.
+constexpr std::uint64_t kPauseSettle = 3;
 
 void draw_bottom() {
     nnh::gfx::draw_text(Screen::Bottom, {12, 16},
@@ -56,7 +59,8 @@ void SpeechScene::on_enter() {
     line_ = -1;
     talking_ = ducked_logged_ = false;
     ended_frame_ = 0;
-    paused_at_ = -1.0f;
+    paused_at_ = held_at_ = -1.0f;
+    paused_frame_ = 0;
     NNH_LOG_INFO(demo, "speech: page");
 }
 
@@ -86,12 +90,20 @@ void SpeechScene::toggle_pause() {
     radio_.set_paused(pause);
     if (pause) {
         paused_at_ = radio_.position();
+        held_at_ = -1.0f;
+        paused_frame_ = nnh::frame_count();
         NNH_LOG_INFO(demo, "speech: channel paused at %.3f s", static_cast<double>(paused_at_));
         return;
     }
     const float at = radio_.position();
+    paused_frame_ = 0;
+    if (held_at_ < 0.0f) { // resumed before the pause landed: nothing to judge
+        NNH_LOG_INFO(demo, "speech: channel resumed at %.3f s (paused for under %d frames)", static_cast<double>(at),
+                     static_cast<int>(kPauseSettle));
+        return;
+    }
     NNH_LOG_INFO(demo, "speech: channel resumed at %.3f s (%s)", static_cast<double>(at),
-                 at == paused_at_ ? "held" : "MOVED while paused");
+                 at == held_at_ ? "held" : "MOVED while paused");
 }
 
 void SpeechScene::leave() {
@@ -131,6 +143,11 @@ void SpeechScene::update() {
         start_line(line_ + 1); // the channel replaces the line (a 30 ms cut fade, no SoundFinished)
     }
     if (nnh::input::pressed(Button::X)) toggle_pause();
+    if (paused_frame_ != 0 && held_at_ < 0.0f && nnh::frame_count() >= paused_frame_ + kPauseSettle) {
+        held_at_ = radio_.position(); // AC-5: from here to the resume the position must not move
+        NNH_LOG_INFO(demo, "speech: channel held at %.3f s (%.0f ms after the pause call)", static_cast<double>(held_at_),
+                     static_cast<double>((held_at_ - paused_at_) * 1000.0f));
+    }
     if (nnh::input::pressed(Button::Y)) audio::play(demo_.coin, {.volume = 0.5f, .pitch = 2.0f, .group = AudioGroup::Interface});
     if (nnh::input::pressed(Button::L)) return leave();
     if (nnh::input::pressed(Button::R) && demo_.bench != nullptr) return nnh::scenes::push(*demo_.bench);

@@ -15,10 +15,12 @@ namespace {
 constexpr int kFrames = 120;
 constexpr int kQueries = 64;
 constexpr int kShapeTests = 1000;
-// Targets of spec 042 AC-11 (Old 3DS, 3ds-dev) until the console run sets budgets.
-constexpr double kCurveTargetMs = 0.2;
-constexpr double kShapesTargetMs = 0.2;
-constexpr double kTweenRatio = 1.25;
+// Budgets of spec 042 AC-11 (Old 3DS XL, 3ds-dev), set from the console run of 2026-12-08 (curve 1.95 ms, shapes
+// 1.91 ms, quat tweens 1.37x the vec2 ones) with about 25 % of room; the maintainer accepted them over the targets
+// (0.2 ms, 0.2 ms, 1.25x) on 2026-12-09: a rail game asks a few queries a frame (about 30 us each).
+constexpr double kCurveTargetMs = 2.5;
+constexpr double kShapesTargetMs = 2.4;
+constexpr double kTweenRatio = 1.7;
 
 double since_ms(nnh::Duration start) { return static_cast<double>((nnh::time::now() - start).ns) / 1e6; }
 
@@ -98,11 +100,11 @@ void RailBench::report() const {
     const auto verdict = [judged](bool ok) { return judged ? (ok ? "PASS" : "FAIL") : "not judged"; };
     const bool curve_ok = curve < kCurveTargetMs, shapes_ok = shapes < kShapesTargetMs;
     const bool vec3_ok = vec3 <= vec2 * kTweenRatio, quat_ok = quat <= vec2 * kTweenRatio;
-    NNH_LOG_INFO(example, "rail bench: curve %d queries avg %.4f ms worst %.4f ms (target < %.2f ms) %s", kQueries, curve,
+    NNH_LOG_INFO(example, "rail bench: curve %d queries avg %.4f ms worst %.4f ms (budget < %.2f ms) %s", kQueries, curve,
                  worsts_[0], kCurveTargetMs, verdict(curve_ok));
-    NNH_LOG_INFO(example, "rail bench: shapes %d tests avg %.4f ms worst %.4f ms (target < %.2f ms) %s", kShapeTests,
+    NNH_LOG_INFO(example, "rail bench: shapes %d tests avg %.4f ms worst %.4f ms (budget < %.2f ms) %s", kShapeTests,
                  shapes, worsts_[1], kShapesTargetMs, verdict(shapes_ok));
-    NNH_LOG_INFO(example, "rail bench: tweens %d vec2 %.4f ms vec3 %.4f ms quat %.4f ms (target <= %.2fx vec2) %s",
+    NNH_LOG_INFO(example, "rail bench: tweens %d vec2 %.4f ms vec3 %.4f ms quat %.4f ms (budget <= %.2fx vec2) %s",
                  kTweens, vec2, vec3, quat, kTweenRatio, verdict(vec3_ok && quat_ok));
     NNH_LOG_INFO(example, "rail bench: sink %08X, sizes Curve3 %u CurveCursor %u Hit3 %u B", sink_,
                  static_cast<unsigned>(sizeof(nnh::Curve3)), static_cast<unsigned>(sizeof(nnh::CurveCursor)),

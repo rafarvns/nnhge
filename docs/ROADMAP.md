@@ -425,50 +425,54 @@ spec; the order below is a proposal.
    2026-12-07: [what it built that belongs in the engine](plans/2026-12-07-game-gaps.md) maps its generic code and
    its feedback log into eight proposed specs and a batch of fixes. The maintainer approved the eight on 2026-12-07
    and delegated their order and open questions; they are built one at a time, each on the one before:
-   - [x] [037 Deterministic game-logic kit](../specs/037-deterministic-logic-kit/spec.md): implemented, **console
-     checks pending** (part A, 2026-12-07: D58, D59; six experimental headers, `examples/determinism`, the guide
+   - [x] [037 Deterministic game-logic kit](../specs/037-deterministic-logic-kit/spec.md): implemented, console and
+     Linux checks passed, budgets set (part A, 2026-12-07: D58, D59; six experimental headers, `examples/determinism`, the guide
      [Determinism](guides/determinism.md); reviewed ([review](reviews/2026-12-07-spec-037.md)) and checked on the PC
-     and Linux; pending: the sums and benches on the Old 3DS XL, and a probe of how the console flushes tiny floats). The simulator's
-     flush mode is asked for (`NNH_SIM_SUBNORMALS=flush`), not the default, until the maintainer has seen three unit
-     tests that differ with it ([plan](../specs/037-deterministic-logic-kit/plan.md#ac-8-report)); part B later
+     and Linux; on the Old 3DS XL `probe.nnhs` passed (2026-12-09) and `check.nnhs` matched every sum, its bench failing
+     the 0.1 ms targets; budgets 0.12/0.40/0.50/0.08 ms accepted by the maintainer on 2026-12-09, the re-run passed the same day).
+     Since 2026-12-09 the simulator and the test runner flush subnormals by default (the maintainer's decision B0;
+     `NNH_SIM_SUBNORMALS=keep` keeps them; [plan](../specs/037-deterministic-logic-kit/plan.md#ac-8-report)); part B later
    - [x] [035 Audio for speech and mixing](../specs/035-audio-speech-and-mixing/spec.md): part A implemented,
-     **console checks pending** (2026-12-07: D60; [plan](../specs/035-audio-speech-and-mixing/plan.md),
+     Linux checks passed, `speech.nnhs` passed on the console (2026-12-07: D60; [plan](../specs/035-audio-speech-and-mixing/plan.md),
      [tasks](../specs/035-audio-speech-and-mixing/tasks.md)): the `Interface` group, ducks by call and by rule, voice
      fades and position, `SoundChannel`, music from memory, `audio::sound_info` (experimental parts of
      [audio](api/audio.md)); `examples/audio` gains a speech page, a self-check (`2611094F`) and a bench; reviewed
-     ([review](reviews/2026-12-07-spec-035.md)) and checked on the PC and Linux; pending: `speech.nnhs` and `bench.nnhs` on the Old 3DS XL (the 60 Hz verdict, the costs for
-     the API page, by ear: a smooth duck, no click); part B (the build converts audio, DSP-ADPCM speech: D61) later
+     ([review](reviews/2026-12-07-spec-035.md)) and checked on the PC and Linux; `speech.nnhs` PASS on the Old 3DS XL (2026-12-09); pending: `bench.nnhs` there (its `mix`
+     and `memory` cases miss 1 frame of 600; streamed music is being fixed) and the streamed costs for the API page; part B (the build converts audio, DSP-ADPCM speech: D61) later
    - [x] [036 Dialogue lines and cutscene presentation](../specs/036-dialogue-and-cutscenes/spec.md): implemented,
-     **console checks pending** (part A, 2026-12-07: D62, D63; [plan](../specs/036-dialogue-and-cutscenes/plan.md),
+     console and Linux checks passed, budgets set (part A, 2026-12-07: D62, D63; [plan](../specs/036-dialogue-and-cutscenes/plan.md),
      [tasks](../specs/036-dialogue-and-cutscenes/tasks.md)): the experimental [dialogue](api/dialogue.md) header (a line
      queue timed in whole frames with voices on a `SoundChannel`, a cinematic mode with bars, its own input blocker,
      advance and skip, the ready subtitle), stable text additions (a line window and `max_chars` in `TextOptions`,
      `gfx::measure_lines`, `Ui::set_reveal_chars`), `examples/dialogue` (self-check `30B775F9`), the guide
      [Dialogue and cutscenes](guides/dialogue-and-cutscenes.md); reviewed ([review](reviews/2026-12-07-spec-036.md)) and checked on
-     the PC and Linux; pending: `check.nnhs` and `bench.nnhs` on the Old 3DS XL (the sum, 60 Hz, the update costs, by
-     eye and ear: the subtitle keeps pace with the voice); part B (the bars' stereo depth with 041, pages from 039's
+     the PC and Linux; `check.nnhs` and `bench.nnhs` PASS on the Old 3DS XL (2026-12-08: the sum, 60 Hz, updates
+     0.0011 and 0.0017 ms under their 0.02 ms budgets); part B (the bars' stereo depth with 041, pages from 039's
      cache) later
-   - [x] [040 3D presentation](../specs/040-3d-presentation/spec.md): implemented, **console checks pending** (part A,
+   - [x] [040 3D presentation](../specs/040-3d-presentation/spec.md): implemented, console and Linux checks passed (part A,
      2026-12-07: D64, D65; [plan](../specs/040-3d-presentation/plan.md), [tasks](../specs/040-3d-presentation/tasks.md)): billboards (`reserve_billboards`,
      `draw_billboard`, screen/axis facing, sizes in pixels) batched into one submission per run, `make_quad` and
      `facing_rotation`, `AlphaMode::Add`, draw groups (background at infinity, overlays over everything), near and
      distance fades, `Stats3D::submissions`; `examples/models` presentation page, self-check `02D1A0A8`,
-     `presentation.nnhs` PASS in the simulator and on Linux, [reviewed](reviews/2026-12-07-spec-040.md); pending: on the Old 3DS XL
-     `presentation.nnhs` (probes, mono and stereo, the maintainer's yes/no per page) and `presentation_bench.nnhs`
-     (costs into gfx3d.md), spec 026's `bench.nnhs` again (the shader's fade on every vertex), with the part B spikes; part B (fog, saturation) after them
-   - [x] [041 Stereo comfort and depth for 2D](../specs/041-stereo-comfort/spec.md): implemented, **console checks
-     pending** (part A, 2026-12-08: D66, D67; [plan](../specs/041-stereo-comfort/plan.md),
+     `presentation.nnhs` PASS in the simulator and on Linux, [reviewed](reviews/2026-12-07-spec-040.md); on the Old 3DS XL (2026-12-08)
+     `presentation.nnhs`, `presentation_bench.nnhs` (costs in gfx3d.md) and spec 026's `bench.nnhs` PASS; AC-10's
+     targets not all met (the pages miss 23/600 slots mono, 81/600 stereo: the measured numbers accepted as budgets by the maintainer, 2026-12-09); pending:
+     the part B spikes; part B (fog, saturation) after them
+   - [x] [041 Stereo comfort and depth for 2D](../specs/041-stereo-comfort/spec.md): implemented, console and Linux
+     checks passed (part A, 2026-12-08: D66, D67; [plan](../specs/041-stereo-comfort/plan.md),
      [tasks](../specs/041-stereo-comfort/tasks.md)): the numbers of stereo as pure functions (`gfx3d::parallax` equals
      the per-eye `to_screen` difference bit for bit), 2D layers and draws at a depth in a new experimental
      `<nnh/stereo.hpp>` (whole-pixel shifts per eye), comfort limits the engine keeps (`max_pop_out`: a cut at the
      comfort depth with spec 040's near fade; `max_behind`: a separation cap), a Debug/Development readout with HUD
      zones, `screenshot NAME anaglyph` and `nnh run --pc --eye`; `examples/models` comfort page, self-check
      `84ADFF09`, `comfort.nnhs` PASS in the simulator (pc-debug and pc-dev),
-     [reviewed](reviews/2026-12-08-spec-041.md) and checked on Linux; pending: on the Old 3DS XL `comfort.nnhs` (sum, readout, five PNGs, six yes/no answers),
-     `comfort_bench.nnhs` (costs into gfx3d.md) and `stereo.nnhs`/`presentation.nnhs` again; part B (stereo for
+     [reviewed](reviews/2026-12-08-spec-041.md) and checked on Linux; on the Old 3DS XL `comfort.nnhs` (`84ADFF09`),
+     `comfort_bench.nnhs` (costs in gfx3d.md), `stereo.nnhs` and `presentation.nnhs` PASS (2026-12-08/09); the readout
+     costs 0.119 ms for 64 draws, over its 0.05 ms target (the measured numbers accepted as budgets by the maintainer, 2026-12-09); AC-3's wording decided
+     2026-12-09; part B (stereo for
      2D-only games) after that console run
    - [x] [039 Cached text and textures that change](../specs/039-cached-text-and-dynamic-textures/spec.md): implemented,
-     **console checks pending** (part A, 2026-12-08: D68, D69; [reviewed](reviews/2026-12-08-spec-039.md), Linux checks passed; [plan](../specs/039-cached-text-and-dynamic-textures/plan.md),
+     console and Linux checks passed, budgets set (part A, 2026-12-08: D68, D69; [reviewed](reviews/2026-12-08-spec-039.md), Linux checks passed; [plan](../specs/039-cached-text-and-dynamic-textures/plan.md),
      [tasks](../specs/039-cached-text-and-dynamic-textures/tasks.md)): the experimental [text cache](api/text-cache.md)
      (texts composed once into coverage pages, one quad per line and layer with `draw_text`'s pixels, colours at the draw,
      windows of wrapped lines, glyphs when full with a log of what would have been enough, languages and font reloads
@@ -476,12 +480,12 @@ spec; the order below is a proposal.
      `update_texture`; the contract's `texture_update` and `texture_read_alpha`); the `.nnhs` line
      `expect-same-picture`; `examples/text` cached page (`cached.nnhs` PASS in the simulator: glyphs and cache the same
      picture) and HUD bench, `examples/pixels` (self-check `FBD3587B`, `check.nnhs` PASS: an update after the frame's
-     draws shows in that frame, in 2D and on a 3D material); pending: on the Old 3DS XL `cached.nnhs`,
-     `cached_bench.nnhs` (the cached HUD ≥ 1 ms cheaper a frame, caching 200 characters), `pixels` `check.nnhs` and
-     `bench.nnhs` (the Q9 spike: the cost per pixel and of the flush), numbers into the API pages; part B (UI labels,
+     draws shows in that frame, in 2D and on a 3D material); on the Old 3DS XL `cached.nnhs`,
+     `cached_bench.nnhs` (the cached HUD 1.97 ms cheaper a frame), `pixels` `check.nnhs` and `bench.nnhs` (94.1 ns a
+     pixel) PASS (2026-12-08/09), numbers in the API pages; part B (UI labels,
      font roles, colour fonts) after that run
-   - [ ] [038 Measuring a frame](../specs/038-measuring-a-frame/spec.md): planned 2026-12-08 (D70, D71; [plan](../specs/038-measuring-a-frame/plan.md), [tasks](../specs/038-measuring-a-frame/tasks.md)); **part A implemented, console checks pending** (2026-12-08, on the PC and Linux, [reviewed](reviews/2026-12-07-spec-038.md): the frame meter and its verdict, the headroom probe with the `.nnhs` line `headroom`, the frame's parts, scopes by name, the `new` count with `COUNT_NEW`, VRAM with the targets, the overlay's Frame page, the model report; `examples/foundation` news check, `examples/models` frame probe page, platformer on the engine's meter); part B (measured "Costs") after its console run
-   - [ ] [042 3D motion and collision](../specs/042-3d-motion-and-collision/spec.md): planned 2026-12-08 (D72, D73; [plan](../specs/042-3d-motion-and-collision/plan.md), [tasks](../specs/042-3d-motion-and-collision/tasks.md)): a curve moved along by distance with a cursor and speed profiles, 3D shape tests in `nnh::collision` over the game's spheres with layer masks, `Vec3` and `Quat` tweens, `Vec3` fields and checked model references in data assets, `examples/rail`; **part A implemented, console checks pending** (2026-12-08, on the PC; self-check `394CAD74`, curve golden `AD36DDF5`, ray golden `8D488E6F`; `examples/rail` `check.nnhs` PASS in the simulator; [reviewed](reviews/2026-12-07-spec-042.md) with the final Linux pass the same day); part B (a 3D camera rig, 3D parent-and-child transforms: their own specs) later
+   - [x] [038 Measuring a frame](../specs/038-measuring-a-frame/spec.md): planned 2026-12-08 (D70, D71; [plan](../specs/038-measuring-a-frame/plan.md), [tasks](../specs/038-measuring-a-frame/tasks.md)); **part A implemented, console and Linux checks passed** (2026-12-08, on the PC and Linux; console 2026-12-08/09: `level`, `doors`, `gate`, `probe`, `parts`, `vram`, `news` PASS, citro3d's GPU time usable; [reviewed](reviews/2026-12-07-spec-038.md): the frame meter and its verdict, the headroom probe with the `.nnhs` line `headroom`, the frame's parts, scopes by name, the `new` count with `COUNT_NEW`, VRAM with the targets, the overlay's Frame page, the model report; `examples/foundation` news check, `examples/models` frame probe page, platformer on the engine's meter); part B (measured "Costs") next
+   - [x] [042 3D motion and collision](../specs/042-3d-motion-and-collision/spec.md): planned 2026-12-08 (D72, D73; [plan](../specs/042-3d-motion-and-collision/plan.md), [tasks](../specs/042-3d-motion-and-collision/tasks.md)): a curve moved along by distance with a cursor and speed profiles, 3D shape tests in `nnh::collision` over the game's spheres with layer masks, `Vec3` and `Quat` tweens, `Vec3` fields and checked model references in data assets, `examples/rail`; **part A implemented, console and Linux checks passed, budgets set** (2026-12-08, on the PC; self-check `394CAD74`, curve golden `AD36DDF5`, ray golden `8D488E6F`; `examples/rail` `check.nnhs` PASS in the simulator and on the Old 3DS XL (2026-12-08); the bench missed the targets there and the maintainer set budgets from it on 2026-12-09 (2.5 ms, 2.4 ms, 1.7 ×), its re-run passed the same day; [reviewed](reviews/2026-12-07-spec-042.md) with the final Linux pass the same day); part B (a 3D camera rig, 3D parent-and-child transforms: their own specs) later
 2. **M9 — 3DS hardware features.** Interfaces that cover every 3DS feature a homebrew game can use. Each one follows
    the usual path (spec → plan → tests → PC simulator stand-in → console check) and is exposed through
    `nnh::system::has(Capability::...)` so games can test for it:

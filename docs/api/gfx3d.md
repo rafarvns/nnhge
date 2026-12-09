@@ -191,7 +191,8 @@ in Debug/Development and records nothing (or clamps) in Release.
 Spec 040 part A (experimental; [decision D64](../architecture/decisions.md)): small options that make a 3D world look
 right. Each is off by default; with none used a frame records, orders and submits exactly as before. Demo:
 `examples/models` presentation page (UP in the showcase), guide [models](../guides/models.md#presentation-patterns).
-Console checks pending (plan 040, stage 8); fog and saturation are part B.
+Console checks passed on an Old 3DS XL (2026-12-08: `presentation.nnhs`, probes mono and stereo, self-check
+`02D1A0A8`); the costs are under [Costs](#costs); fog and saturation are part B, after their console spikes.
 
 ### Draw groups
 
@@ -316,7 +317,7 @@ pass ending on an opaque material is still blended.
 Everything a game reads (math, `to_screen`, `screen_ray`, culling, order, stats) gives the same values on PC and 3DS.
 Pixels are each backend's: the simulator's CPU rasteriser (D41) gives the same PNG bytes on every PC (golden hashes),
 the console's are close: probes at least 2 px from an edge within ±2 per channel (flat, nearest-textured), ±3
-(blended), ±10 (lit) — proposed values, confirmed by the first console run. Spec 040 (proposed, console pending):
+(blended), ±10 (lit) — proposed values, confirmed by the first console run. Spec 040 (passed on the Old 3DS XL, 2026-12-08):
 additive ±3, faded pixels ±6 (the PICA200's 24-bit vertex floats), the rest as above. `facing_rotation` and the
 billboards' placement are pure core math: the same bits everywhere (the presentation page's self-check `02D1A0A8`).
 
@@ -343,10 +344,38 @@ blended pixels, the second eye, text over 3D), CPU and GPU apart, each with its 
 above or keeps it with the conditions that explain it (the first game measured about 60 µs for a small draw). Until then
 read them as their own conditions: separate meshes, mono.
 
-Spec 040 (presentation; **console measurements pending**, AC-10 — each number will be written here with its bench case
-of `examples/models/tests/presentation_bench.nnhs` and its date): `billboards 64 one texture` (target < 0.5 ms in
-stereo; the first game measured 16 separate small draws at 1.00 ms), `quads 64 separate` (the same as draws, for
-comparison), `additive full screen` (fill), `background sphere` against `sphere normal` (target: no dearer), `pages`
-(60 Hz). CPU per billboard: its corners computed twice (the run's bounds, then the vertices) and four 20-byte vertex
-writes; with no option used, one branch per record. Spec 040 adds seven instructions per vertex to the mesh shader
-(the fade, ×1 when off): spec 026's bench (`tests/bench.nnhs`) is run again on the console to confirm its budgets.
+Spec 040 (presentation, AC-10), measured on an Old 3DS XL in a Development build on 2026-12-08 with
+`examples/models/tests/presentation_bench.nnhs` (600 frames a case; `sub` is the frame's whole `gfx submit` scope,
+the ship and the page included, not the case alone):
+
+| Case (bench line) | Mono: missed, sub | Stereo: missed, sub | Submissions |
+|-------------------|-------------------|---------------------|-------------|
+| `billboards 64 one texture` | 0/600, 2.693 ms | 0/600, 3.293 ms | 1 |
+| `quads 64 separate` | 0/600, 3.115 ms | 3/600, 5.642 ms | 64 |
+| `additive full screen` | 0/600, 1.115 ms | 0/600, 1.613 ms | 3 |
+| `background sphere` | 0/600, 0.934 ms | 0/600, 1.262 ms | 1 |
+| `sphere normal` | 0/600, 0.914 ms | 0/600, 1.224 ms | 1 |
+| `pages` | 23/600, 1.389 ms | 81/600, 1.930 ms | 4 |
+
+So 64 billboards of one texture are one submission and cost 2.35 ms less submit time than 64 separate quads in stereo
+(0.42 ms in mono); the background sphere costs about 0.02–0.04 ms more than the same sphere drawn normally; the page
+that uses everything misses slots (23 of 600 in mono, 81 in stereo). AC-10's targets (64 billboards under 0.5 ms, the
+background sphere no dearer, 60 Hz on the pages) are not all met as measured; the maintainer accepted the measured
+numbers as their budgets (2026-12-09). CPU per billboard: its corners computed twice (the run's bounds, then the vertices) and four
+20-byte vertex writes; with no option used, one branch per record. Spec 040 adds seven instructions per vertex to the
+mesh shader (the fade, ×1 when off): spec 026's bench (`tests/bench.nnhs`) still passes its budgets with it (Old 3DS
+XL, 2026-12-08: `draws 256` 29.24 ms a frame with the CPU's share 13.278 ms, `cpu 512` 7.754 ms, `draws 256 stereo`
+53.31 ms with 22.736 ms, throughput and fill at 60 Hz).
+
+Spec 041 (stereo comfort, AC-9), measured on an Old 3DS XL in a Development build on 2026-12-08 with
+`examples/models/tests/comfort_bench.nnhs` (600 frames a case, slider up):
+
+| Case (bench line) | Missed | `gfx submit` | Readout | Submissions |
+|-------------------|--------|--------------|---------|-------------|
+| `2d flat 256` | 1/600 | 4.835 ms | 0.0374 ms | 16 |
+| `2d at depth 256` | 1/600 | 5.293 ms | 0.0380 ms | 16 |
+| `readout 64 draws` | 3/600 | 6.094 ms | 0.1191 ms | 64 |
+
+2D at a depth adds no submission and no frame time (both 16.71 ms a frame on average) but about 0.46 ms of submit
+time for 256 items; the readout over 64 draws costs 0.119 ms, over the spec's 0.05 ms target. The maintainer accepted
+these measured numbers as their budgets (2026-12-09).

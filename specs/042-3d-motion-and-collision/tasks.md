@@ -1,7 +1,8 @@
 # Tasks 042: 3D motion and collision
 
 Status: approved 2026-12-08 (with plan.md, under the maintainer's delegation); **part A implemented 2026-12-08 (stages
-0–7 on the PC and Linux, reviewed), console checks pending**; stage 8 (the console) is the next step
+0–7 on the PC and Linux, reviewed), console and Linux checks passed, budgets set**; stage 8: T8.1 passed, T8.2's budgets set
+2026-12-09 and its re-run passed the same day
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
 Each task is one or a few TDD loops (test first, then code). `[P]` = can be done in parallel with the previous task.
@@ -158,15 +159,18 @@ data example's sum, the saves and localization goldens); `python -I scripts/docs
   re-checked with `fast`; the review in `docs/reviews/`
 - [x] **T7.5** spec, plan and tasks status → implemented, console checks pending
 
-## Stage 8 — console checks (**pending**; the maintainer presses Y)
+## Stage 8 — console checks (done)
 
-- [ ] **T8.1** `nnh run rail --script examples/rail/tests/check.nnhs` on the Old 3DS XL: the self-check sum equals
-  the PC's and Linux's (FR-7), flight lines, pick, PNGs looked at — covers AC-10
-- [ ] **T8.2** `nnh run rail --script examples/rail/tests/bench.nnhs` (Development): the three costs and 60 Hz; the
+- [x] **T8.1** `nnh run rail --script examples/rail/tests/check.nnhs` on the Old 3DS XL: the self-check sum equals
+  the PC's and Linux's (FR-7), flight lines, pick, PNGs looked at — covers AC-10 — done 2026-12-08: `rail: PASS
+  394CAD74`
+- [x] **T8.2** `nnh run rail --script examples/rail/tests/bench.nnhs` (Development): the three costs and 60 Hz; the
   budgets replace the targets in `curve.md`, `collision3d.md` and `tween.md` with the bench case and the date. A
   smaller table does not make a query cheaper (the review found that the three Newton steps dominate and do not
   depend on S): if the curve misses 0.2 ms, the budget is set from the run, and a cheaper query (fewer Newton steps,
-  which changes the bits and the error bound) is a new decision — covers AC-11, Q5
+  which changes the bits and the error bound) is a new decision — covers AC-11, Q5. **2026-12-08:** curve 1.9473 ms,
+  shapes 1.9055 ms, tweens vec2 0.1999 / vec3 0.2134 / quat 0.2734 ms: FAIL against the targets; **decided by the
+  maintainer (2026-12-09): budgets 2.5 ms, 2.4 ms, 1.7 ×**, written into the three pages. **2026-12-09:** the re-run with them PASS (curve 1.9458 ms, shapes 1.9052 ms, quat 1.37 ×)
 
 ## Part B (later, not planned here)
 

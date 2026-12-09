@@ -1,11 +1,11 @@
 # Plan 039: Cheap static 2D: cached text and textures that change
 
-Status: approved 2026-12-08 (written under the maintainer's delegation of specs 035–042; decisions D68, D69); part A implemented 2026-12-08, console checks pending
+Status: approved 2026-12-08 (written under the maintainer's delegation of specs 035–042; decisions D68, D69); **part A implemented 2026-12-08, console and Linux checks passed, budgets set** (console 2026-12-08/09)
 Spec: [spec.md](spec.md) · Tasks: [tasks.md](tasks.md)
 
 **Part A** is built now, on the PC, the Linux VM and in the 3DS code: textures made and changed in code (FR-13 –
 FR-15), the text cache (FR-1 – FR-11), FR-16 for both, the `.nnhs` comparison line, the examples and their console
-scripts. Its console run (the costs of AC-10, the Q9 spike, the pixel comparison on the console) is pending.
+scripts. Its console run (the costs of AC-10, the Q9 spike, the pixel comparison on the console) passed on 2026-12-08/09.
 **Part B** is spec Q5 and two follow-ups: UI labels through a cache (FR-12, AC-7), font roles for keyed entries
 (a language that swaps role fonts), and pre-coloured fonts in RGBA pages; planned here, built after part A's
 console run.
@@ -51,7 +51,7 @@ are present: spec 036's `TextOptions` window, spec 041's draw-list parallax).
 
 Q1 cached text and pixel updates only. Q2 run time. Q3 explicit. Q4 coverage pages as font pages; glyph and outline
 strips; shadow by the glyph strip; colours at the draw; colour fonts fall back (part B). Q5 part B. Q6 only textures
-made in code. Q7 not here. Q8 two new experimental headers. Q9 linear memory; spike pending. Q10 equal at zoom 1 and
+made in code. Q7 not here. Q8 two new experimental headers. Q9 linear memory; the spike measured 94.1 ns a pixel (2026-12-08). Q10 equal at zoom 1 and
 `ignore_camera`. Q11 the entry doesn't keep the font; stale = `draw_text`'s stale behaviour.
 
 ### Public API
@@ -307,7 +307,7 @@ None (spec IV: a cache is queried; changes are followed through a counter).
 - Pages: `page_size²` bytes each, Linear, tag `text_cache` (the PC holds RGBA and accounts the console's bytes, D4).
 - Created textures: `w × h × 4`, Linear, tag `textures`, one `max_textures` slot each.
 - PC only: a coverage copy per alpha texture (fonts' pages and the cache's), for `texture_read_alpha`.
-- Time (targets, AC-10, console pending): a cached HUD of ~200 characters ≥ 1 ms cheaper a frame than glyphs; a draw
+- Time (targets, AC-10; console 2026-12-09: a gain of 1.97 ms a frame, caching 200 characters 3.767 ms): a cached HUD of ~200 characters ≥ 1 ms cheaper a frame than glyphs; a draw
   is ~5 field writes per line and layer; composing costs one read and one write per glyph texel plus one upload per
   strip.
 
@@ -351,7 +351,7 @@ None (spec IV: a cache is queried; changes are followed through a counter).
 | FR-14 | `test_texture_pixels.cpp`: a 4 × 4 update passes exactly those pixels (fake log and copy, pitch honoured); an update between frames calls `finish_frames` once and counts a wait, inside a frame none; `examples/pixels` `check.nnhs`: the frame's picture shows the update for a 2D draw recorded before it and on a 3D material probe (simulator PASS, console pending) (AC-8) |
 | FR-15 | `test_texture_pixels.cpp`: outside rectangle, loaded texture, stale handle, null pixels, fractional rectangle: assert in Debug, nothing in Release (the Release preset's test) (AC-8) |
 | FR-16 | the goldens and screenshots of `examples/text`, `sprites`, `ui` unchanged; a test that a program using neither links neither (`nm` check in a ctest, as `dialogue_queue_only_links_no_drawing`: `hello` has no `text_cache`/`texture_update` symbols); allocation counter 0 over 600 frames (AC-12) |
-| AC-10 | `examples/text` `cached_bench.nnhs` and `examples/pixels` `bench.nnhs` on the Old 3DS XL (pending): glyph vs cached HUD frame time, caching 200 characters, an 8 × 8 update per frame, a 64 × 64 once; numbers into the docs with the bench case and date (spec 038 FR-16's rule) |
+| AC-10 | `examples/text` `cached_bench.nnhs` and `examples/pixels` `bench.nnhs` on the Old 3DS XL (PASS, 2026-12-08/09): glyph vs cached HUD frame time, caching 200 characters, an 8 × 8 update per frame, a 64 × 64 once; numbers into the docs with the bench case and date (spec 038 FR-16's rule) |
 
 ## Risks and alternatives
 

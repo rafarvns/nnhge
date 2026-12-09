@@ -93,7 +93,7 @@ game font may differ only where two characters' pixels overlap (a negative kerni
 then every outline, then every glyph, and two glyphs on one texel combine to a multiple of 17. Under another zoom a
 cached line is scaled as a sprite is (the unit tests' compositor finds no difference at zoom 2 for the built-in font, and reports it).
 Checked by `tests/text_cache/test_cache_pixels.cpp` and, in the simulator, by `examples/text`'s `tests/cached.nnhs`
-(`expect-same-picture`); the same script on the console is **pending** (spec 039 T8.1).
+(`expect-same-picture`); the same script passed on the Old 3DS XL (2026-12-08: the same picture, sum `E3F6CE03`).
 
 ## Full means slower, never missing
 
@@ -127,6 +127,15 @@ the text a switch overwrote. A keyed entry keeps the resolver's pointer, so with
 against `glyphs_last_frame` (what `draw_text` would have recorded for the same draws); `composed_glyphs` (once per
 `add`, `set` or redraw); `gpu_waits`; and the `needed_*` capacities the FR-7 log names.
 
-Measured costs on the Old 3DS XL (AC-10): **pending the console run** — `examples/text` `tests/cached_bench.nnhs`
-(the HUD of ~200 static and 20 changing characters by glyphs and cached; caching 200 characters at load). The first game
-measured about 7 µs a glyph quad and 1.00 to 1.50 ms given back for about 175 fewer quads.
+Measured costs on the Old 3DS XL (AC-10; Development build, 2026-12-09), from `examples/text` `tests/cached_bench.nnhs`
+(the HUD of ~200 static and 20 changing characters, 600 frames by glyphs and 600 cached):
+
+| Bench line | Glyphs | Cached |
+|------------|--------|--------|
+| record, per frame | 0.4851 ms | 0.1557 ms |
+| submit, per frame | 1.8761 ms | 0.2328 ms |
+| late frames of 600 | 4 | 0 |
+
+The cache gives back **1.97 ms a frame** (`gain 1.9727 ms a frame`; the bench's budget is the spec's target, 1 ms or
+more). Caching the 200 characters at load took 3.767 ms. The first game had measured about 7 µs a glyph quad and 1.00
+to 1.50 ms given back for about 175 fewer quads.

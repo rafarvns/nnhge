@@ -116,8 +116,9 @@ golden table of hit distances bit for bit, with and without flush-to-zero.
 
 ## Costs
 
-Targets until the console run (spec 042 AC-11, pending): 1,000 ray-sphere tests under 0.2 ms on an Old 3DS
-(`examples/rail`, `bench shapes`). A view query is one test per sphere in the view (no broad phase: keep views to
+On an Old 3DS 1,000 ray-sphere tests take 1.91 ms (worst 1.96 ms; `examples/rail` bench, Old 3DS XL, Development build, 2026-12-08, line
+`shapes 1000 tests`); budget 2.4 ms, accepted by the maintainer on 2026-12-09 over the spec's 0.2 ms target (spec 042
+AC-11). A view query is one test per sphere in the view (no broad phase: keep views to
 what can be hit). Sizes: `Sphere` 16 B, `Aabb3` 24 B, `Plane` 16 B, `Hit3` 40 B.
 
 ## See also

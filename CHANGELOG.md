@@ -106,8 +106,12 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
   is two presses away ([debug.md](docs/api/debug.md); spec [038](specs/038-measuring-a-frame/spec.md)).
 - The PC simulator warns, in Debug and Development builds, the first time a frame of the game computes or reads a float
   too small to be normal ("subnormal", below about 1.2e-38): the 3DS treats such floats as zero, so the result may
-  differ on the console. `NNH_SIM_SUBNORMALS=flush` makes a run treat them as zero too, in every preset
-  ([simulator.md](docs/api/simulator.md#subnormal-floats), [determinism](docs/guides/determinism.md); spec
+  differ on the console ([simulator.md](docs/api/simulator.md#subnormal-floats), [determinism](docs/guides/determinism.md);
+  spec [037](specs/037-deterministic-logic-kit/spec.md)).
+- The PC simulator now treats subnormal floats as zero by default, as the 3DS does, in every preset (and so does the
+  engine's own test runner): a game's checksum lines on the PC give the console's bits without asking.
+  `NNH_SIM_SUBNORMALS=keep` keeps them for a run; host tests that state a PC fact use
+  `nnh::floats::FlushScope{false}` ([floats.md](docs/api/floats.md#the-simulators-mode); spec
   [037](specs/037-deterministic-logic-kit/spec.md)).
 
 ### Fixed

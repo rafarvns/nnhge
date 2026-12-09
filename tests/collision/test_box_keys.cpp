@@ -3,6 +3,7 @@
 
 #include "collision/box_view.hpp"
 #include "nnh/collision.hpp"
+#include "nnh/floats.hpp"
 #include "test.hpp"
 
 #include <cstdint>
@@ -37,7 +38,11 @@ struct Rng {
 
 } // namespace
 
+// The value lists hold ±1.4e-45: with subnormals treated as zero (the 3DS, and the tests' default) a float comparison
+// reads them as zero while the integer key still orders them, so these two tests compare against the PC's floats
+// with subnormals kept (boxes of subnormal size are not promised identical: docs/api/collision.md).
 NNH_TEST(order_keys_order_finite_floats_as_the_floats_compare) {
+    const nnh::floats::FlushScope keep{false};
     for (float a : kValues) {
         for (float b : kValues) {
             const std::int32_t ka = detail::order_key(detail::to_bits(a));
@@ -49,6 +54,7 @@ NNH_TEST(order_keys_order_finite_floats_as_the_floats_compare) {
 }
 
 NNH_TEST(bit_tests_match_finite_and_greater_than_zero) {
+    const nnh::floats::FlushScope keep{false};
     const float specials[] = {kInf, -kInf, kNan, -kNan};
     for (float v : kValues) {
         CHECK(detail::finite_bits(detail::to_bits(v)));

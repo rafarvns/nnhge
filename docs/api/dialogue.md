@@ -178,13 +178,13 @@ another look draws with the same calls ([text.md](text.md#drawing-part-of-a-text
 | What | Cost |
 |------|------|
 | A queue's block | a header of about 200 bytes on the 3DS + 32 bytes per line + `text_bytes` (defaults: about 1.2 KB) |
-| `update()` | O(1); no allocation, no virtual call per line. PC (pc-debug): 0.0001 ms. Old 3DS: target < 0.02 ms, **console run pending** |
-| `Cinematic` | about 90 bytes inline; `update()` O(1); target < 0.02 ms on the Old 3DS, **console run pending** |
-| `draw_subtitle` | one `measure_lines` walk + one `draw_text` of the page; PC (pc-debug) 0.016 ms |
+| `update()` | O(1); no allocation, no virtual call per line. PC (pc-debug): 0.0001 ms. Old 3DS: 0.0011 ms average, 0.0100 ms worst (8 queues; Old 3DS XL, Development build, 2026-12-08, `examples/dialogue` `tests/bench.nnhs`, line `queue update`); budget: the target, < 0.02 ms |
+| `Cinematic` | about 90 bytes inline; `update()` O(1); Old 3DS: 0.0017 ms average, 0.0108 ms worst (8 modes; line `cinematic update`); budget: the target, < 0.02 ms |
+| `draw_subtitle` | one `measure_lines` walk + one `draw_text` of the page; PC (pc-debug) 0.016 ms; Old 3DS 0.1339 ms average, 0.2750 ms worst (line `subtitle draw`, reported, not judged) |
 | Linking | a game that uses only the queue links no text drawing, subtitle or cinematic code (ctest `dialogue_queue_only_links_no_drawing`) |
 
-The example's bench (`DIALOGUE_DEMO=bench`, `tests/bench.nnhs`) measures them; the budgets come from the first console
-run.
+The example's bench (`DIALOGUE_DEMO=bench`, `tests/bench.nnhs`) measures them; on the console run of 2026-12-08 it
+held 60 Hz (2 late frames of 600) and both updates stayed far under their 0.02 ms targets, which stay as the budgets.
 
 ## Errors and misuse
 

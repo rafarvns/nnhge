@@ -1,6 +1,6 @@
 # Spec 038: Measuring a frame
 
-Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions); the twelve open questions decided under that delegation when the plan was written (2026-12-08): [plan](plan.md), [tasks](tasks.md), decisions D70 and D71; part A (the tooling) implemented 2026-12-08, console checks pending; [reviewed](../../docs/reviews/2026-12-07-spec-038.md) and checked on Linux (final pass) the same day; part B (the measured "Costs", a console session) after part A's console run
+Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions); the twelve open questions decided under that delegation when the plan was written (2026-12-08): [plan](plan.md), [tasks](tasks.md), decisions D70 and D71; **part A (the tooling) implemented 2026-12-08, console and Linux checks passed** (console: Old 3DS XL, 2026-12-08 and 2026-12-09); [reviewed](../../docs/reviews/2026-12-07-spec-038.md) and checked on Linux (final pass) the same day; part B (the measured "Costs", a console session) after part A's console run
 Author: NNHGE maintainers · Date: 2026-12-07
 Depends on: [spec 002](../002-core-foundation/spec.md) (profile scopes, memory regions and stats, the debug
 overlay, build flavors), [spec 013](../013-console-remote/spec.md) (`.nnhs` scripts and the log connection),
@@ -227,7 +227,7 @@ measured costs** that decide a budget, so the next game measures instead of buil
   report the GPU's busy time of the previous frame through a new contract query that can answer "unknown". The 3DS
   answers with citro3d's own drawing time (the cheap variant: no change to how the frame waits); the PC and the fake
   platform's default answer "unknown". From the two, pure core arithmetic splits the wait into "waiting for the GPU"
-  and "idle until the refresh". The console spike is a pending check (`examples/models/tests/parts.nnhs`): if
+  and "idle until the refresh". The console spike (`examples/models/tests/parts.nnhs`, 2026-12-09) found citro3d's time usable (GPU 7.68 ms for the fill case, 1.52 ms for the draws case); if
   citro3d's time proves unusable, the 3DS answers "unknown" (one line) and the wait stays one part. Why: the code
   works either way and nothing waits on the spike.
 - [x] **Q2 The verdict's rule.** Proposed: pass = no slot lost on the clock and no stall in the window; late frames
@@ -316,4 +316,6 @@ Decisions taken for you that you may want to look at again:
 5. **The GPU part is citro3d's own drawing time** (Q1) until the console spike says otherwise; without it the wait is
    one part.
 6. **The meter's arithmetic works in Release** (Q11), the engine's instruments do not.
-7. **Part B, the "Costs" numbers, is a console session** (Q9) after part A's console run.
+7. **Part B, the "Costs" numbers, is a console session** (Q9) after part A's console run. Part A's console run
+   passed (2026-12-08 and 2026-12-09: the platformer's `level`, `doors`, `gate`; `probe`, `parts`, `vram`; the
+   foundation's `news`), so part B is next.

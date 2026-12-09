@@ -1,6 +1,6 @@
 # Tasks 039: Cheap static 2D: cached text and textures that change
 
-Status: approved 2026-12-08 (with plan.md, under the maintainer's delegation); part A implemented, console checks pending (stages 0-7 done: [reviewed](../../docs/reviews/2026-12-08-spec-039.md), Linux `final` passed); stage 8 (console checks) pending
+Status: approved 2026-12-08 (with plan.md, under the maintainer's delegation); **part A implemented, console and Linux checks passed, budgets set** (stages 0-7 done: [reviewed](../../docs/reviews/2026-12-08-spec-039.md), Linux `final` passed; stage 8 done on the Old 3DS XL 2026-12-08/09); part B next
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
 Each task is one or a few TDD loops (test first, then code). `[P]` = can be done in parallel with the previous task.
@@ -137,15 +137,17 @@ goldens, the platformer replay ctest, the `reload` check); `python -I scripts/do
 - [x] **T7.1** One independent review (`nnh-reviewer`) and `scripts/vm_check.sh final` together; fixes re-checked
   with `fast`; findings into `docs/reviews/` — covers all
 
-## Stage 8 — console checks (pending: the maintainer presses Y)
+## Stage 8 — console checks (done 2026-12-08/09)
 
-- [ ] **T8.1** `examples/text` `cached.nnhs` on the Old 3DS XL: every case `expect-same-picture` PASS, the sum equal
-  to the PC's — covers FR-4 (AC-2)
-- [ ] **T8.2** `examples/text` `cached_bench.nnhs`: glyph vs cached HUD frame time (≥ 1 ms gain), caching 200
-  characters, 60 Hz — covers AC-10
-- [ ] **T8.3** `examples/pixels` `check.nnhs` and `bench.nnhs` (the **Q9 spike**): the update in frame N's picture,
+- [x] **T8.1** `examples/text` `cached.nnhs` on the Old 3DS XL: every case `expect-same-picture` PASS, the sum equal
+  to the PC's — covers FR-4 (AC-2) — done 2026-12-08: PASS, sum `E3F6CE03`
+- [x] **T8.2** `examples/text` `cached_bench.nnhs`: glyph vs cached HUD frame time (≥ 1 ms gain), caching 200
+  characters, 60 Hz — covers AC-10 — done 2026-12-09: gain 1.9727 ms a frame (PASS), caching 200 characters
+  3.767 ms, 4 late frames of 600 (all on the glyphs side)
+- [x] **T8.3** `examples/pixels` `check.nnhs` and `bench.nnhs` (the **Q9 spike**): the update in frame N's picture,
   the cost per pixel (8 × 8 every frame, 64 × 64 once), the flush; numbers and dates into the docs — covers FR-14,
-  Q9 (AC-8, AC-10)
+  Q9 (AC-8, AC-10) — done 2026-12-08: `pixels: PASS FBD3587B`, late = reference; 8 × 8 0.0983 ms, 64 × 64
+  0.3854 ms, 94.1 ns a pixel, 60 Hz
 
 ## Stage 9 — part B (after stage 8)
 

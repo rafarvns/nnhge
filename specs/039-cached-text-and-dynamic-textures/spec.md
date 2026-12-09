@@ -1,6 +1,6 @@
 # Spec 039: Cheap static 2D: cached text and textures that change
 
-Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions); the eleven open questions decided under that delegation when the plan was written (2026-12-08): [plan](plan.md), [tasks](tasks.md), decisions D68 and D69; **part A implemented 2026-12-08, console checks pending** (cached text, textures from pixels; [reviewed](../../docs/reviews/2026-12-08-spec-039.md) and checked on Linux the same day); part B (UI labels, font roles, colour fonts) after part A's console run
+Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions); the eleven open questions decided under that delegation when the plan was written (2026-12-08): [plan](plan.md), [tasks](tasks.md), decisions D68 and D69; **part A implemented 2026-12-08, console and Linux checks passed, budgets set** (console: Old 3DS XL, 2026-12-08 and 2026-12-09; cached text, textures from pixels; [reviewed](../../docs/reviews/2026-12-08-spec-039.md) and checked on Linux the same day); part B (UI labels, font roles, colour fonts) after part A's console run
 Author: NNHGE maintainers · Date: 2026-12-07
 Depends on: [spec 004](../004-2d-graphics/spec.md) (textures, the draw list),
 [spec 005](../005-text-and-builtin-font/spec.md) and [spec 029](../029-game-fonts-and-localization/spec.md) (text,
@@ -198,7 +198,7 @@ texture the engine made once** and draws it as one quad per line with the pixels
   Recommendation: run time.
   **Decided (2026-12-07, delegated by the maintainer):** at run time, at the game's call, as recommended: it follows
   languages, edits and hot reloads with no build step, and the first game's build-time bake is what this replaces.
-  The cost per glyph is measured on the console (AC-10, pending) and documented.
+  The cost is measured on the console (AC-10, 2026-12-09: the cached HUD gives back 1.97 ms a frame) and documented.
 - [x] **Q3 Explicit or automatic.** The game asks for caching (FR-2), or the engine caches `draw_text` calls it
   sees repeated? Recommendation: explicit; automatic caching hides memory and cost (constitution V).
   **Decided (2026-12-07, delegated by the maintainer):** explicit, as recommended (constitution V): the game creates
@@ -240,8 +240,9 @@ texture the engine made once** and draws it as one quad per line with the pixels
   **Decided (2026-12-07, delegated by the maintainer):** linear memory, as every texture today: the CPU writes the
   texels in the GPU's tiled order and flushes the data cache, the platform's own business behind the contract, so a
   move to VRAM later changes no core code. The capacities are the game's (`TextCacheDesc`) with defaults that hold on
-  the Old 3DS whatever the cost (one 256 × 256 page, 64 KB). **Console spike pending**: `examples/pixels`
-  `bench.nnhs` measures the write cost per pixel and the cost of caching 200 characters; the docs take the numbers.
+  the Old 3DS whatever the cost (one 256 × 256 page, 64 KB). The console spike (2026-12-08, `examples/pixels`
+  `bench.nnhs`) measured 94.1 ns a pixel written and flushed; caching 200 characters took 3.767 ms (`examples/text`
+  `cached_bench.nnhs`, 2026-12-09); the docs have the numbers.
 - [x] **Q10 Cached text under a zoomed camera.** `Camera2D::zoom` (0.5 to 4) scales text glyph by glyph; a cached
   line is one quad scaled like a sprite. Promise equal pixels at whole zooms (2, 3, 4) too, only "as a sprite of
   those pixels would look" at fractional zooms, or draw cached text with glyphs whenever the zoom is not 1?

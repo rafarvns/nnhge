@@ -1,6 +1,6 @@
 # Tasks 035: Audio for speech and mixing
 
-Status: approved 2026-12-07 (with plan.md, under the maintainer's delegation); part A stages 0-8 done 2026-12-07 (review and final Linux pass included): **implemented, console checks pending** (stage 9, with the maintainer)
+Status: approved 2026-12-07 (with plan.md, under the maintainer's delegation); part A stages 0-8 done 2026-12-07 (review and final Linux pass included): **implemented**; stage 9: T9.1 passed on the console (2026-12-09), T9.2 (the bench) pending
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
 Each task is one or a few TDD loops (test first, then code). `[P]` = can be done in parallel with the previous task.
@@ -146,14 +146,16 @@ tests unchanged and green; `python -I scripts/docs_tool.py check`.
   `sound_reload_keeps_a_replaced_channel_voice_quiet`, `channel_negative_cut_fade_asserts_or_cuts`, `code_of` in the
   facts tests); four nits left for the maintainer
 
-## Stage 9 — console checks (pending, with the maintainer)
+## Stage 9 — console checks (T9.1 done, T9.2 pending)
 
-- [ ] **T9.1** `nnh run audio --script examples/audio/tests/speech.nnhs` on the Old 3DS XL (Development): `nnh: PASS`;
+- [x] **T9.1** `nnh run audio --script examples/audio/tests/speech.nnhs` on the Old 3DS XL (Development): `nnh: PASS`
+  (2026-12-09; the pause held at 0.264 s, 10 ms after the call);
   by ear, yes or no: the duck is smooth, the cut between two lines does not click — covers AC-11, AC-12
 - [ ] **T9.2** `nnh run audio --script examples/audio/tests/bench.nnhs`: the 60 Hz verdict with the memory track,
   three voices and both ducks moving; the `"audio mix"` cost (< 0.05 ms target; the budget is set from it); the
   streamed costs per format and the memory each saves, written into `docs/api/audio.md` with the date — covers
-  AC-12, AC-13
+  AC-12, AC-13. **Pending:** the 2026-12-09 runs fail on the `mix` and `memory` cases (1 frame of 600 missed each;
+  `"audio mix"` 25.4 µs, memory music 60.1 µs, written into `audio.md`); the streamed cases wait for the streaming fix
 
 ## Part B (later)
 

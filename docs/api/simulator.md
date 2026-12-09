@@ -89,7 +89,7 @@ NNH_SIM_SLIDER=1 NNH_SIM_EYE=right NNH_EXIT_AFTER_FRAMES=30 NNH_SCREENSHOT=right
 | `NNH_SIM_LANGUAGE=<tag>` | The system language for this run (`ja`, `pt-BR`…; spec 029), what `system::language()` returns. Without it, `language=<tag>` in `language.ini` beside `window.ini` (only when the simulator remembers its settings), else `en`. |
 | `NNH_SIM_RENDERER=sdl` | Use SDL's default renderer instead of the GPU-device one (see [sdl3.md](../tech/sdl3.md#renderer-2d-now-3d-later)). |
 | `NNH_SIM_INPUT=<script>` | Debug/Development: replaces keyboard, mouse and gamepad on every frame with fixed input, e.g. `circle=0.7,0.5;cstick=-1,0;touch=160,120;buttons=A+R+Start`. Every part is optional; sticks in [-1, 1] (y up, before the dead zone), touch in bottom-screen pixels, buttons by `nnh::Button` name joined with `+`. |
-| `NNH_SIM_SUBNORMALS=flush` / `=keep` | Treat subnormal floats as zero for this run, as the 3DS does, or keep the host's own behaviour ([below](#subnormal-floats); spec 037). Without it: `keep`, for now. |
+| `NNH_SIM_SUBNORMALS=flush` / `=keep` | Treat subnormal floats as zero for this run, as the 3DS does, or keep the host's own behaviour ([below](#subnormal-floats); spec 037). Without it: `flush`. |
 | `NNH_SIM_SUBNORMAL_WARN=all` / `=off` | Debug/Development: warn about every frame whose arithmetic met a subnormal, or about none; the default warns about the first one. |
 | `NNH_REMOTE=127.0.0.1:<port>` | Debug/Development, set by `nnh run --pc` (spec 013): the simulator connects back to that `nnh` (1 s timeout; loopback addresses only, anything else is ignored), sends its log there instead of the terminal, and takes remote input and screenshot requests like a console ([nnh tool](../guides/nnh-tool.md#driving-the-game-from-the-pc)). Without a connection it runs as before. |
 
@@ -111,22 +111,22 @@ NNH_SIM_LAYOUT=side NNH_SIM_SCALE=2 NNH_EXIT_AFTER_FRAMES=60 NNH_SCREENSHOT=side
 The 3DS treats floats too small to be normal — "subnormal", below about 1.2e-38 — as zero (libctru starts every thread
 with flush-to-zero on). A PC keeps them. A game whose arithmetic gets that small (a smoother written as
 `x += (target - x) * 0.2f`, left alone for a few seconds) would give one result on the PC and another on the console,
-and no PC test would show it. So the simulator **says when it happens** and **can do what the console does** (spec
+and no PC test would show it. So the simulator **says when it happens** and **does what the console does** (spec
 037, D59):
 
 - In Debug and Development the first frame whose game code produced or read such a value logs a warning on channel
   `app` — `frame 384: a float was too small for the 3DS, which reads it as 0 (a subnormal; see
   docs/guides/determinism.md)` — and every such frame is counted (`nnh::floats::subnormal_stats()`). This is on by
   default.
-- `NNH_SIM_SUBNORMALS=flush` makes `nnh::init()` turn the console's mode on for the game's thread — results and
-  operands that small are zero — in every preset, Release too; `nnh::shutdown()` puts the previous mode back. The
-  warning then reads `frame 384: a float result was too small for the 3DS and became 0 (see
-  docs/guides/determinism.md)`. Run checksum scripts this way before trusting them on the console.
-- **The mode is asked for, for now.** The spec meant it to be on by default (with `NNH_SIM_SUBNORMALS=keep` as the way
-  out); the measurement it required first found three engine unit tests whose results change with the mode on, so by
-  the rule decided beforehand the default stays `keep` until the maintainer has seen them
-  ([plan 037, AC-8 report](../../specs/037-deterministic-logic-kit/plan.md#ac-8-report)). It is one constant
-  (`kFlushByDefault`, `engine/platforms/pc/src/float_env_pc.cpp`).
+- By default `nnh::init()` turns the console's mode on for the game's thread — results and operands that small are
+  zero — in every preset, Release too; `nnh::shutdown()` puts the previous mode back. The warning then reads
+  `frame 384: a float result was too small for the 3DS and became 0 (see docs/guides/determinism.md)`. Checksum
+  scripts run this way give the console's bits.
+- `NNH_SIM_SUBNORMALS=keep` keeps the host's own behaviour for a run (subnormals stay); `=flush` asks for the default
+  explicitly. The default is one constant (`kFlushByDefault`, `engine/platforms/pc/src/float_env_pc.cpp`): the
+  maintainer made it flush on 2026-12-09, after the measurement the spec required had found three engine unit tests
+  whose results change with the mode on; those tests now run under `nnh::floats::FlushScope{false}`
+  ([plan 037, AC-8 report](../../specs/037-deterministic-logic-kit/plan.md#ac-8-report)).
   `NNH_SIM_SUBNORMAL_WARN=all` warns on every such frame, `=off` on none. The game's code is watched (update, draw calls,
   event handlers, scene changes); the engine's own drawing, the window system and paused ticks are not.
 - x86 PCs only for now (64-bit, and 32-bit builds with SSE math). On another host (ARM64) the simulator runs without the
@@ -135,7 +135,7 @@ and no PC test would show it. So the simulator **says when it happens** and **ca
   each a `nnh::floats::FlushScope`. The simulator's audio thread is not part of the promise (mixed sound is in no
   checksum).
 - The engine's own test runner (`nnh_tests`, the conformance tests) follows the same variable and the same default,
-  and its summary line says which (`(subnormals kept)`).
+  and its summary line says which (`(subnormals flushed)`, or `kept` with `NNH_SIM_SUBNORMALS=keep`).
 
 A game's unit tests that run without `nnh::init()` get the mode from `nnh::floats::FlushScope`
 ([floats.md](floats.md)); what to do about a warning, and everything else that keeps logic the same on both systems, is

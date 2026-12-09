@@ -1,6 +1,6 @@
 # Tasks 038: Measuring a frame
 
-Status: approved 2026-12-08 (with plan.md, under the maintainer's delegation); part A implemented 2026-12-08 (stages 0–7); [reviewed](../../docs/reviews/2026-12-07-spec-038.md) and checked on Linux (final pass) the same day; console checks pending (stage 8)
+Status: approved 2026-12-08 (with plan.md, under the maintainer's delegation); part A implemented 2026-12-08 (stages 0–7); [reviewed](../../docs/reviews/2026-12-07-spec-038.md) and checked on Linux (final pass) the same day; **console checks passed** (stage 8, 2026-12-08/09); part B (stage 9) next
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
 Each task is one or a few TDD loops (test first, then code). `[P]` = can be done in parallel with the previous task.
@@ -10,7 +10,7 @@ for `nnh`, the assetc tests for the report); the full suite at stage ends. Devia
 plan.md as "Stage N refinements".
 
 **Part A** = stages 0–7 (built now, on the PC, the Linux VM and in the 3DS code). **Stage 8** = part A's console
-checks (pending: the maintainer only presses Y). **Stage 9** = part B (the measured "Costs", FR-15, FR-16), after
+checks (done 2026-12-08/09). **Stage 9** = part B (the measured "Costs", FR-15, FR-16), after
 stage 8.
 
 Guards at every stage end: `ctest` of `pc-debug` and `pc-release`; `3ds-release` and `3ds-dev` build without a
@@ -150,16 +150,22 @@ warning; every earlier golden unchanged (`ui: PASS 30400DA6`, localization `2180
   ([review](../../docs/reviews/2026-12-07-spec-038.md): three findings fixed, `count_new_nothrow`,
   `headroom_settle_frames_left_out`, `probe/judge`)
 
-## Stage 8 — part A's console checks (pending: the maintainer presses Y)
+## Stage 8 — part A's console checks (done 2026-12-08/09)
 
-- [ ] **T8.1** AC-2: `level.nnhs`, `doors.nnhs`, `gate.nnhs` (3ds-dev) give the PASS or FAIL they gave before
-- [ ] **T8.2** AC-4: `examples/models/tests/probe.nnhs`: empty vs 2 ms load differ by 2 ms within one grid step; two
+- [x] **T8.1** AC-2: `level.nnhs`, `doors.nnhs`, `gate.nnhs` (3ds-dev) give the PASS or FAIL they gave before (all
+  PASS 2026-12-08: replay `E445E8B2` at 60 Hz, ten irises at 60 Hz, gate 4 layers + 300 sprites 0 slots lost; limits
+  6 layers, 600 sprites)
+- [x] **T8.2** AC-4: `examples/models/tests/probe.nnhs`: empty vs 2 ms load differ by 2 ms within one grid step; two
   runs agree within one step; a case under 30 s; held frame with a part off = running difference — judged by the
-  example itself since the review: the script's last line expects `probe: judge ...: PASS` (3ds-dev)
-- [ ] **T8.3** AC-5 and the Q1 spike: `parts.nnhs`: the Frame page's GPU share larger for the fill case; citro3d's time
-  usable or the one-line fallback (`gpu_frame_time` false); the stamps' measured cost into `profile.md`
-- [ ] **T8.4** AC-7: `examples/foundation/tests/news.nnhs` on the console; AC-8: `vram.nnhs` (targets not 0, sum of tags
-  = total; compared with `vramSpaceFree()`); AC-10: the Frame page photo or screenshot
+  example itself since the review: the script's last line expects `probe: judge ...: PASS` (3ds-dev) — done
+  2026-12-09: `probe: judge agree 0.00 load 2.25 ship 0.00/0.00 grid 0.25 ms, 841 frames: PASS`
+- [x] **T8.3** AC-5 and the Q1 spike: `parts.nnhs`: the Frame page's GPU share larger for the fill case; citro3d's time
+  usable or the one-line fallback (`gpu_frame_time` false); the stamps' measured cost into `profile.md` — done
+  2026-12-09: GPU 7.68 ms (fill) against 1.52 ms (draws), citro3d's time kept; a clock read 5.1 µs, 20.41 µs a frame
+- [x] **T8.4** AC-7: `examples/foundation/tests/news.nnhs` on the console; AC-8: `vram.nnhs` (targets not 0, sum of tags
+  = total; compared with `vramSpaceFree()`); AC-10: the Frame page photo or screenshot — done: `news` 1 per frame,
+  600 over 600 (2026-12-08); `vram: targets 1996800 total 1996800 other 0: PASS` (2026-12-09; no `vramSpaceFree()` figure in the log); the Frame page in
+  `parts.nnhs`' screenshots
 
 ## Stage 9 — part B: the measured "Costs" (after stage 8)
 

@@ -1,6 +1,6 @@
 # Spec 040: 3D presentation: billboards, overlays, fades and blend modes
 
-Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions); the ten open questions decided the same day, each with its reason below; [plan](plan.md) and [tasks](tasks.md) written (D64, D65): **part A** (billboards, batches, additive, overlay, fades, background) is built first, **part B** (fog, saturation) after its console spikes. **Part A implemented, console checks pending** (2026-12-07, on the PC and Linux; [reviewed](../../docs/reviews/2026-12-07-spec-040.md) twice, the second time 2026-12-08)
+Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions); the ten open questions decided the same day, each with its reason below; [plan](plan.md) and [tasks](tasks.md) written (D64, D65): **part A** (billboards, batches, additive, overlay, fades, background) is built first, **part B** (fog, saturation) after its console spikes. **Part A implemented, console and Linux checks passed** (2026-12-07, on the PC and Linux; console on the Old 3DS XL 2026-12-08, AC-10's costs measured, its targets not all met: the measured numbers accepted as budgets by the maintainer, 2026-12-09; [reviewed](../../docs/reviews/2026-12-07-spec-040.md) twice, the second time 2026-12-08)
 Author: NNHGE maintainers · Date: 2026-12-07
 Depends on: [spec 026](../026-3d-foundation/spec.md) (meshes, materials, the 3D pass, stereo, the CPU rasteriser of
 the simulator, pixel probes). Works with [spec 041](../041-stereo-comfort/spec.md) (stereo comfort uses the near
@@ -231,7 +231,7 @@ these is an option of a draw, a material or the screen's lighting.
   blended group (sorted, no depth write) and otherwise exactly as before. The factor is linear between vertices, so a
   large mesh that crosses the near range needs vertices about the fade's length apart (`make_plane` subdivisions;
   the guide says so). Built in **part A**; the console spike (`presentation.nnhs`, the `nearfade` page: its look
-  and its cost) is a pending console check, and a dither pattern stays the fallback if the blended look fails it.
+  and its cost) was run on the console (2026-12-08, the `nearfade` page; its look is the maintainer's yes/no), and a dither pattern stays the fallback if the blended look fails it.
   Why: no new GPU feature, identical on both systems, and spec 041's comfort limit can rely on it now.
 - [x] **Q5 Saturation.** Per draw, per screen with a per-draw override, or both; and is "mix towards a colour" (a
   white flash on a hit) wanted as a sibling option while the same shader stage is open? Like Q3 and Q4 this
@@ -293,3 +293,9 @@ cheap to change):
 4. **No "mix towards a colour"** next to saturation (Q5): the console has no combiner stage left for it.
 5. **Overlays are in call order, nothing else** (Q8), and **overlays are fogged unless their material opts out**
    (Q10).
+6. **AC-10 on the console (2026-12-08, `presentation_bench.nnhs`)**: 64 billboards of one texture are one submission,
+   2.35 ms of submit time cheaper than 64 separate quads in stereo; the background sphere costs 0.02–0.04 ms more than
+   a normal one; the page that uses everything misses 23 of 600 slots in mono and 81 in stereo
+   ([gfx3d.md, Costs](../../docs/api/gfx3d.md#costs)). The targets (64 billboards < 0.5 ms, the background no dearer,
+   60 Hz on the pages) are not all met: **your call** (budgets from these numbers, or work on the pages first). The
+   part B spikes (fog, saturation) were not run yet.

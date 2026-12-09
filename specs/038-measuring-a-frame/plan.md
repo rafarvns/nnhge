@@ -1,13 +1,13 @@
 # Plan 038: Measuring a frame
 
-Status: approved 2026-12-08 (written under the maintainer's delegation of specs 035–042; decisions D70, D71); part A implemented 2026-12-08, console checks pending; [reviewed](../../docs/reviews/2026-12-07-spec-038.md) and checked on Linux (final pass) the same day
+Status: approved 2026-12-08 (written under the maintainer's delegation of specs 035–042; decisions D70, D71); **part A implemented 2026-12-08, console and Linux checks passed** (console 2026-12-08/09); [reviewed](../../docs/reviews/2026-12-07-spec-038.md) and checked on Linux (final pass) the same day
 Spec: [spec.md](spec.md) · Tasks: [tasks.md](tasks.md)
 
 **Part A** is built now, on the PC, the Linux VM and in the 3DS code: the frame meter and its verdict (FR-1 – FR-3), the
 headroom probe and the busy load (FR-4 – FR-7), the frame's parts, scopes by name and the submissions test (FR-8 –
 FR-10), the overlay's Frame page (FR-11), the `operator new` count (FR-12), VRAM with the engine's targets (FR-13), the
 model report (FR-14) and Release (FR-17), with the examples' modes and the console scripts. Its console run (AC-2,
-AC-4, AC-5 with the Q1 spike, AC-7 and AC-8, AC-10 on the console) is pending. **Part B** is FR-15 and FR-16: one console
+AC-4, AC-5 with the Q1 spike, AC-7 and AC-8, AC-10 on the console) passed on the Old 3DS XL (2026-12-08/09). **Part B** is FR-15 and FR-16: one console
 session that runs the named bench cases with part A's probe and writes the numbers into the "Costs" sections
 (AC-11); planned here, done after part A's console run.
 
@@ -52,7 +52,7 @@ spec 040's `Stats3D::submissions`, spec 039's `gpu_wait_if_between_frames`).
 
 ### The answers in short
 
-Q1 core stamps always, the GPU's time from citro3d when the platform has it; spike pending. Q2 whole slots, stall ≥ 3,
+Q1 core stamps always, the GPU's time from citro3d when the platform has it; the spike (2026-12-09) found it usable. Q2 whole slots, stall ≥ 3,
 late > 2 %, pass = no slot lost. Q3 in the engine. Q4 opt-in `COUNT_NEW` or `note_new()`. Q5 counted, tag `targets`.
 Q6 now, the Frame page. Q7 documented, not stable. Q8 a report file per model. Q9 one spec, part B = Costs. Q10
 measured only in the simulator and Debug; strict judges. Q11 the arithmetic in every build, the instruments not in
@@ -338,7 +338,7 @@ With the defaults (K = 64): 1 + 7 + 2 windows of 70 frames ≈ 700 frames ≈ 12
 |-------------|-------------|
 | FR-1 | `tests/measure/test_slot_rule.cpp` (16.7 → 1 slot, 34 → 2, 17.5 late, 100 → stall, rounding edges), `test_frame_meter.cpp` (600 × 16.7 pass, skip, start/stop/reset, worst/avg) — AC-1 |
 | FR-2 | `test_frame_meter.cpp` (`verdict` judged/measured only/strict on the fake's "simulator"; the line ≤ `kMeterLineChars` and its words), `test_frame_stamps.cpp` (`frames_judged` = system ∧ not Debug) — AC-1 |
-| FR-3 | `tests/platformer/test_gate_run.cpp`, the door and replay runs through the meter; `level.nnhs`, `doors.nnhs`, `gate.nnhs` in the simulator (PASS (measured only)) and on the console (pending) — AC-2 |
+| FR-3 | `tests/platformer/test_gate_run.cpp`, the door and replay runs through the meter; `level.nnhs`, `doors.nnhs`, `gate.nnhs` in the simulator (PASS (measured only)) and on the console (PASS, 2026-12-08) — AC-2 |
 | FR-4 | `tests/measure/test_headroom_search.cpp` (a simulated frame: fixed cost + load → found within one step; confirmations; step-downs; inconclusive with a drifting clock; losing baseline) — AC-3 |
 | FR-5 | `tests/measure/test_headroom_run.cpp` on the fake platform: the load sits after the present point in game frames and paused ticks; a probe started while paused completes on paused ticks — AC-3; console `examples/models/tests/probe.nnhs` (held frame, part `set` off) — AC-4 |
 | FR-6 | `tests/remote/test_probe_wire.cpp` (round trips, ranges, record lengths), `tools/nnh/tests/test_script_probe.cpp` (parse; expect ≥ 2.0 fails on a strict 1.5, ≥ 1.0 passes; measured only passes), `test_remote_probe.cpp` (a Probe message starts a probe and sends the record); `probe.nnhs` in the simulator — AC-3 |
@@ -346,9 +346,9 @@ With the defaults (K = 64): 1 + 7 + 2 windows of 70 frames ≈ 700 frames ≈ 12
 | FR-8 | `tests/measure/test_frame_parts.cpp` (pure split; parts add up to the interval; GPU unknown → gpu_wait = idle = 0, `can_measure_gpu` false) and on the fake platform's frames — AC-5; console `parts.nnhs` (Q1 spike) |
 | FR-9 | `tests/debug/test_profile_scope.cpp` (a named engine scope found; unknown → false) — AC-5 |
 | FR-10 | `tests/gfx3d/test_submeshes.cpp` (a mesh of four submeshes: draws 1, submissions 4) — AC-6 |
-| FR-11 | `tests/debug/test_frame_page.cpp` (cycle order, lost slots since opened), screenshot `LIVE_SHOT=frame` or `MODELS_SHOT=frame` in the simulator; console screenshot pending — AC-10 |
-| FR-12 | `tests/measure/test_new_count.cpp` (in `nnh_tests`, fed by the framework's counter: 1 per frame, 600 over 600), `examples/foundation` `news.nnhs` with `COUNT_NEW` (simulator; console pending); a consumer-style ctest game with its own `operator new` calling `note_new()` links and runs — AC-7 |
-| FR-13 | `tests/memory/test_region_reserved.cpp` (fake reserved bytes in `region_stats`, tag `targets`, the sum per tag = the total); `examples/models` `vram.nnhs` logs it on the console (pending) — AC-8 |
+| FR-11 | `tests/debug/test_frame_page.cpp` (cycle order, lost slots since opened), screenshot `LIVE_SHOT=frame` or `MODELS_SHOT=frame` in the simulator; console screenshot taken by `parts.nnhs` (2026-12-09) — AC-10 |
+| FR-12 | `tests/measure/test_new_count.cpp` (in `nnh_tests`, fed by the framework's counter: 1 per frame, 600 over 600), `examples/foundation` `news.nnhs` with `COUNT_NEW` (simulator; console PASS, 2026-12-08: 1 per frame, 600 over 600); a consumer-style ctest game with its own `operator new` calling `note_new()` links and runs — AC-7 |
+| FR-13 | `tests/memory/test_region_reserved.cpp` (fake reserved bytes in `region_stats`, tag `targets`, the sum per tag = the total); `examples/models` `vram.nnhs` logs it on the console (PASS, 2026-12-09: targets 1996800, total 1996800, other 0) — AC-8 |
 | FR-14 | `tools/assetc/tests/test_mesh_report.cpp` (the report's numbers = the converted mesh's triangle, vertex, submesh counts as the engine's reader reads them; the shared-vertex fixture `tests/data/gltf/shared_submeshes.gltf` reports both counts) — AC-9 |
 | FR-15, FR-16 | part B: the console session, `docs/api/gfx3d.md`, `gfx.md`, `text.md` "Costs" with bench cases and dates — AC-11 |
 | FR-17 | the `pc-release` and `3ds-release` builds of an example that calls everything (`examples/foundation` news mode builds in Release), `scripts/check_release_strings.sh` (none of the spec's strings), `examples/hello`'s Release `.text` size unchanged — AC-12 |

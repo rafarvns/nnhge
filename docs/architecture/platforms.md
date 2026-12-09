@@ -49,7 +49,7 @@ in its own file per platform (`texture_update_<system>.cpp`) and declared at the
 never changes a texture or caches a text links neither. Conformance: `test_texture_update_fake.cpp`,
 `test_texture_update_pc.cpp`.
 
-Spec 038 (D70, D71, implemented, console checks pending): three queries, each with an "unknown"/0 answer —
+Spec 038 (D70, D71, implemented, console checks passed): three queries, each with an "unknown"/0 answer —
 `frame_times_judged()` (system.hpp: the 3DS true, the simulator false; core ANDs it with "not a Debug build" for the 60 Hz
 verdict), `gpu_frame_time(ns)` (video.hpp, declared last: the 3DS from citro3d's `C3D_GetDrawingTime()`, the PC false) and
 `region_reserved(region)` (memory.hpp: the render targets' VRAM, computed from their sizes and formats by

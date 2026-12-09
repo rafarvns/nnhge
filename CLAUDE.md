@@ -271,7 +271,7 @@ the overlay's Stats line through `Gfx3DOps::stereo_line`). `<nnh/stereo.hpp>` (n
 (`stereo_2d_left/right`, items in place, tile quads by `TileBatches::expand(dx)`, particles by the ops' `dx`), clamped
 to the limits; budgets once, debug pass unmoved; `GfxState::item_parallax` only with 3D on. `nnh`: `screenshot NAME
 anaglyph` (`stereo_pictures.cpp`, `script_runner_stereo.cpp`: `-top-anaglyph.png`, `-top-sbs.png`), `nnh run --pc --eye
-left|right|anaglyph` (`NNH_SIM_EYE` now wins over nnh run's left eye). Self-check `13D25C09`
+left|right|anaglyph` (`NNH_SIM_EYE` now wins over nnh run's left eye). Self-check `84ADFF09`
 ([api/stereo.md](docs/api/stereo.md), [gfx3d.md#comfort](docs/api/gfx3d.md#comfort), guide
 [models](docs/guides/models.md#comfortable-stereo)). Part B (stereo for 2D-only games) after the console run.
 Cheap static 2D (spec 039 part A, implemented, reviewed, PC and Linux checks passed, **console checks pending**; D68, D69; experimental):
@@ -509,7 +509,7 @@ build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/st
 build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/presentation.nnhs  # spec 040: self-check 02D1A0A8, probes mono + stereo, pages
 build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/presentation_bench.nnhs  # spec 040 costs (judged on the console)
 MODELS_SHOT=overlay NNH_EXIT_AFTER_FRAMES=40 NNH_SCREENSHOT=build/overlay.png build/pc-debug/examples/models/models.exe   # billboards|additive|overlay|nearfade|sky
-build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/comfort.nnhs   # spec 041: self-check 13D25C09, readout at the cut, anaglyph PNGs
+build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/comfort.nnhs   # spec 041: self-check 84ADFF09, readout at the cut, anaglyph PNGs
 build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/comfort_bench.nnhs   # spec 041 costs (judged on the console; MODELS_BENCH_FRAMES)
 NNH_SIM_SLIDER=1 MODELS_SHOT=comfort NNH_EXIT_AFTER_FRAMES=130 NNH_SCREENSHOT=build/comfort.png build/pc-debug/examples/models/models.exe   # NNH_SIM_EYE=left|right|anaglyph
 build/pc-debug/tools/nnh/nnh run models --pc --eye anaglyph   # the simulator's window shows the anaglyph (or right)

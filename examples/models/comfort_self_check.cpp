@@ -19,7 +19,11 @@ std::uint32_t comfort_sum() {
         c.near_plane = rng.range(0.05f, 0.5f);
         c.far_plane = rng.range(50.0f, 400.0f);
         if (i % 3 == 0) {
-            nnh::gfx3d::set_stereo_intent(c, rng.range(2.0f, 12.0f), rng.range(4.0f, 14.0f));
+            // Two draws in one call's arguments would run in the compiler's order (right to left on the PC's GCC, left
+            // to right on the 3DS's): named first, they run in one order everywhere.
+            const float screen_depth = rng.range(2.0f, 12.0f);
+            const float max_infinity_pixels = rng.range(4.0f, 14.0f);
+            nnh::gfx3d::set_stereo_intent(c, screen_depth, max_infinity_pixels);
         } else {
             c.stereo.focal_distance = rng.range(2.0f, 12.0f);
             c.stereo.strength = rng.range(0.0f, 0.8f);

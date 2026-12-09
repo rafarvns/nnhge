@@ -118,7 +118,9 @@ The same operations in another order give other bits (`(a + b) + c` is not `a + 
 
 - **Function arguments** are evaluated in an order the compiler chooses. `spawn(rng.next(), rng.next())` is not the
   same on every compiler. Draw into named variables, one statement each (or use braces, `{a(), b()}`, which are
-  ordered) ([random.md](../api/random.md#draw-into-named-variables)).
+  ordered) ([random.md](../api/random.md#draw-into-named-variables)). It does differ in practice: the PC's GCC (x86-64,
+  any `-O`) evaluates `f(a(), b())` right to left and the 3DS's (devkitARM) left to right. The models example's comfort
+  self-check printed another sum on the Old 3DS until its two draws for one call were named (spec 041's console run).
 - **Iterate in a fixed order**: arrays, pools and the engine's `each` (slot order). Never sum or step things in the
   order of a hash map, of pointers, or of anything whose order depends on addresses.
 - **Write float sums the same way everywhere.** A helper called from two places is the same order twice; two

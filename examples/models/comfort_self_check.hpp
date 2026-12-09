@@ -8,7 +8,7 @@
 namespace models {
 
 inline constexpr int kComfortOps = 2000;
-inline constexpr std::uint32_t kComfortGolden = 0x13D25C09u; ///< recorded from pc-debug (tests/comfort.nnhs)
+inline constexpr std::uint32_t kComfortGolden = 0x84ADFF09u; ///< recorded from pc-debug (tests/comfort.nnhs)
 
 std::uint32_t comfort_sum();
 

@@ -23,7 +23,7 @@ expect "comfort: page" 20
 wait 10
 tap X
 expect "comfort: check started" 10
-expect "comfort: PASS 13D25C09" 30
+expect "comfort: PASS 84ADFF09" 30
 expect "comfort: readout mono" 10
 wait 20
 screenshot comfort-mono anaglyph
@@ -33,7 +33,7 @@ slider 1
 wait 10
 tap X
 expect "comfort: check started" 10
-expect "comfort: PASS 13D25C09" 30
+expect "comfort: PASS 84ADFF09" 30
 expect "comfort: readout slider 1.00 nearest -8.00#1 hud -8.00 over 1/1" 10
 wait 30
 expect "comfort: nearest *#* farthest *#* hud * over */*" 70
@@ -45,7 +45,7 @@ slider 0.5
 wait 10
 tap X
 expect "comfort: check started" 10
-expect "comfort: PASS 13D25C09" 30
+expect "comfort: PASS 84ADFF09" 30
 expect "comfort: readout slider 0.50 nearest -8.00#1 hud -8.00 over 1/1" 10
 wait 120
 screenshot comfort-slider-half anaglyph

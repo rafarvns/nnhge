@@ -463,7 +463,7 @@ spec; the order below is a proposal.
      `<nnh/stereo.hpp>` (whole-pixel shifts per eye), comfort limits the engine keeps (`max_pop_out`: a cut at the
      comfort depth with spec 040's near fade; `max_behind`: a separation cap), a Debug/Development readout with HUD
      zones, `screenshot NAME anaglyph` and `nnh run --pc --eye`; `examples/models` comfort page, self-check
-     `13D25C09`, `comfort.nnhs` PASS in the simulator (pc-debug and pc-dev),
+     `84ADFF09`, `comfort.nnhs` PASS in the simulator (pc-debug and pc-dev),
      [reviewed](reviews/2026-12-08-spec-041.md) and checked on Linux; pending: on the Old 3DS XL `comfort.nnhs` (sum, readout, five PNGs, six yes/no answers),
      `comfort_bench.nnhs` (costs into gfx3d.md) and `stereo.nnhs`/`presentation.nnhs` again; part B (stereo for
      2D-only games) after that console run

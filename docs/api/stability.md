@@ -70,8 +70,9 @@ May change in any release, for the reason given:
 Parts no real game used before 1.0. An experimental part says so in its header comment and at the top of its API page
 (`Experimental in 1.x`); it may change in a minor release, and every such change is listed under `### Experimental` in
 the changelog's notes for that release. It becomes stable in a minor release, by a changelog entry and an edit of this
-page, never silently. Today: 3D (`<nnh/mesh.hpp>`, `<nnh/gfx3d.hpp>`), live values (`<nnh/live.hpp>`) and the hot-reload
-queries of `<nnh/assets.hpp>`.
+page, never silently. Today: 3D (`<nnh/mesh.hpp>`, `<nnh/gfx3d.hpp>`), live values (`<nnh/live.hpp>`), the hot-reload
+queries of `<nnh/assets.hpp>` and the deterministic game-logic kit (`<nnh/random.hpp>`, `<nnh/checksum.hpp>`,
+`<nnh/smooth.hpp>`, `<nnh/step_clock.hpp>`, `<nnh/logic3d.hpp>`, `<nnh/floats.hpp>`).
 
 ## Deprecation
 
@@ -112,12 +113,14 @@ marker fails the check.
 | `<nnh/audio.hpp>` | stable | [audio.md](audio.md) |  |
 | `<nnh/build.hpp>` | stable | [build.md](build.md) |  |
 | `<nnh/camera.hpp>` | stable | [camera.md](camera.md) |  |
+| `<nnh/checksum.hpp>` | experimental | [checksum.md](checksum.md) | the deterministic game-logic kit (spec 037): no game has used the public form before 1.0 |
 | `<nnh/collision.hpp>` | stable | [collision.md](collision.md) |  |
 | `<nnh/data.hpp>` | stable | [data.md](data.md) |  |
 | `<nnh/debug.hpp>` | stable | [debug.md](debug.md) |  |
 | `<nnh/ease.hpp>` | stable | [tween.md](tween.md) |  |
 | `<nnh/entities.hpp>` | stable | [entities.md](entities.md) |  |
 | `<nnh/events.hpp>` | stable | [events.md](events.md) |  |
+| `<nnh/floats.hpp>` | experimental | [floats.md](floats.md) | the float mode's scope and the subnormal watch (spec 037) |
 | `<nnh/font.hpp>` | stable | [fonts.md](fonts.md) |  |
 | `<nnh/fs.hpp>` | stable | [fs.md](fs.md) |  |
 | `<nnh/gfx.hpp>` | stable | [gfx.md](gfx.md) |  |
@@ -127,6 +130,7 @@ marker fails the check.
 | `<nnh/live.hpp>` | experimental | [live.md](live.md) | Development tooling (spec 030), young; nothing in a shipped game depends on it |
 | `<nnh/localization.hpp>` | stable | [localization.md](localization.md) |  |
 | `<nnh/log.hpp>` | stable | [log.md](log.md) |  |
+| `<nnh/logic3d.hpp>` | experimental | [logic3d.md](logic3d.md) | the 3D forms of the kit (spec 037) |
 | `<nnh/math.hpp>` | stable | [math.md](math.md) |  |
 | `<nnh/math3d.hpp>` | stable | [math3d.md](math3d.md) | plain value types with the same bits everywhere |
 | `<nnh/memory.hpp>` | stable | [memory.md](memory.md) |  |
@@ -137,9 +141,12 @@ marker fails the check.
 | `<nnh/pool.hpp>` | stable | [pool.md](pool.md) |  |
 | `<nnh/prefabs.hpp>` | stable | [prefabs.md](prefabs.md) |  |
 | `<nnh/profile.hpp>` | stable | [profile.md](profile.md) |  |
+| `<nnh/random.hpp>` | experimental | [random.md](random.md) | spec 037; the sequences of `Random` and `hash` are frozen for 1.x by the changelog entry that declares the header stable, not before |
 | `<nnh/result.hpp>` | stable | [result.md](result.md) |  |
 | `<nnh/saves.hpp>` | stable | [saves.md](saves.md) |  |
 | `<nnh/scene.hpp>` | stable | [scene.md](scene.md) |  |
+| `<nnh/smooth.hpp>` | experimental | [smooth.md](smooth.md) | spec 037 |
+| `<nnh/step_clock.hpp>` | experimental | [step-clock.md](step-clock.md) | spec 037 |
 | `<nnh/system.hpp>` | stable | [system.md](system.md) |  |
 | `<nnh/texture.hpp>` | stable | [texture.md](texture.md) |  |
 | `<nnh/tilemap.hpp>` | stable | [tilemap.md](tilemap.md) |  |

@@ -196,7 +196,7 @@ shake → final clamp) and uses only `+ − × ÷`, comparisons and float↔int 
 `-ffp-contract=off`; the same settings and calls give the same positions, bit for bit, on every supported compiler
 and on the 3DS. `examples/camera`'s self-check plays a 600-update script and compares a checksum of every position
 with the simulator's (`nnh run camera --script examples/camera/tests/check.nnhs`). Subnormal inputs (positions
-below 1e-38) are the only values whose bits could differ (libctru flushes them to zero).
+below 1e-38) are the only values whose bits could differ: see [determinism](../guides/determinism.md).
 
 An update is a few dozen float operations (no loop over the world, no allocation, no `virtual`, no logging on the
 normal path) inside the profile scope `camera`. Measured: PC simulator (Debug) 0.0013 ms per pair of rigs (a

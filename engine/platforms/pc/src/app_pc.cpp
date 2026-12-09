@@ -7,6 +7,7 @@
 //   NNH_SIM_RENDERER=sdl        skip the GPU-device renderer (use SDL's default renderer)
 //   NNH_SIM_LAYOUT=<id>, NNH_SIM_SCALE=<1..6|fit>   window view for screenshots (window_pc.cpp)
 //   NNH_REMOTE=127.0.0.1:<port>  set by `nnh run --pc`: connect back to it, Debug/Development only (remote_pc.cpp)
+//   NNH_SIM_SUBNORMALS=flush|keep, NNH_SIM_SUBNORMAL_WARN=all|off   the float mode and its warning (float_env_pc.cpp)
 
 #include <SDL3/SDL.h>
 // The game owns main(); SDL must not replace it.
@@ -19,6 +20,7 @@
 
 #include "context_pc.hpp"
 #include "data_root_pc.hpp"
+#include "float_env_pc.hpp"
 #include "nnh/build.hpp"
 #include "nnh/platform/app.hpp"
 #include "nnh/platform/system.hpp"
@@ -142,10 +144,12 @@ bool init(const AppConfig& config) {
     g_context.frames = 0;
     pc::reset_frame_pacing();
     if constexpr (build::kDevToolsEnabled) pc::remote_open(); // NNH_REMOTE: nnh run --pc (spec 013)
+    pc::float_env_apply(); // spec 037: NNH_SIM_SUBNORMALS=flush makes tiny floats zero, as on the 3DS
     return true;
 }
 
 void shutdown() {
+    pc::float_env_restore();
     if constexpr (build::kDevToolsEnabled) pc::remote_close();
     pc::gamepad_close();
     pc::view_save();

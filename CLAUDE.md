@@ -241,6 +241,25 @@ blocker), edited by buttons and touch; pause and step in core (SELECT + Y / SELE
 `pause`/`resume`/`step`/`expect-value`, dumps saved as `build/logs/<game>-<date>-<time>-tunes.toml`, `nnh run --tunes FILE`
 / `--hold` (a held start); Ryu's `f2s` (`third_party/ryu`) prints floats; Release: every call an empty inline
 ([api/live.md](docs/api/live.md)). The platformer's movement and camera numbers are tunables.
+Deterministic game-logic kit (spec 037, implemented, reviewed, PC and Linux checks passed, **console checks pending**; D58, D59;
+experimental; demo `examples/determinism`, guide [determinism](docs/guides/determinism.md)): six small headers, each
+standing alone — `<nnh/random.hpp>`: `nnh::Random` (PCG32, 16 bytes, `next`/`below`/`range`/`unit`/`chance`/`sign`,
+public `state`/`inc` to save) and the stateless `nnh::hash(seed, a, b, c)`/`hash_unit` ([api/random.md](docs/api/random.md));
+`<nnh/checksum.hpp>`: `nnh::Checksum` (FNV-1a 32; integers, floats by bits with every NaN folded as one, any other type
+through `nnh_checksum_feed(Checksum&, const T&)` found by ADL, so a padded struct can't be folded whole) and `hex8`
+([api/checksum.md](docs/api/checksum.md)); `<nnh/smooth.hpp>`: `approach` and `smooth` that **land** on their target and
+never pass through subnormal floats, for `float`, `Vec2` and angles ([api/smooth.md](docs/api/smooth.md));
+`<nnh/step_clock.hpp>`: `StepClock` (whole-fraction rates: 3/10 slow motion, `hold(n)` hit-stop, integers only), `blend`
+and `Stepped<T>` to draw between two steps ([api/step-clock.md](docs/api/step-clock.md)); `<nnh/logic3d.hpp>`: the
+`Vec3`/`Quat`/`Transform3D` forms, the only one including `<nnh/math3d.hpp>`; `<nnh/floats.hpp>`: `floats::FlushScope`
+(the console's float mode for host tests without `nnh::init()`), `subnormal_stats()`, `take_subnormal()`
+([api/floats.md](docs/api/floats.md)). The float environment is a contract area (`nnh/platform/float_env.hpp`, callable
+before `init()`; x86 `MXCSR` in `engine/platforms/shared/float_env_host.cpp`): Debug/Development simulators warn once,
+with the frame number, when a frame's game code met a subnormal (`NNH_SIM_SUBNORMAL_WARN=all|off`), and
+`NNH_SIM_SUBNORMALS=flush` makes a run (and the engine's test runner) treat subnormals as zero, as the 3DS does. The
+mode is **asked for, for now**: the spec's measurement found three unit tests whose results change with it, so the
+default (`kFlushByDefault`, one constant in `float_env_pc.cpp` and one in `tests/framework/float_mode.cpp`) waits for
+the maintainer. Self-check golden `56A3FAFD`.
 Console remote (spec 013, implemented, D28; no game API): `nnh run <game> [--pc] --script <file.nnhs>` drives a
 Debug/Development game over its log connection — buttons, sticks, touch, screenshots, log checks — and exits 0/1/2;
 core side `engine/core/src/remote/`, contract `nnh/platform/remote.hpp`, PC side `tools/nnh/src/remote/`; scripts in
@@ -308,7 +327,7 @@ tools/assetc/                                    nnh-assetc (specs 012, 014): Ti
 tools/data_schema/                               main() of each game's data schema program (spec 014, cmake/nnh_data.cmake)
 examples/<name>/                                 one small program per feature (tests/*.nnhs: its test scripts)
 specs/NNN-slug/                                  spec.md, plan.md, tasks.md
-docs/                                            architecture/, process/, tech/, api/, guides/
+docs/                                            architecture/, process/, tech/, api/, guides/; plans/ and reviews/ (dated studies, spec analyses)
 cmake/  scripts/                                 nnh_add_game(), engine options, SDL3 fetch, dkp.sh, docs tool
 scripts/release/                                 release scripts (spec 034): source archive, prebuilt nnh, 3DS zip, sums, notes
 tests/compat/v1/                                 the frozen 1.x compatibility check (spec 034), built with the examples
@@ -367,6 +386,9 @@ NNH_SIM_SLIDER=1 NNH_SIM_EYE=right NNH_EXIT_AFTER_FRAMES=30 NNH_SCREENSHOT=build
 build/pc-debug/tools/nnh/nnh run live [--pc] --script examples/live/tests/check.nnhs   # live values: sets, expect-value, pause/step, self-check 7A849F13, bench
 LIVE_SHOT=tunables NNH_EXIT_AFTER_FRAMES=30 NNH_SCREENSHOT=build/live.png build/pc-debug/examples/live/live.exe   # stats|tunables|watches|colour|paused; LIVE_DEMO=check|bench
 build/pc-debug/tools/nnh/nnh run live [--pc] --tunes build/logs/<game>-<date>-<time>-tunes.toml   # start held with a dump's values
+NNH_SIM_SUBNORMALS=flush build/pc-debug/tools/nnh/nnh run determinism [--pc] --script examples/determinism/tests/check.nnhs   # the kit: frame sums, self-check 56A3FAFD, bench (also probe.nnhs; subnormals.nnhs is PC only)
+DETERMINISM_SHOT=slow NNH_EXIT_AFTER_FRAMES=60 NNH_SCREENSHOT=build/slow.png build/pc-debug/examples/determinism/determinism.exe   # stars|slow|hold; DETERMINISM_DEMO=check|bench|probe|walk
+NNH_SIM_SUBNORMALS=flush build/pc-debug/tests/nnh_tests.exe   # the unit tests with the console's float mode (three known differences: plan 037)
 ctest --preset pc-debug -L consumer-full                       # spec 032: the consumer project in every way (one engine build each)
 tests/consumer_tools/copy_project.sh /e/games/consumer pin     # a copy of it outside the repo, pinned to a local archive of this engine
 scripts/check_command_length.sh build/3ds-dev                  # longest 3DS command vs. Windows' 32,767 (limit 50 %)

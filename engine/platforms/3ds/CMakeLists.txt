@@ -9,6 +9,7 @@ add_library(nnh_platform_3ds STATIC
     src/draw2d_3ds.cpp
     src/draw_tiles_3ds.cpp
     src/eyes_3ds.cpp
+    src/float_env_3ds.cpp
     src/hbldr_args.cpp
     src/input_3ds.cpp
     src/lights3d_3ds.cpp

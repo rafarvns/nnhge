@@ -11,6 +11,7 @@
 #include "nnh/memory.hpp"
 #include "nnh/platform/audio.hpp"
 #include "nnh/platform/crash.hpp"
+#include "nnh/platform/float_env.hpp"
 #include "nnh/platform/video.hpp"
 #include "nnh/platform/video3d.hpp"
 #include "nnh/system.hpp"
@@ -336,5 +337,15 @@ Color pixel_3d(std::uint8_t eye, int x, int y);
 
 /// The bytes a mesh was created with (vertices then indices), or nullptr for an unknown handle.
 const std::uint8_t* mesh_data(platform::MeshHandle handle, std::size_t& size);
+
+/// The floating-point environment (spec 037). The fake's mode is the host CPU's (real flushing on x86 hosts). The
+/// policy float_subnormal_warning() reports: Off after reset(), so the engine's other tests log nothing new.
+void set_subnormal_warning(platform::SubnormalWarning policy);
+/// Flags (platform::FloatFlag bits) added to the next float_flags_take(): "the game's arithmetic met a subnormal",
+/// on any host.
+void add_float_flags(std::uint32_t flags);
+/// Flags added by every begin_frame() from now on: the platform's own arithmetic (drawing, paused ticks), which core
+/// must not count as the game's. 0 after reset().
+void set_float_flags_per_begin_frame(std::uint32_t flags);
 
 } // namespace nnh::platform_fake

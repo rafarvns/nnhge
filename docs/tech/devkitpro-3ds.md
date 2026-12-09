@@ -324,3 +324,15 @@ and read before the romfs, which never changes. `reload_3ds.cpp` opens a receive
 its "shared" open of a packed asset is the plain romfs open (the romfs is read-only, so nothing can replace it under a
 stream). Batches arrive over the same 3dslink log socket as spec 013's messages, paced by the game's ticks (64 KB, then
 48 KB per tick); the transfer rate over Wi-Fi is measured in the console run (plan 031, stage 10).
+
+## Floats on the 3DS (spec 037)
+
+libctru starts the main thread (`__system_initSyscalls`) and every thread it creates (`initThreadVars`) with FPSCR =
+`0x03000000`: **flush-to-zero** and **default NaN** on, round to nearest, no trapped exceptions (read from the installed
+library's disassembly; plan 037). So a float result too small to be normal is zero, a subnormal operand reads as zero,
+and every NaN an operation makes is `7FC00000`. The platform's float area (`float_env_3ds.cpp`) therefore sets
+nothing: the mode is always on. It reads and clears FPSCR's cumulative bits UFC (bit 3) and IDC (bit 7) for
+`nnh::floats::take_subnormal()` in Debug and Development, but the per-frame watch stays off there until the console
+probe (`examples/determinism/tests/probe.nnhs`) has confirmed how those bits behave under flush-to-zero (**console
+checks pending**; part B of spec 037). What the simulator copies and what stays outside the promise:
+[floats.md](../api/floats.md#what-the-promise-covers), guide [Determinism](../guides/determinism.md).

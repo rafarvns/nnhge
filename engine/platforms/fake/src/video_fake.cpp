@@ -27,6 +27,7 @@ std::uint16_t read_u16(const unsigned char* p) { return static_cast<std::uint16_
 
 void begin_frame(Color top_clear, Color bottom_clear) {
     platform_fake::State& s = mutable_state();
+    platform_fake::detail::float_env_frame_begun();
     ++s.frames_begun;
     s.frame_open = true;
     s.gpu_busy = false; // a console waits here for the previous frame's GPU work

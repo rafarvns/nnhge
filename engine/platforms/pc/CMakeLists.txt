@@ -13,6 +13,7 @@ add_library(nnh_platform_pc STATIC
     src/draw2d_pc.cpp
     src/draw_tiles_pc.cpp
     src/eyes_pc.cpp
+    src/float_env_pc.cpp
     src/gamepad_pc.cpp
     src/input_override_pc.cpp
     src/input_pc.cpp
@@ -35,6 +36,7 @@ add_library(nnh_platform_pc STATIC
     src/video_pc.cpp
     src/video3d_pc.cpp
     src/window_pc.cpp
+    ../shared/float_env_host.cpp # the host CPU's float mode (spec 037), shared with the fake platform
     ../shared/stdio_fs.cpp
 )
 add_library(nnh::platform_pc ALIAS nnh_platform_pc)

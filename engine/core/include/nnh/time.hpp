@@ -100,9 +100,9 @@ Duration now();
 /// (about 16.7 ms at 60 Hz). 0 on the first frame.
 Duration delta();
 
-/// Runs game logic at a fixed rate, independent of frame hiccups. Call next() in a loop each frame:
-/// it returns true once per logic step due since the last frame. After a long stall it catches up at
-/// most `max_steps_per_frame` steps and drops the rest, so the game slows down instead of freezing.
+/// Runs game logic at a fixed rate from the wall clock (it does not replay: for logic that must give the same
+/// result every run, use the frame-driven nnh::StepClock, <nnh/step_clock.hpp>). Call next() in a loop each frame:
+/// true once per step due. After a long stall it catches up at most `max_steps_per_frame` steps and drops the rest.
 /// @code
 /// nnh::time::FixedStep logic(60);
 /// while (nnh::frame()) {

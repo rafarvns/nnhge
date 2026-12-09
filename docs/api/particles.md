@@ -91,7 +91,8 @@ same positions everywhere.
 ## Motion, colour, size and frames over life
 
 Each `update()` moves every particle in a fixed order (semi-implicit Euler per 60 Hz frame): `velocity += gravity`,
-`velocity ×= 1 − damping/60` (velocities below 2⁻⁶⁰ become 0, so no value is subnormal), `position += velocity`,
+`velocity ×= 1 − damping/60` (velocities below 2⁻⁶⁰ become 0, so no value is subnormal: see [determinism](../guides/determinism.md)),
+`position += velocity`,
 `rotation += spin`; a particle dies when its age reaches its lifetime (`Frames{24}` lives exactly 24 updates).
 
 Colour is the start colour (a random point between `color_min` and `color_max`) times a **gradient** of up to 8 keys

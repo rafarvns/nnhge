@@ -62,5 +62,7 @@ long long fs_copy(const char* path, unsigned char* out, std::size_t capacity);
 /// reload_fake.cpp (spec 031): asset_close() of a stream reload_stream_open() opened frees its slot.
 void reload_stream_closed(const FakeAsset* asset);
 void reload_reset();
+void float_env_reset();       // float_env_fake.cpp (spec 037)
+void float_env_frame_begun(); // float_env_fake.cpp: begin_frame() adds set_float_flags_per_begin_frame()'s flags
 
 } // namespace nnh::platform_fake::detail

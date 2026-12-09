@@ -13,6 +13,13 @@ struct Registrar {
     Registrar(const char* name, TestFn fn) { register_test(name, fn); }
 };
 
+/// A run mode (spec 037: the float mode of framework/float_mode.cpp): `apply` runs once before the first test and
+/// returns a short text the summary line ends with. Executables that register none run as before.
+void set_run_mode(const char* (*apply)());
+struct RunMode {
+    explicit RunMode(const char* (*apply)()) { set_run_mode(apply); }
+};
+
 } // namespace nnh::test
 
 #define NNH_TEST(name)                                                                                     \

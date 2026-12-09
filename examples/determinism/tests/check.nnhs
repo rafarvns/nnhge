@@ -1,0 +1,46 @@
+# Spec 037 AC-9, AC-10: the same checksum lines in the simulator and on the console.
+#   PC:      nnh run determinism --pc --script examples/determinism/tests/check.nnhs
+#   Console: nnh run determinism --script examples/determinism/tests/check.nnhs   (Homebrew Launcher open, press Y)
+# The inputs land on fixed frames: a touch the ship is smoothed towards, slow motion (the world at 3/10 while the
+# cursor's clock stays at full speed), a drag, a hit-stop with seeded sparks, back to full speed. Every 60 frames the
+# game logs a sum of its whole state (the ship, the cursor, the tweened pulse, the generator, the clock, the stars);
+# the lines below are the simulator's (pc-debug). They change whenever the example's world or this script's inputs
+# change: run the script with --pc and copy the `determinism: frame N sum` lines here.
+fail-on "] E "
+fail-on "determinism: FAIL"
+
+wait 30
+tap A                    # a new run: frame 1 of the sums is this press, whatever frame the script started on
+wait 28
+touch 280 60             # run frame 31: the ship heads for (350, 60)
+wait 39
+press L                  # frame 70: the world runs at 3/10 from the next frame
+drag 40 200 30           # the cursor follows at full speed; the ship crawls after it
+wait 30
+tap B                    # hit-stop: 12 frames without a world step, eight sparks from the generator
+wait 50
+release L                # full speed again
+untouch
+wait 40
+
+expect "determinism: frame 60 sum A8298A1B" 70
+expect "determinism: frame 120 sum 88874A74" 70
+expect "determinism: frame 180 sum 3FA0352A" 70
+expect "determinism: frame 240 sum 5114D01C" 70
+wait 10
+expect-value world/rate == 100
+wait 10
+expect-value fp/subnormals == 0
+wait 10
+
+# The self-check: 100,000 mixed operations of the kit folded into one sum (a second or two on the console).
+tap Y
+expect "determinism: PASS 56A3FAFD" 600
+wait 10
+
+# The bench (AC-10): 1,000 calls of each tool per frame for 120 frames; judged in Development builds.
+fail-on "determinism bench: FAIL"
+tap X
+expect "determinism bench: sink" 600
+wait 10
+end

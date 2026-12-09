@@ -145,6 +145,22 @@ def cutout_blend():
     save("cutout_blend", document(b, [{"primitives": prims}], [{"mesh": 0}], mats, extra, "cutout_blend.bin"), b)
 
 
+def shared_submeshes():
+    """Spec 038 FR-14 (AC-9): two submeshes (two materials) whose primitives share one quad's vertices: 4 in the file,
+    copied into each submesh by the converter."""
+    b = Bin()
+    p = b.add("f", [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], 3, 5126, "VEC3", minmax=True)
+    n = b.add("f", [0, 0, 1] * 4, 3, 5126, "VEC3")
+    first = b.add("H", [0, 1, 2], 1, 5123, "SCALAR")
+    second = b.add("H", [0, 2, 3], 1, 5123, "SCALAR")
+    attrs = {"POSITION": p, "NORMAL": n}
+    mats = [{"pbrMetallicRoughness": {"baseColorFactor": [1, 0, 0, 1]}},
+            {"pbrMetallicRoughness": {"baseColorFactor": [0, 0, 1, 1]}}]
+    prims = [{"attributes": attrs, "indices": first, "material": 0},
+             {"attributes": attrs, "indices": second, "material": 1}]
+    save("shared_submeshes", document(b, [{"primitives": prims}], [{"mesh": 0}], mats, None, "shared_submeshes.bin"), b)
+
+
 def cube_glb():
     pos, nrm, _, idx = cube_arrays()
     b = Bin()
@@ -209,6 +225,7 @@ def main():
     vertex_colors()
     no_normals()
     cutout_blend()
+    shared_submeshes()
     cube_glb()
     bad_cases()
 

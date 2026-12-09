@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "remote/game_stream.hpp"
+#include "remote/probe_wire.hpp"
 #include "remote/script_runner.hpp"
 
 namespace nnh::tool::test {
@@ -42,6 +43,13 @@ struct FakeConsole {
     std::vector<rr::ScreenJob> screens;
     std::uint32_t mark_frame = 0;     ///< spec 039: the top screen's pixel (mark_x, mark_y) is 0x10 in this frame's screenshot
     int mark_x = 0, mark_y = 0;
+    // Spec 038: a Probe Start is answered probe_frames frames after it was applied with probe_result (its seq and
+    // frame filled in); a Start while one runs is answered at once with state Running.
+    std::uint32_t probe_frames = 30;
+    wire::ProbeRecord probe_result{.state = 2, .headroom_us = 3250, .grid_us = 250, .confirmations = 2, .windows = 9,
+                                   .frames = 640};
+    std::uint32_t probe_due = 0;
+    std::uint16_t probe_seq = 0;
 
     /// Runs `n` frames.
     void run(int n) {
@@ -131,6 +139,14 @@ private:
             record(wire::encode_tick_record(frame, out), out);
             next_tick = frame + 4;
         }
+        if (probe_due != 0 && frame >= probe_due) {
+            wire::ProbeRecord r = probe_result;
+            r.seq = probe_seq;
+            r.frame = frame;
+            probe_due = 0;
+            std::uint8_t rec[wire::kRecordHeaderSize + wire::kProbeResultPayload];
+            record(wire::encode_probe_result(r, rec), rec);
+        }
         for (const std::string& text : logs[frame]) log(text);
         for (const wire::Message& m : shots) send_screens(m);
         shots.clear();
@@ -145,6 +161,16 @@ private:
             applied.push_back({frame, m});
             if (m.type == wire::MessageType::Buttons && m.press != 0) log("pressed " + std::to_string(m.press));
             if (m.type == wire::MessageType::Screenshot) shots.push_back(m);
+            if (m.type == wire::MessageType::Probe) {
+                if (probe_due != 0) {
+                    wire::ProbeRecord running{.seq = m.seq, .state = 1, .frame = frame};
+                    std::uint8_t rec[wire::kRecordHeaderSize + wire::kProbeResultPayload];
+                    record(wire::encode_probe_result(running, rec), rec);
+                } else {
+                    probe_due = frame + probe_frames;
+                    probe_seq = m.seq;
+                }
+            }
             if (m.type == wire::MessageType::Bye) {
                 ++byes;
                 quit = quit || m.quit;

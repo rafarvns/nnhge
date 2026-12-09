@@ -39,6 +39,12 @@ struct Controls {
     int asset_count = 0;
     bool audio_unavailable = false;
     bool sample_create_fails = false; ///< set_sample_create_fails (spec 031: a reload without linear memory)
+    // Measuring a frame (spec 038)
+    bool frame_times_judged = false;         ///< set_frame_times_judged(): false, the "simulator"
+    std::int64_t gpu_frame_ns = -1;          ///< set_gpu_frame_time(): -1 = unknown
+    std::size_t region_reserved[kMemRegionCount] = {};
+    std::int64_t time_step_per_read = 0;     ///< set_time_step_per_read(): ticks_ns() moves the clock after each read
+    std::int64_t begin_frame_wait = 0;       ///< set_begin_frame_wait(): begin_frame() moves the clock
 };
 
 State& mutable_state();

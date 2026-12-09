@@ -23,6 +23,7 @@
 #include "input/input_internal.hpp"
 #include "log/engine_channels.hpp"
 #include "log/file_sink.hpp"
+#include "measure/frame_stamps.hpp"
 #include "nnh/build.hpp"
 #include "nnh/log.hpp"
 #include "nnh/memory.hpp"
@@ -62,6 +63,7 @@ void close_frame() {
         detail::overlay_draw();     // recorded after the game's debug text, so it covers it
         detail::debug_text_flush(); // the debug pass
         platform::end_frame();
+        if constexpr (build::kDevToolsEnabled) detail::stamp_submitted(); // spec 038: ②
         g_gpu_busy = true;
         if constexpr (build::kDevToolsEnabled) detail::remote_frame_ended(g_frame_count); // screenshots
         g_frame_open = false;
@@ -123,6 +125,7 @@ bool init(const AppConfig& config) {
     if constexpr (build::kDevToolsEnabled) {
         detail::remote_reset();
         detail::dev_pause_reset();
+        detail::stamps_reset();
     }
     detail::log_file_start();
     // spec 034 FR-4: which engine ran, and its flavour (said once: the line below no longer repeats it)
@@ -134,6 +137,7 @@ bool init(const AppConfig& config) {
 
 bool frame() {
     if (!g_initialized) return false;
+    if constexpr (build::kDevToolsEnabled) detail::stamp_entry(); // spec 038 (D70, D71): ①, the frame's stamps
     // Spec 037 (D59): the CPU's float flags since the last frame() belong to the game's code of the frame that ended;
     // the engine's drawing below is not the game's, scene changes are.
     if constexpr (build::kDevToolsEnabled) detail::subnormal_watch_frame(g_frame_count);
@@ -162,7 +166,9 @@ bool frame() {
         detail::overlay_update(time::delta(), detail::input_engine_held_mask(), detail::input_engine_pressed_mask(),
                                platform::poll_dev_requests());
     }
+    if constexpr (build::kDevToolsEnabled) detail::stamp_before_wait(); // ③
     platform::begin_frame(detail::clear_color(Screen::Top), detail::clear_color(Screen::Bottom));
+    if constexpr (build::kDevToolsEnabled) detail::stamp_present(); // ④ the present point (then a probe's load)
     g_gpu_busy = false;
     detail::gfx_gpu_idle(); // the GPU finished the previous frame: free what was retired when it was submitted
     if constexpr (build::kDevToolsEnabled) detail::gfx_begin_recording(); // the held lists go (spec 030)

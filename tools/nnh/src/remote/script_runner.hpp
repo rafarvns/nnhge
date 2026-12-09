@@ -158,6 +158,12 @@ private:
     // hot reload (script_runner_reload.cpp, spec 031)
     bool typed_reload(const std::string& text);
     void reload_record(const Record& record);
+    // the headroom probe (script_runner_probe.cpp, spec 038)
+    bool probe_step_due() const;
+    void start_probe_step(const Step& step, std::uint32_t frame);
+    void probe_record(const Record& record);
+    void probe_tick();
+    void typed_probe(const Step& step);
     // script reload steps (script_runner_swap.cpp, spec 031)
     bool reload_step_due() const;
     void start_reload_step(const Step& step, std::uint32_t frame);
@@ -261,6 +267,14 @@ private:
         std::string why;
     };
     LastReload last_reload_;
+    struct ProbeStepState {
+        bool active = false;
+        Step step;
+        std::uint16_t seq = 0;
+        std::uint32_t wait_to = 0;
+    };
+    ProbeStepState probe_;
+    std::size_t probe_started_ = 0; ///< segment index + 1 whose headroom step started
 
     std::vector<MessageBytes> messages_;
     std::vector<std::string> notes_;

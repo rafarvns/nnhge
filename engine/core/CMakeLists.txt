@@ -717,6 +717,24 @@ target_sources(nnh_core_objects PRIVATE ${_nnh_logic_sources} src/floats/float_s
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     set_source_files_properties(${_nnh_logic_sources} PROPERTIES COMPILE_OPTIONS "-ffp-contract=off;-fno-math-errno")
 endif()
+# Measuring a frame (spec 038, D70, D71). The meter's arithmetic and its lines work in every build and are linked only
+# when called; the stamps, the parts and the new count are reached from Debug/Development branches of app.cpp only.
+set(_nnh_measure_sources
+    src/measure/busy.cpp
+    src/measure/frame_meter.cpp
+    src/measure/frame_page.cpp
+    src/measure/frame_parts.cpp
+    src/measure/frame_stamps.cpp
+    src/measure/headroom_line.cpp
+    src/measure/headroom_run.cpp
+    src/measure/headroom_search.cpp
+    src/measure/meter_line.cpp
+    src/measure/new_count.cpp
+    src/measure/slot_rule.cpp
+    src/remote/probe_wire.cpp
+    src/remote/remote_probe.cpp
+)
+target_sources(nnh_core_objects PRIVATE ${_nnh_measure_sources})
 target_include_directories(nnh_core_objects PUBLIC include PRIVATE src)
 # FR-3 (spec 034): what CMake read from <nnh/version.hpp>, on version_check.cpp only (a version bump recompiles it alone).
 target_sources(nnh_core_objects PRIVATE src/core/version_check.cpp)
@@ -735,6 +753,14 @@ set(_nnh_flavor_definitions
     $<$<CONFIG:Release,MinSizeRel>:NNH_FLAVOR_RELEASE>)
 target_compile_definitions(nnh_core_objects PUBLIC ${_nnh_flavor_definitions})
 target_compile_definitions(nnh_core_contract INTERFACE ${_nnh_flavor_definitions})
+
+# The opt-in operator new count (spec 038 FR-12, D71): nnh_add_game(... COUNT_NEW) links this object library, whose one
+# file replaces the global operator new/delete in Debug and Development (empty in Release).
+add_library(nnh_count_new OBJECT src/measure/count_new_hook.cpp)
+add_library(nnh::count_new ALIAS nnh_count_new)
+target_include_directories(nnh_count_new PRIVATE src)
+target_link_libraries(nnh_count_new PRIVATE nnh::core_contract)
+nnh_engine_options(nnh_count_new)
 
 # The static library nnh_core (alias nnh::core) in engine/core/libnnh_core.a, as before the split.
 set(_nnh_core_binary_dir "${CMAKE_CURRENT_BINARY_DIR}")

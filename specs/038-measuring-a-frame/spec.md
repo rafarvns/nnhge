@@ -1,6 +1,6 @@
 # Spec 038: Measuring a frame
 
-Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions: each is decided, with its reason, when this spec's plan is written)
+Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions); the twelve open questions decided under that delegation when the plan was written (2026-12-08): [plan](plan.md), [tasks](tasks.md), decisions D70 and D71; part A (the tooling) implemented 2026-12-08, console checks pending; [reviewed](../../docs/reviews/2026-12-07-spec-038.md) and checked on Linux (final pass) the same day; part B (the measured "Costs", a console session) after part A's console run
 Author: NNHGE maintainers · Date: 2026-12-07
 Depends on: [spec 002](../002-core-foundation/spec.md) (profile scopes, memory regions and stats, the debug
 overlay, build flavors), [spec 013](../013-console-remote/spec.md) (`.nnhs` scripts and the log connection),
@@ -90,7 +90,8 @@ measured costs** that decide a budget, so the next game measures instead of buil
 - **FR-10 Submissions in the 3D stats.** `Stats3D` reports the **submissions** of the last frame beside the draws
   recorded: what the GPU received, one per drawn submesh, because each submesh costs what a draw costs. It is the
   same count [spec 040](../040-3d-presentation/spec.md) FR-5 uses for batched billboards (a batch is one
-  submission); the field's name is the plan's.
+  submission); the field's name is the plan's. (Spec 040 part A added the field, `Stats3D::submissions`; this spec
+  adds AC-6's test.)
 - **FR-11 A profiler page on the overlay.** The debug overlay gains a page with the frame's parts as a bar, lost
   slots and stalls since the page was opened, `new` calls in the last frame, and memory per region with VRAM
   (now or as a later step: open question Q6).
@@ -218,33 +219,101 @@ measured costs** that decide a budget, so the next game measures instead of buil
 
 ## Open questions
 
-- [ ] **Q1 What the console can measure.** Does the graphics library's own frame timing give a usable GPU time, or
+- [x] **Q1 What the console can measure.** Does the graphics library's own frame timing give a usable GPU time, or
   must the engine take its own timestamps around the wait? If neither is reliable, FR-8's GPU part is dropped and
   the probe is the only instrument. Needs a console spike before the plan.
-- [ ] **Q2 The verdict's rule.** Proposed: pass = no slot lost on the clock and no stall in the window; late frames
+  **Decided (2026-12-07, delegated by the maintainer):** both, with a measured fallback. The engine always takes its
+  own timestamps around the platform's wait (so "the wait" is measured on every system), and the platform may also
+  report the GPU's busy time of the previous frame through a new contract query that can answer "unknown". The 3DS
+  answers with citro3d's own drawing time (the cheap variant: no change to how the frame waits); the PC and the fake
+  platform's default answer "unknown". From the two, pure core arithmetic splits the wait into "waiting for the GPU"
+  and "idle until the refresh". The console spike is a pending check (`examples/models/tests/parts.nnhs`): if
+  citro3d's time proves unusable, the 3DS answers "unknown" (one line) and the wait stays one part. Why: the code
+  works either way and nothing waits on the spike.
+- [x] **Q2 The verdict's rule.** Proposed: pass = no slot lost on the clock and no stall in the window; late frames
   are reported, not judged. The first game ended with a stricter rule (also no measured frame above 25 ms). Which
   one is the engine's, and what is a stall (how many slots)?
-- [ ] **Q3 The probe in the engine, or as a documented method?** Recommendation: in the engine; it is the only way
+  **Decided (2026-12-07, delegated by the maintainer):** each frame's interval, between two points right after the
+  platform's wait for the display, is rounded to whole display slots; slots lost = slots − 1. Pass = at least one
+  frame measured and no slot lost. A **stall** is a frame of 3 slots or more (50 ms; its lost slots count too, it is
+  named apart so a load hiccup is visible); a **late** frame rounds to one slot but is more than 2 % over it, and is
+  reported, not judged. Why: the rounding makes "a frame over 1.5 slots (25 ms) missed its slot", today's rule and the
+  first game's stricter one, the same thing, so AC-2's PASS and FAIL do not move, while a long frame now counts every
+  slot it lost.
+- [x] **Q3 The probe in the engine, or as a documented method?** Recommendation: in the engine; it is the only way
   to see CPU and GPU together, and every game on the console needs it.
-- [ ] **Q4 Hooking `operator new`.** The engine replaces it in Debug and Development (a game that also replaces it
+  **Decided (2026-12-07, delegated by the maintainer):** in the engine, as recommended. Why: the busy load must sit
+  at one point of every frame, the held frame's paused ticks included, which only core reaches.
+- [x] **Q4 Hooking `operator new`.** The engine replaces it in Debug and Development (a game that also replaces it
   must then win the link), or the game opts in by including one engine-provided source or macro in its program?
   Recommendation: opt-in, so nothing changes for games that do not ask. Either way it must live with the engine's
   own test framework, which already replaces the global `operator new` in `nnh_tests` (`tests/framework/`, the
   counter behind every "allocation counter reads 0" criterion).
-- [ ] **Q5 VRAM.** Count the engine's targets in `region_stats(Vram)` (FR-13), or only document that they are
+  **Decided (2026-12-07, delegated by the maintainer):** opt-in, as recommended: `nnh_add_game(... COUNT_NEW)` links
+  one engine source that replaces the global `operator new` and `delete` in Debug and Development (nothing in
+  Release). A game with its own `operator new` does not use the keyword and calls the public `note_new()` from its
+  own replacement instead; `nnh_tests`' counter calls the same function, so the engine's query is tested there.
+  Without either, the query reads 0 and says it is not counting. Why: nothing changes for a game that does not ask,
+  and no two replacements ever meet in one link.
+- [x] **Q5 VRAM.** Count the engine's targets in `region_stats(Vram)` (FR-13), or only document that they are
   outside it?
-- [ ] **Q6 The overlay page (FR-11)** now, or as a later step of the same roadmap line?
-- [ ] **Q7 Engine scope names**: documented but not stable (recommended), or part of the 1.x promise?
-- [ ] **Q8 Model numbers**: always one line per model in the build output, a report file in the build folder, an
+  **Decided (2026-12-07, delegated by the maintainer):** count them. A contract query gives the bytes a platform
+  holds in a region outside `nnh::mem` (the 3DS: its render targets, from the sizes and formats it creates them
+  with); core adds them to the region's stats under the engine tag `targets`. The simulator reports the 3DS's numbers
+  for the same targets (D4: overruns show on PC first). Why: FR-13 asks for the VRAM in use, and the number is cheap
+  and exact.
+- [x] **Q6 The overlay page (FR-11)** now, or as a later step of the same roadmap line?
+  **Decided (2026-12-07, delegated by the maintainer):** now, in part A: a **Frame** page after Stats in the overlay's
+  SELECT + R cycle. Why: it reads only numbers part A computes anyway, and it is the console's only display of them.
+- [x] **Q7 Engine scope names**: documented but not stable (recommended), or part of the 1.x promise?
+  **Decided (2026-12-07, delegated by the maintainer):** documented, not stable, as recommended. Why: the engine's
+  inner steps will move; the profile page lists them with that warning.
+- [x] **Q8 Model numbers**: always one line per model in the build output, a report file in the build folder, an
   `nnh` command (`nnh assets <game>`), or more than one of these?
-- [ ] **Q9 One spec or two.** The tooling (FR-1 – FR-14) and the measured "Costs" (FR-15, FR-16) need different
+  **Decided (2026-12-07, delegated by the maintainer):** a report file per model in the build folder, beside the
+  conversion's dependency file (never packed into the game), with one line of numbers; an `nnh assets` command is
+  left for later. Why: the smallest that satisfies FR-14; a line per model on every build would bury warnings.
+- [x] **Q9 One spec or two.** The tooling (FR-1 – FR-14) and the measured "Costs" (FR-15, FR-16) need different
   work: code, and a long console session. Split the docs half into its own lean spec?
-- [ ] **Q10 The simulator's verdict.** "Measured only" by default (FR-2), or strict when the PC keeps up and
+  **Decided (2026-12-07, delegated by the maintainer):** one spec in two parts: **part A** the tooling (FR-1 – FR-14,
+  FR-17), **part B** the console session that fills "Costs" (FR-15, FR-16) with part A's probe. Why: part B is only a
+  measurement and its docs; a separate spec would repeat this one's context.
+- [x] **Q10 The simulator's verdict.** "Measured only" by default (FR-2), or strict when the PC keeps up and
   measured only when it does not? And the build flavour: today `examples/platformer` judges Development builds
   (also on the PC) and prints "not judged (Debug)" in Debug builds, on the console too. Does the engine's meter
   keep "Debug is not judged", or judge every flavour on the console?
-- [ ] **Q11 The meter in Release.** FR-17 makes every call compile in Release and do nothing. The meter (FR-1)
+  **Decided (2026-12-07, delegated by the maintainer):** "measured only" in the simulator by default, however fast
+  the PC is, and in a Debug build on the console too; the console judges Development and Release builds; a strict
+  meter or probe judges anyway. A measured-only window passes and its line says so (`60 Hz PASS (measured only)`), so
+  one script serves the PC and the console. Why: the simulator's speed says nothing about the console, and neither
+  does a Debug build's.
+- [x] **Q11 The meter in Release.** FR-17 makes every call compile in Release and do nothing. The meter (FR-1)
   only reads frame times: should it still measure in Release (a game could show "60 Hz held" to a player), or
   be empty there like the rest?
-- [ ] **Q12 The class of the script and `nnh` commands.** Stable from their first release, as the stability page
+  **Decided (2026-12-07, delegated by the maintainer):** the meter's arithmetic (frame times given to it, its counts,
+  verdict and line) works in every build and is linked only when called; what reads the engine's own measurements
+  (the meter's per-frame update, the frame's parts, the probe, the busy load, the `new` count) is empty in Release,
+  where the engine takes no extra timestamps. Why: the arithmetic is pure and costs nothing unless used (the
+  platformer's tested trials use it in every build), while Release stays free of the engine's instruments (AC-12).
+- [x] **Q12 The class of the script and `nnh` commands.** Stable from their first release, as the stability page
   has it today, or experimental with a new class on that page? Shared with spec 035's Q12 and specs 041 and 042.
+  **Decided (2026-12-07, delegated by the maintainer):** stable from the release that ships them, as the page has it
+  today and as specs 039 and 041 decided for their script lines. Why: a script line is cheap to spell once, and a new
+  stability class is a bigger change than this spec.
+
+## For the maintainer
+
+Decisions taken for you that you may want to look at again:
+
+1. **The verdict rounds each frame to whole slots** (Q2): a frame over 1.5 slots lost a slot, as today; a stall is
+   3 slots or more; late frames are reported, never judged.
+2. **The simulator and Debug builds are "measured only"** (Q10) unless a meter or probe is strict, and a measured-only
+   window prints `PASS (measured only)`: `pc-dev` no longer judges the platformer's benches.
+3. **Counting `new` is opt-in** (Q4) with `COUNT_NEW` in `nnh_add_game()`, or `note_new()` from a game's own
+   `operator new`.
+4. **VRAM now includes the engine's render targets** (Q5), under the tag `targets`: on the console `region_stats(Vram)`
+   stops reading 0 (a changelog line).
+5. **The GPU part is citro3d's own drawing time** (Q1) until the console spike says otherwise; without it the wait is
+   one part.
+6. **The meter's arithmetic works in Release** (Q11), the engine's instruments do not.
+7. **Part B, the "Costs" numbers, is a console session** (Q9) after part A's console run.

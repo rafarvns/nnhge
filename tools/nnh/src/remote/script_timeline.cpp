@@ -151,6 +151,7 @@ void Timeline::add(const Step& step) {
     case Command::SwapAsset: // spec 031: barriers the runner carries out (script_runner_reload.cpp)
     case Command::RestoreAsset:
     case Command::ExpectReload:
+    case Command::Headroom: // spec 038: the runner sends the probe and waits for its record (script_runner_probe.cpp)
     case Command::End:
         open_.until = step;
         closed_.push_back(std::move(open_));

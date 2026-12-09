@@ -20,6 +20,7 @@ const char* const kHelp[] = {
     "  live values (spec 030): tunes [GROUP]   watches [GROUP]   get NAME   set NAME VALUE   reset NAME|GROUP|all",
     "  action NAME   watch NAME [every N]   unwatch NAME|all   dump   pause   step [N]   resume",
     "  expect-value NAME OP VALUE [~ E] [within N]   (a colour is quoted: set colors/sky \"#FFC040\")",
+    "  headroom [window N] [grid MS] [strict] (spec 038: the frame's headroom; the console's line when it ends)",
     "  end (detach: the game gets its controls back)   help",
 };
 
@@ -91,6 +92,7 @@ void ScriptRunner::typed_step(const Step& step) {
     case Command::ExpectSamePicture: // spec 039: it compares a script's screenshots once all are in
         notes_.push_back("line " + std::to_string(step.line) + ": expect-same-picture works in scripts only");
         return;
+    case Command::Headroom: typed_probe(step); return; // spec 038: the console's line when it ends
     case Command::ExpectValue: { // spec 030: a follow of the value from the next typed frame
         if (!catalog_.complete) {
             notes_.push_back("line " + std::to_string(step.line) + ": the catalogue isn't here yet: try again");

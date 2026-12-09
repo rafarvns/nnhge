@@ -68,7 +68,8 @@ follows them, at the end of the frame.
 
 ## The overlay's pages
 
-SELECT + L (F1 in the simulator) shows the overlay; SELECT + R cycles Stats → Tunables → Watches. On a live page the panel
+SELECT + L (F1 in the simulator) shows the overlay; SELECT + R cycles Stats → Frame → Tunables → Watches (the Frame page:
+spec 038, [debug.md](debug.md)). On a live page the panel
 takes the controls: the game reads idle until the overlay closes or the Stats page comes back, and a button held then
 stays blocked until released (D38's blocker, `DevPanel`).
 

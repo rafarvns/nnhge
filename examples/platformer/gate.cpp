@@ -53,9 +53,9 @@ void Gate::stop() {
                  run_.trials());
 }
 
-GateCounts Gate::frame(double ms) {
+GateCounts Gate::frame(nnh::Duration frame) {
     if (!running_) return run_.counts();
-    switch (run_.frame(ms)) {
+    switch (run_.frame(frame)) {
     case GateStep::None:
         break;
     case GateStep::Trial:
@@ -78,9 +78,9 @@ GateCounts Gate::frame(double ms) {
 void Gate::log_trial() const {
     const GateTrial& t = run_.last();
     NNH_LOG_INFO(platformer,
-                 "bench: trial %d layers + %d sprites: %s, avg %.1f ms, worst %.1f ms, missed %d/%d",
-                 t.counts.layers, t.counts.sprites, t.ok() ? "ok" : "MISSED", t.average_ms(), t.worst_ms,
-                 t.missed, t.frames);
+                 "bench: trial %d layers + %d sprites: %s, avg %.1f ms, worst %.1f ms, lost %d slots in %d frames",
+                 t.counts.layers, t.counts.sprites, t.ok() ? "ok" : "MISSED", t.average_ms(), t.worst_ms(),
+                 t.missed(), t.frames());
 }
 
 void Gate::log_layer_limit() const {
@@ -102,14 +102,16 @@ void Gate::log_finish() const {
     sprite_limit_text(text, sizeof text, run_.sprite_limit());
     NNH_LOG_INFO(platformer, "bench: limit %s with %d layers", text, kConfig.target.layers);
     const GateTrial& t = run_.target();
-    if (run_.passed()) {
-        NNH_LOG_INFO(platformer,
-                     "bench: PASS %d layers + %d sprites, avg %.1f ms, worst %.1f ms, missed 0 of %d frames",
-                     t.counts.layers, t.counts.sprites, t.average_ms(), t.worst_ms, t.frames);
+    // The engine's verdict (spec 038 D70): judged on the console in Development and Release builds; elsewhere the
+    // trials are measured only and the gate passes, saying so.
+    const char* verdict = !nnh::profile::frames_judged() ? "PASS (measured only)" : run_.passed() ? "PASS" : "FAIL";
+    const bool fail = nnh::profile::frames_judged() && !run_.passed();
+    if (!fail) {
+        NNH_LOG_INFO(platformer, "bench: %s %d layers + %d sprites, avg %.1f ms, worst %.1f ms, lost %d slots in %d frames",
+                     verdict, t.counts.layers, t.counts.sprites, t.average_ms(), t.worst_ms(), t.missed(), t.frames());
     } else {
-        NNH_LOG_WARN(platformer,
-                     "bench: FAIL %d layers + %d sprites, avg %.1f ms, worst %.1f ms, missed %d of %d frames",
-                     t.counts.layers, t.counts.sprites, t.average_ms(), t.worst_ms, t.missed, t.frames);
+        NNH_LOG_WARN(platformer, "bench: %s %d layers + %d sprites, avg %.1f ms, worst %.1f ms, lost %d slots in %d frames",
+                     verdict, t.counts.layers, t.counts.sprites, t.average_ms(), t.worst_ms(), t.missed(), t.frames());
     }
 }
 
@@ -132,7 +134,7 @@ void Gate::draw_progress() const {
     if (run_.trials() > 0) {
         const GateTrial& l = run_.last();
         nnh::debug::printf(kBottom, 12, 56 + 3 * line, "last: %d + %d %s, worst %.1f ms", l.counts.layers,
-                           l.counts.sprites, l.ok() ? "ok" : "MISSED", l.worst_ms);
+                           l.counts.sprites, l.ok() ? "ok" : "MISSED", l.worst_ms());
         nnh::debug::printf(kBottom, 12, 56 + 4 * line, "target %d + %d: %s", t.counts.layers,
                            t.counts.sprites, t.ok() ? "ok (PASS so far)" : "MISSED (FAIL)");
     }
@@ -144,7 +146,7 @@ void Gate::draw_verdict() const {
     const int line = nnh::debug::line_height();
     const GateTrial& t = run_.target();
     char text[48];
-    const bool pass = run_.passed();
+    const bool pass = passed();
     if (measure_only()) {
         std::snprintf(text, sizeof text, "ZOOM %.2f", static_cast<double>(zoom_));
         nnh::gfx::draw_text(kBottom, {12, 26}, text, {.color = kBusy, .scale = 3, .shadow = true});
@@ -154,8 +156,9 @@ void Gate::draw_verdict() const {
     }
     const int y = 60;
     nnh::debug::printf(kBottom, 12, y, "%d layers + %d sprites at 60 Hz", t.counts.layers, t.counts.sprites);
-    nnh::debug::printf(kBottom, 12, y + line, "avg %.1f ms  worst %.1f ms", t.average_ms(), t.worst_ms);
-    nnh::debug::printf(kBottom, 12, y + 2 * line, "missed %d of %d frames", t.missed, t.frames);
+    nnh::debug::printf(kBottom, 12, y + line, "avg %.1f ms  worst %.1f ms", t.average_ms(), t.worst_ms());
+    nnh::debug::printf(kBottom, 12, y + 2 * line, "lost %d slots in %d frames%s", t.missed(), t.frames(),
+                       nnh::profile::frames_judged() ? "" : " (measured only)");
     layer_limit_text(text, sizeof text, run_.layer_limit());
     nnh::debug::printf(kBottom, 12, y + 4 * line, "limit %s", text);
     nnh::debug::printf(kBottom, 12, y + 5 * line, "  with %d sprites", t.counts.sprites);
@@ -170,7 +173,7 @@ void Gate::draw_verdict() const {
 void Gate::draw_banner() const {
     if (!finished_) return;
     namespace gfx = nnh::gfx;
-    const bool pass = run_.passed();
+    const bool pass = passed();
     const char* verdict = measure_only() ? "MEASURED" : (pass ? "GATE: PASS" : "GATE: FAIL");
     const nnh::Vec2 size = gfx::measure_text(verdict, 4);
     const float x = (400 - size.x) / 2;

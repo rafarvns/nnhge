@@ -5,6 +5,7 @@
 #include <nnh/gfx.hpp>
 #include <nnh/input.hpp>
 #include <nnh/log.hpp>
+#include <nnh/profile.hpp>
 #include <nnh/time.hpp>
 #include <utility>
 
@@ -112,7 +113,7 @@ void Bench::manual_controls() {
 void Bench::update() {
     const double ms = nnh::time::delta().seconds() * 1000.0;
     if (gate_.running()) {
-        const GateCounts c = gate_.frame(ms);
+        const GateCounts c = gate_.frame(nnh::profile::last_frame_interval());
         if (!gate_.running()) show_verdict_ = true; // finished this frame: back to the manual bench
         if (c.layers != layer_count_ || c.sprites != sprite_count_) set_counts(c.layers, c.sprites);
     } else {

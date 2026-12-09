@@ -4,6 +4,7 @@
 #     [IMAGES <png files...>]
 #     [DATA_SCHEMA <schema sources...>]
 #     [LANGUAGES <codes...> [BASE <code>] [STRICT_STRINGS]]
+#     [COUNT_NEW]
 #     [TITLE <text>] [DESCRIPTION <text>] [AUTHOR <text>] [VERSION <major.minor.micro>]
 #     [ICON <48x48 png>]
 #     [CIA UNIQUE_ID <0x00300-0xF7FFF> [PRODUCT_CODE <CTR-X-XXXX>] [BANNER <256x128 png>]
@@ -21,6 +22,9 @@
 # LANGUAGES (spec 029): the languages the game ships, each with strings/<code>.strings or strings/<code>/*.strings in
 # ASSETS; BASE (default: the first) is the one every key must exist in; STRICT_STRINGS makes the build's warnings
 # (missing translations, length limits) errors (nnh_strings.cmake).
+# COUNT_NEW (spec 038 FR-12): links nnh::count_new, which replaces the global operator new/delete in Debug and
+# Development so nnh::profile::new_calls_last_frame() counts them (nothing in Release). A game with its own operator new
+# leaves it out and calls nnh::profile::note_new() there instead.
 # IMAGES are checked, converted and embedded (nnh_images.cmake); load them with nnh::load_texture("name").
 # Package (spec 009, nnh_package_rules.cmake): the metadata is checked at configure time; ICON (default:
 # the NNHGE icon) at build time, on every system. TITLE becomes the default AppConfig::title. CIA options
@@ -44,7 +48,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/nnh_deprecations.cmake") # deprecated keyword
 function(nnh_add_game target)
     nnh_platform(platform "nnh_add_game(${target})") # first: nothing is made for an unknown system
     set(cmake_dir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}")
-    set(_options STRICT_STRINGS)
+    set(_options STRICT_STRINGS COUNT_NEW)
     set(_one TITLE DESCRIPTION AUTHOR VERSION ICON ASSETS BASE)
     set(_multi SOURCES IMAGES CIA DATA_SCHEMA LANGUAGES)
     _nnh_deprecated_keyword_lists(_options _one _multi) # each deprecated keyword next to its replacement
@@ -78,6 +82,10 @@ function(nnh_add_game target)
 
     add_executable(${target} ${G_SOURCES})
     target_link_libraries(${target} PRIVATE nnh::engine)
+    if(G_COUNT_NEW)
+        # spec 038: its object replaces operator new; Release links nothing (the file is empty there too)
+        target_link_libraries(${target} PRIVATE $<$<NOT:$<CONFIG:Release,MinSizeRel>>:nnh::count_new>)
+    endif()
     _nnh_game_target_defaults(${target})
     # The game's title is the default window title (AppConfig::title), escaped for a C string.
     string(REPLACE "\\" "\\\\" _title_c "${G_TITLE}")

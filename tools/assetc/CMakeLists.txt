@@ -30,6 +30,7 @@ add_library(nnh_assetc_lib STATIC
     src/convert.cpp
     src/convert_font.cpp
     src/convert_mesh.cpp
+    src/mesh_report.cpp
     src/convert_sprite.cpp
     src/data_convert.cpp
     src/data_index_build.cpp
@@ -179,6 +180,7 @@ if(NNH_BUILD_TESTS)
         tests/test_cli_font.cpp
         tests/test_cli_strings.cpp
         tests/test_cli_mesh.cpp
+        tests/test_mesh_report.cpp
         tests/test_cli_sprite.cpp
         tests/test_data_convert.cpp
         tests/test_data_convert_tables.cpp

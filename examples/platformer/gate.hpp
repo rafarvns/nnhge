@@ -18,12 +18,13 @@ class Gate {
     bool finished() const { return finished_; }
     /// The run measures limits only (a zoom other than 1): no PASS/FAIL.
     bool measure_only() const { return zoom_ != 1; }
-    bool passed() const { return run_.passed(); }
+    /// The target held 60 Hz, or the gate is measured only here (spec 038: the simulator, a Debug build).
+    bool passed() const { return run_.passed() || !nnh::profile::frames_judged(); }
     /// Counts of the trial under way.
     GateCounts counts() const { return run_.counts(); }
 
-    /// Feeds the frame time of the frame now starting; logs what ended. Returns the counts to draw.
-    GateCounts frame(double ms);
+    /// Feeds the engine's last frame interval (spec 038); logs what ended. Returns the counts to draw.
+    GateCounts frame(nnh::Duration frame);
 
     /// Bottom-screen panel: the trial under way, or the verdict and limits once finished.
     void draw_panel() const;

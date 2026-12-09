@@ -11,6 +11,7 @@
 //   expect-value NAME OP VALUE [~ E] [within N]   (spec 030: live values; a colour is quoted: "#FFC040")
 //   swap-asset SOURCE FIXTURE [unheld]   restore-asset SOURCE   expect-reload [PATH] [refused] [within N]   (spec 031)
 //   expect-same-picture NAME_A NAME_B   (spec 039: two earlier screenshots, compared pixel by pixel when both are in)
+//   headroom [window N] [grid MS] [strict] [expect >= MS] [within N]   (spec 038: the headroom probe, script_probe.cpp)
 
 #include <cstdint>
 #include <string>
@@ -25,6 +26,7 @@ enum class Command : std::uint8_t {
     Set, Reset, Action, Dump, Pause, Resume, StepFrames, ExpectValue, // spec 030 (script_live.cpp)
     SwapAsset, RestoreAsset, ExpectReload,                            // spec 031 (script_reload.cpp)
     ExpectSamePicture,                                                // spec 039 (script_runner_pictures.cpp)
+    Headroom,                                                         // spec 038 (script_probe.cpp)
 };
 
 /// One script line. Only the fields of its command are meaningful.
@@ -48,6 +50,10 @@ struct Step {
     bool paused = false;        ///< written while the script has the game paused (a screenshot then takes no frame)
     bool unheld = false;        ///< SwapAsset: no pause around the batch (it lands when it arrives)
     bool refused = false;       ///< ExpectReload: the batch must have been refused
+    std::uint16_t window = 0;   ///< Headroom: frames per trial (0: the engine's 60)
+    std::uint32_t grid_us = 0;  ///< Headroom: the load's step in µs (0: the engine's 250)
+    bool strict = false;        ///< Headroom: judged here too
+    std::int64_t minimum_us = -1; ///< Headroom: `expect >= MS` in µs (-1: no expect); `frames` = `within N`
 };
 
 struct Script {

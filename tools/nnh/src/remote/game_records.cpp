@@ -72,6 +72,11 @@ Record decode_record(const wire::RecordHeader& header, const std::uint8_t* p) {
         r.payload.assign(p, p + header.length);
         r.frame = get32(p + (header.type == wire::RecordType::ReloadRefused ? 8 : 4));
         break;
+    case wire::RecordType::ProbeResult: // spec 038: decoded by probe_wire.hpp's decode_probe_result
+        r.payload.assign(p, p + header.length);
+        r.seq = get16(p);
+        r.frame = get32(p + 20);
+        break;
     }
     return r;
 }

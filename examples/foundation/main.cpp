@@ -6,9 +6,14 @@
 // - a deliberate crash: hold L + R and press A (or set NNH_DEMO_CRASH_AT_FRAME=<n> on PC for automation)
 // - a deliberate CPU fault: hold L + R and press B (a write through a null pointer; on a 3DS the engine's crash
 //   screen shows it only with Luma3DS "Set developer UNITINFO", see docs/guides/debugging-on-3ds.md)
+// - measuring a frame (spec 038): the frame meter's line, the frame's parts and the operator new count under the top
+//   screen's text (the game is built with COUNT_NEW); X runs the news check (one new per frame for 600 frames, logs
+//   "news: 1 per frame, 600 over 600 frames"; FOUNDATION_DEMO=news starts it at once); Y probes the frame's headroom
+//   (the line "headroom: ..."). Every call builds in Release too, where they do nothing (AC-12).
 
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
 
 #include <nnh/app.hpp>
 #include <nnh/assert.hpp>
@@ -20,6 +25,8 @@
 #include <nnh/profile.hpp>
 #include <nnh/system.hpp>
 #include <nnh/time.hpp>
+
+#include "news.hpp"
 
 NNH_LOG_CHANNEL(demo);
 
@@ -84,8 +91,12 @@ int main() {
 
     const std::uint64_t crash_at = crash_frame_from_env();
     const int line = nnh::debug::line_height();
+    Instruments instruments;
+    const char* demo = std::getenv("FOUNDATION_DEMO");
+    if (demo != nullptr && std::strcmp(demo, "news") == 0) instruments.start_news();
     while (nnh::frame()) {
         busy_work();
+        instruments.update();
         const bool crash_combo = nnh::input::held(nnh::Button::L) && nnh::input::held(nnh::Button::R) &&
                                  nnh::input::pressed(nnh::Button::A);
         NNH_VERIFY(!crash_combo && nnh::frame_count() != crash_at, "deliberate crash from the demo (frame %llu)",
@@ -106,6 +117,7 @@ int main() {
         nnh::debug::print(nnh::Screen::Top, 8, 8 + 6 * line, "L+R+A: deliberate crash");
         nnh::debug::print(nnh::Screen::Top, 8, 8 + 7 * line, "L+R+B: deliberate CPU fault");
         nnh::debug::print(nnh::Screen::Top, 8, 8 + 8 * line, "START: exit");
+        instruments.draw(nnh::Screen::Top, 8 + 10 * line);
     }
     nnh::shutdown();
     return 0;

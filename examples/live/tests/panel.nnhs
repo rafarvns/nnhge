@@ -4,10 +4,12 @@
 fail-on "] E "
 wait 30
 expect-value player/state == "idle"
-# the overlay (SELECT + L), then the Tunables page (SELECT + R): the panel takes the controls
+# the overlay (SELECT + L), then the Tunables page (SELECT + R twice, past spec 038's Frame page): the panel takes the
+# controls
 wait 10
 press SELECT
 tap L
+tap R
 tap R
 release SELECT
 wait 2
@@ -99,6 +101,7 @@ release SELECT
 wait 2
 screenshot watches
 press SELECT
+tap R
 tap R
 tap R
 release SELECT

@@ -167,11 +167,29 @@ void nnh::detail::mem_account(MemRegion region, MemTag& tag, std::size_t bytes, 
 
 namespace nnh::mem {
 
-MemStats region_stats(MemRegion region) { return g_regions[index_of(region)]; }
+MemStats region_stats(MemRegion region) {
+    MemStats s = g_regions[index_of(region)];
+    const std::size_t reserved = platform::region_reserved(region); // spec 038 FR-13: the platform's own (targets)
+    s.bytes += reserved;
+    s.peak += reserved;
+    return s;
+}
 
 MemStats tag_stats(const MemTag& tag) {
+    if (&tag == &engine_targets_tag()) {
+        std::size_t bytes = 0;
+        for (int r = 0; r < kMemRegionCount; ++r) bytes += platform::region_reserved(static_cast<MemRegion>(r));
+        return MemStats{bytes, bytes, 0};
+    }
     if (tag.slot >= 0 && g_tags[tag.slot].tag == &tag) return g_tags[tag.slot].stats;
     return MemStats{};
+}
+
+std::size_t region_reserved(MemRegion region) { return platform::region_reserved(region); }
+
+const MemTag& engine_targets_tag() {
+    static const MemTag tag{"targets"};
+    return tag;
 }
 
 std::size_t region_capacity(MemRegion region) { return platform::region_capacity(region); }

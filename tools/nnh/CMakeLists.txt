@@ -108,7 +108,9 @@ add_library(nnh_tool_lib STATIC
     src/remote/script_runner.cpp
     src/remote/script_runner_hello.cpp
     src/remote/script_runner_reload.cpp
+    src/remote/script_runner_probe.cpp
     src/remote/script_runner_swap.cpp
+    src/remote/script_probe.cpp
     src/remote/script_reload.cpp
     src/remote/script_runner_live.cpp
     src/remote/script_runner_stereo.cpp
@@ -142,6 +144,9 @@ add_library(nnh_tool_lib STATIC
     ${PROJECT_SOURCE_DIR}/engine/core/src/reload/reload_names.cpp
     ${PROJECT_SOURCE_DIR}/engine/core/src/reload/reload_overlay.cpp
     ${PROJECT_SOURCE_DIR}/engine/core/src/reload/reload_wire.cpp
+    # measuring a frame (spec 038): the probe's message, record and line, the same code as the game's
+    ${PROJECT_SOURCE_DIR}/engine/core/src/measure/headroom_line.cpp
+    ${PROJECT_SOURCE_DIR}/engine/core/src/remote/probe_wire.cpp
 )
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     set_source_files_properties(${PROJECT_SOURCE_DIR}/engine/core/src/live/live_steps.cpp
@@ -225,6 +230,7 @@ if(NNH_BUILD_TESTS)
         tests/test_script_interactive.cpp
         tests/test_script_live.cpp
         tests/test_script_parser.cpp
+        tests/test_script_probe.cpp
         tests/test_script_reload.cpp
         tests/test_script_runner.cpp
         tests/test_script_runner_hello.cpp

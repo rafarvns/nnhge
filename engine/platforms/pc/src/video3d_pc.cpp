@@ -83,6 +83,8 @@ void video3d_shutdown() {
     g = nullptr;
 }
 
+bool pc::video3d_on() { return g != nullptr; }
+
 const char* video3d_self_test() { return "3d tilt: PASS (simulator: no rotated screen to match)"; }
 
 bool mesh_create(const MeshUpload& up, MeshInfo& out) {

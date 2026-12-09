@@ -8,8 +8,10 @@
 
 namespace {
 
-constexpr double kGood = 16.0;
-constexpr double kSlow = 40.0;
+constexpr nnh::Duration kGood = nnh::Duration::from_ms(16);
+constexpr nnh::Duration kSlow = nnh::Duration::from_ms(40); // two slots: one lost
+
+nnh::Duration ms(double v) { return nnh::Duration{static_cast<std::int64_t>(v * 1e6)}; }
 
 /// Feeds frames until the current trial ends: all good, or with the last measured frame slow.
 GateStep run_trial(GateRun& gate, bool pass) {
@@ -41,7 +43,7 @@ NNH_TEST(gate_trial_ends_after_its_skipped_and_measured_frames) {
         CHECK(gate.frame(kGood) == GateStep::None);
     CHECK(gate.trial_frame() == 629);
     CHECK(gate.frame(kGood) == GateStep::Trial);
-    CHECK(gate.last().frames == 600);
+    CHECK(gate.last().frames() == 600);
     CHECK(gate.last().counts == (GateCounts{4, 300}));
     CHECK(gate.trials() == 1);
 }
@@ -49,19 +51,19 @@ NNH_TEST(gate_trial_ends_after_its_skipped_and_measured_frames) {
 NNH_TEST(gate_does_not_measure_the_skipped_frames) {
     GateRun gate;
     for (int i = 0; i < 30; ++i)
-        gate.frame(500.0);
+        gate.frame(ms(500.0));
     for (int i = 0; i < 600; ++i)
         gate.frame(kGood);
     CHECK(gate.last().ok());
-    CHECK(gate.last().worst_ms == kGood);
+    CHECK(gate.last().worst_ms() == 16.0);
 }
 
 NNH_TEST(gate_trial_with_a_missed_frame_fails) {
     GateRun gate;
     CHECK(run_trial(gate, false) == GateStep::Trial);
-    CHECK(gate.last().missed == 1);
+    CHECK(gate.last().missed() == 1);
     CHECK(!gate.last().ok());
-    CHECK(gate.last().worst_ms == kSlow);
+    CHECK(gate.last().worst_ms() == 40.0);
 }
 
 NNH_TEST(gate_trial_records_average_and_worst) {
@@ -69,16 +71,22 @@ NNH_TEST(gate_trial_records_average_and_worst) {
     for (int i = 0; i < 30; ++i)
         gate.frame(kGood);
     for (int i = 0; i < 600; ++i)
-        gate.frame(i % 2 == 0 ? 15.0 : 17.0);
+        gate.frame(ms(i % 2 == 0 ? 15.0 : 17.0));
     CHECK(gate.last().average_ms() == 16.0);
-    CHECK(gate.last().worst_ms == 17.0);
+    CHECK(gate.last().worst_ms() == 17.0);
 }
 
 NNH_TEST(gate_frame_at_exactly_the_threshold_is_not_missed) {
-    GateRun gate({.missed_ms = 25.0});
+    // The engine's rule (spec 038 D70): a frame lost its slot over 1.5 slots (25.07 ms); 25 ms did not, as before.
+    GateRun gate;
     for (int i = 0; i < 630; ++i)
-        gate.frame(25.0);
+        gate.frame(ms(25.0));
     CHECK(gate.last().ok());
+    GateRun slower;
+    for (int i = 0; i < 630; ++i)
+        slower.frame(ms(25.2));
+    CHECK(!slower.last().ok());
+    CHECK(slower.last().missed() == 600);
 }
 
 NNH_TEST(gate_passing_target_searches_layers_upwards) {
@@ -182,7 +190,7 @@ NNH_TEST(gate_verdict_is_the_target_trial_only) {
     CHECK(gate.done());
     CHECK(gate.passed());
     CHECK(gate.target().counts == (GateCounts{4, 300}));
-    CHECK(gate.target().frames == 600);
+    CHECK(gate.target().frames() == 600);
 }
 
 NNH_TEST(gate_ignores_frames_once_done) {

@@ -129,6 +129,7 @@ void ScriptRunner::on_record(Record record) {
     case wire::RecordType::ReloadStaged:
     case wire::RecordType::ReloadApplied:
     case wire::RecordType::ReloadRefused: reload_record(record); return; // spec 031: the reload controller's
+    case wire::RecordType::ProbeResult: probe_record(record); return;    // spec 038 (script_runner_probe.cpp)
     }
 }
 
@@ -312,6 +313,7 @@ void ScriptRunner::pump(bool ignore_room) {
         start_expect_value(seg.until, base_ + seg.length);
     }
     if (verdict_ == Verdict::Running && attached_ && reload_step_due()) start_reload_step(seg.until, base_ + seg.length);
+    if (verdict_ == Verdict::Running && attached_ && probe_step_due()) start_probe_step(seg.until, base_ + seg.length);
 }
 
 void ScriptRunner::check_end() {
@@ -372,6 +374,7 @@ void ScriptRunner::script_tick() {
         return;
     }
     reload_tick(); // spec 031: expect-reload ... within
+    probe_tick();  // spec 038: headroom ... within
     if (verdict_ != Verdict::Running) return;
     pump();
     check_end();

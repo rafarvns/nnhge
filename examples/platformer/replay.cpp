@@ -7,6 +7,7 @@
 #include <nnh/events.hpp>
 #include <nnh/gfx.hpp>
 #include <nnh/log.hpp>
+#include <nnh/profile.hpp>
 #include <nnh/time.hpp>
 
 NNH_LOG_CHANNEL_EXTERN(platformer);
@@ -19,18 +20,28 @@ const nnh::Color kPass = nnh::rgb(80, 220, 100);
 const nnh::Color kFail = nnh::rgb(240, 70, 60);
 const nnh::Color kBusy = nnh::rgb(250, 220, 120);
 
-bool all_ok(const ReplayRun& run) {
+/// The replay's verdict over its segments (spec 038: the engine's rule; "measured only" in the simulator and Debug).
+nnh::profile::Verdict verdict(const ReplayRun& run) {
+    using nnh::profile::Verdict;
+    Verdict v = Verdict::None;
     for (int i = 0; i < run.segment_count(); ++i) {
-        if (!run.meter(i).ok()) return false;
+        const Verdict s = run.meter(i).verdict();
+        if (s == Verdict::None || s == Verdict::Fail) return s == Verdict::None ? Verdict::Fail : s;
+        v = s;
     }
-    return run.segment_count() > 0;
+    return v;
 }
 
-/// "level1 worst 17.2 ms, missed 0/599" (log and screen)
+bool all_ok(const ReplayRun& run) {
+    const nnh::profile::Verdict v = verdict(run);
+    return v == nnh::profile::Verdict::Pass || v == nnh::profile::Verdict::MeasuredOnly;
+}
+
+/// "level1 worst 17.2 ms, lost 0/599" (screen)
 void meter_text(char* out, std::size_t size, const ReplayRun& run, int segment) {
-    const FrameMeter& m = run.meter(segment);
-    std::snprintf(out, size, "%s worst %.1f ms, missed %d/%d", level_name(run.segment_info(segment).level),
-                  m.worst_ms(), m.missed(), m.frames());
+    const nnh::profile::MeterCounts& m = run.meter(segment).counts();
+    std::snprintf(out, size, "%s worst %.1f ms, lost %d/%d", level_name(run.segment_info(segment).level),
+                  static_cast<double>(m.worst.ns) / 1e6, m.slots_lost, m.frames);
 }
 
 } // namespace
@@ -63,7 +74,7 @@ Replay::Drive Replay::drive(Demo level) const {
 void Replay::record(Demo level, const ReplaySample& sample) {
     if (!running_ || level != run_.level()) return;
     playing_ = level;
-    const ReplayProgress p = run_.record(sample, nnh::time::delta().seconds() * 1000.0);
+    const ReplayProgress p = run_.record(sample, nnh::profile::last_frame_interval()); // spec 038
     if (p.checkpoint && !p.finished) log_checkpoint(sample); // the last frame's checksum is in the verdict
     if (p.finished) {
         finish();
@@ -82,17 +93,21 @@ void Replay::log_checkpoint(const ReplaySample& s) const {
 void Replay::finish() {
     running_ = false;
     finished_ = true;
-    // One line (a script can expect only one line per frame): the final checksum and the 60 Hz verdict.
-    char first[48], second[48];
-    meter_text(first, sizeof first, run_, 0);
-    meter_text(second, sizeof second, run_, run_.segment_count() - 1);
+    // Each segment's meter line, then one line with the final checksum and the 60 Hz verdict (what a script expects).
+    char line[nnh::profile::kMeterLineChars];
+    char label[24];
+    for (int i = 0; i < run_.segment_count(); ++i) {
+        std::snprintf(label, sizeof label, "replay: %s", level_name(run_.segment_info(i).level));
+        run_.meter(i).format(line, sizeof line, label);
+        NNH_LOG_INFO(platformer, "%s", line);
+    }
     const unsigned sum = run_.checksum();
+    const nnh::profile::Verdict v = verdict(run_);
     if (all_ok(run_))
-        NNH_LOG_INFO(platformer, "replay: done %d frames sum %08X: 60 Hz PASS (%s; %s)", run_.total_frame(),
-                     sum, first, second);
+        NNH_LOG_INFO(platformer, "replay: done %d frames sum %08X: 60 Hz PASS%s", run_.total_frame(), sum,
+                     v == nnh::profile::Verdict::MeasuredOnly ? " (measured only)" : "");
     else
-        NNH_LOG_WARN(platformer, "replay: done %d frames sum %08X: 60 Hz FAIL (%s; %s)", run_.total_frame(),
-                     sum, first, second);
+        NNH_LOG_WARN(platformer, "replay: done %d frames sum %08X: 60 Hz FAIL", run_.total_frame(), sum);
 }
 
 void Replay::draw_panel(float y) const {

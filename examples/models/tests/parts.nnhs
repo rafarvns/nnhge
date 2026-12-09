@@ -1,0 +1,32 @@
+# Spec 038 AC-5 and the Q1 spike (T7.2), automatic (spec 013): the frame's parts on the frame probe page (LEFT in the
+# showcase) for a fill-heavy case (six blended full-screen planes) and a draw-heavy one (120 small cubes), each logged as
+# "parts: <case> game .. submit .. engine .. wait .. gpu .. idle .. load .. ms" and photographed with the overlay's
+# Frame page (SELECT + L shows the overlay, SELECT + R cycles to the Frame page). On the console the GPU's share must be
+# larger for the fill case; in the simulator the GPU is "not measured". Then the stamps' cost: "probe: clock read ...".
+# PC:      nnh run models --pc --script examples/models/tests/parts.nnhs
+# Console: nnh run models --script examples/models/tests/parts.nnhs   (Homebrew Launcher open, press Y)
+fail-on "] E "
+wait 30
+tap LEFT
+expect "probe: ready" 30
+wait 10
+hold SELECT+L 2
+wait 10
+hold SELECT+R 2
+wait 10
+set probe/case fill
+wait 130
+action probe/parts
+expect "parts: fill" 30
+wait 10
+screenshot fill
+set probe/case draws
+wait 130
+action probe/parts
+expect "parts: draws" 30
+wait 10
+screenshot draws
+action probe/clock
+expect "probe: clock read" 30
+wait 10
+end

@@ -333,6 +333,31 @@ with the frame number, when a frame's game code met a subnormal (`NNH_SIM_SUBNOR
 mode is **asked for, for now**: the spec's measurement found three unit tests whose results change with it, so the
 default (`kFlushByDefault`, one constant in `float_env_pc.cpp` and one in `tests/framework/float_mode.cpp`) waits for
 the maintainer. Self-check golden `56A3FAFD`.
+Measuring a frame (spec 038 part A, implemented, **console checks pending**; D70, D71; experimental parts of the stable
+`<nnh/profile.hpp>` and `<nnh/memory.hpp>`; demos `examples/foundation` instruments + news check, `examples/models` frame
+probe page (LEFT, `MODELS_DEMO=probe`)): `profile::FrameMeter` (a value; `update()` reads `last_frame_interval()`, the time
+between two *present points* — right after the platform's wait, in game frames and paused ticks — `add()` any build;
+frames rounded to whole `kDisplaySlot`s half up: slots lost, stalls ≥ 3 slots, late > 2 % over one; `verdict()`
+`MeasuredOnly` in the simulator and Debug builds (`frames_judged()` = contract `frame_times_judged()` ∧ not Debug) unless
+`strict`; `format()` ≤ `kMeterLineChars` 128) in `src/measure/` (slot_rule, frame_meter, meter_line, line_text.hpp);
+four stamps per frame (`frame_stamps.*`, from app.cpp and dev_pause.cpp) → `frame_parts()` (game, load, submit, engine,
+wait split into gpu_wait/idle by the contract's `gpu_frame_time`, 3DS `C3D_GetDrawingTime`, PC unknown; pure
+`frame_parts.*`), `can_measure_gpu()`; `profile::scope(name)` by text; the headroom probe (`headroom_start/cancel/result`,
+pure `headroom_search.*`: baseline, binary search on the grid, confirmations, step-downs, inconclusive;
+`headroom_run.cpp` through a present hook: `busy()` right after each present point; `format(HeadroomResult)` in
+`headroom_line.cpp`, shared with `nnh`); remote message Probe (18) and record ProbeResult (16) (`remote/probe_wire.*`,
+`remote_probe.cpp`); `.nnhs` `headroom [window N] [grid MS] [strict] [expect >= MS] [within N]` (a barrier; a measured-only
+result passes) and the typed `headroom` (`tools/nnh/src/remote/script_probe.*`, `script_runner_probe.cpp`); the `new`
+count (`note_new()`, `new_calls_last_frame()`, `new_calls()`; `nnh_add_game(... COUNT_NEW)` links the object library
+`nnh::count_new`, `count_new_hook.cpp`; the test framework's counter feeds it through `alloc_counter::on_new`);
+`mem::region_reserved()`/`engine_targets_tag()` (contract `region_reserved`, `engine/platforms/shared/target_bytes.hpp`:
+VRAM targets 1 036 800 bytes 2D, 1 996 800 with 3D, the PC the same) in `region_stats()`; the overlay's Frame page
+(`frame_page.*`; SELECT + R: Stats → Frame → Tunables → Watches); `nnh-assetc mesh --report` → `nnh_meshes/<name>.txt`
+(`tools/assetc/src/mesh_report.*`). The platformer's door, replay and gate runs use the engine's meter (its own copy is
+gone). Release: the meter's arithmetic only, no stamp ([api/profile.md](docs/api/profile.md),
+[memory.md](docs/api/memory.md#what-each-region-s-stats-count), guide
+[testing on the console](docs/guides/testing-on-the-console.md#holding-60-hz)). Part B (the measured "Costs") after
+the console run.
 Console remote (spec 013, implemented, D28; no game API): `nnh run <game> [--pc] --script <file.nnhs>` drives a
 Debug/Development game over its log connection — buttons, sticks, touch, screenshots, log checks — and exits 0/1/2;
 core side `engine/core/src/remote/`, contract `nnh/platform/remote.hpp`, PC side `tools/nnh/src/remote/`; scripts in
@@ -481,6 +506,11 @@ build/pc-debug/tools/nnh/nnh run live [--pc] --tunes build/logs/<game>-<date>-<t
 NNH_SIM_SUBNORMALS=flush build/pc-debug/tools/nnh/nnh run determinism [--pc] --script examples/determinism/tests/check.nnhs   # the kit: frame sums, self-check 56A3FAFD, bench (also probe.nnhs; subnormals.nnhs is PC only)
 DETERMINISM_SHOT=slow NNH_EXIT_AFTER_FRAMES=60 NNH_SCREENSHOT=build/slow.png build/pc-debug/examples/determinism/determinism.exe   # stars|slow|hold; DETERMINISM_DEMO=check|bench|probe|walk
 NNH_SIM_SUBNORMALS=flush build/pc-debug/tests/nnh_tests.exe   # the unit tests with the console's float mode (three known differences: plan 037)
+build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/probe.nnhs   # spec 038: seven probes (empty twice, a 2 ms load, the ship running and held), then probe/judge: PASS (AC-4)
+build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/parts.nnhs   # the frame's parts, fill vs draws, the Frame page (Q1 spike on the console)
+build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/vram.nnhs    # VRAM: the render targets (1996800 with 3D)
+build/pc-debug/tools/nnh/nnh run foundation [--pc] --script examples/foundation/tests/news.nnhs   # COUNT_NEW: 1 new per frame, 600 over 600
+FOUNDATION_DEMO=news NNH_EXIT_AFTER_FRAMES=200 NNH_SCREENSHOT=build/news.png build/pc-debug/examples/foundation/foundation.exe   # meter, parts, new count on screen
 ctest --preset pc-debug -L consumer-full                       # spec 032: the consumer project in every way (one engine build each)
 tests/consumer_tools/copy_project.sh /e/games/consumer pin     # a copy of it outside the repo, pinned to a local archive of this engine
 scripts/check_command_length.sh build/3ds-dev                  # longest 3DS command vs. Windows' 32,767 (limit 50 %)

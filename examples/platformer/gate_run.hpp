@@ -4,7 +4,9 @@
 // when a trial, a limit search or the whole gate ends.
 //
 // Trials: set the counts, skip `skip_frames` (the change and anything slow around it, like the log line of
-// the previous trial), then measure `frames`; a trial passes when no measured frame missed its 60 Hz slot.
+// the previous trial), then measure `frames` with the engine's frame meter (spec 038); a trial passes when no
+// display slot was lost. The search measures on every system (the meter is strict); only the gate's last line
+// follows the engine's verdict (gate.cpp: "measured only" in the simulator and in Debug builds).
 // First the target (4 layers + 300 sprites, 600 frames), then the limits, 300 frames each: layers one by one
 // with the target's sprites, then sprites by `sprite_step` with the target's layers. A search goes up from
 // the target while trials pass (the limit is the last count that passed) or, when the target failed, down
@@ -12,6 +14,7 @@
 
 #include <cstddef>
 #include <nnh/math.hpp>
+#include <nnh/profile.hpp>
 
 struct GateCounts {
     int layers = 0;
@@ -28,18 +31,17 @@ struct GateConfig {
     int skip_frames = 30;
     int target_frames = 600;
     int search_frames = 300;
-    double missed_ms = 1.5 * 1000.0 / 60.0; ///< a frame slower than this missed its 60 Hz slot
 };
 
 /// One trial's measurement.
 struct GateTrial {
     GateCounts counts;
-    int frames = 0; ///< measured so far (skipped frames not counted)
-    int missed = 0;
-    double total_ms = 0;
-    double worst_ms = 0;
-    double average_ms() const { return frames > 0 ? total_ms / frames : 0; }
-    bool ok() const { return frames > 0 && missed == 0; }
+    nnh::profile::FrameMeter meter{nnh::profile::MeterSettings{.strict = true}}; ///< skipped frames not counted
+    int frames() const { return meter.counts().frames; }
+    int missed() const { return meter.counts().slots_lost; } ///< display slots lost
+    double average_ms() const { return static_cast<double>(meter.counts().average().ns) / 1e6; }
+    double worst_ms() const { return static_cast<double>(meter.counts().worst.ns) / 1e6; }
+    bool ok() const { return frames() > 0 && missed() == 0; }
 };
 
 enum class GatePhase { Target, Layers, Sprites, Done };
@@ -68,8 +70,8 @@ class GateRun {
     /// Trials finished so far (the target included).
     int trials() const { return trials_; }
 
-    /// One frame took `ms`. Counts the frame into the current trial and moves on when the trial ends.
-    GateStep frame(double ms);
+    /// One frame took `frame`. Counts the frame into the current trial and moves on when the trial ends.
+    GateStep frame(nnh::Duration frame);
 
     const GateTrial& last() const { return last_; }
     const GateTrial& target() const { return target_; }

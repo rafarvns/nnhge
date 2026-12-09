@@ -6,6 +6,7 @@
 
 #include "reload/reload_wire.hpp"
 #include "remote/live_wire.hpp"
+#include "remote/probe_wire.hpp"
 #include "system/language_tag.hpp" // pack_language (the `nnh` tool's side)
 
 namespace nnh::detail::remote {
@@ -105,6 +106,7 @@ bool decode_arguments(const std::uint8_t* in, Message& out) {
     case MessageType::ReloadApply:
     case MessageType::ReloadCancel:
     case MessageType::ReloadNotice: return decode_reload_arguments(in, out);
+    case MessageType::Probe: return decode_probe_arguments(a, out);
     }
     return false;
 }
@@ -127,6 +129,7 @@ bool record_length_ok(std::uint8_t type, std::uint32_t length) {
     case RecordType::ReloadStaged:
     case RecordType::ReloadApplied:
     case RecordType::ReloadRefused: return reload_record_length_ok(static_cast<RecordType>(type), length);
+    case RecordType::ProbeResult: return length == kProbeResultPayload;
     }
     return false;
 }
@@ -174,12 +177,13 @@ void encode_message(const Message& m, std::uint8_t out[kMessageSize]) {
     case MessageType::ReloadApply:
     case MessageType::ReloadCancel:
     case MessageType::ReloadNotice: encode_reload_arguments(m, a); break;
+    case MessageType::Probe: encode_probe_arguments(m, a); break;
     }
 }
 
 Reject decode_message(const std::uint8_t in[kMessageSize], Message& out) {
     if (in[0] != kMessageMagic) return Reject::Magic;
-    if (in[1] < static_cast<std::uint8_t>(MessageType::Hello) || in[1] > static_cast<std::uint8_t>(MessageType::ReloadNotice)) {
+    if (in[1] < static_cast<std::uint8_t>(MessageType::Hello) || in[1] > static_cast<std::uint8_t>(MessageType::Probe)) {
         return Reject::Type;
     }
     out = Message{};

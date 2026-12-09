@@ -274,7 +274,8 @@ For a game's own lit or shaped quad: `make_quad()` ([mesh.md](mesh.md#making-mes
 | Stereo | its depth's parallax | infinity's parallax | its depth's parallax | flat at its position's depth |
 
 `stats().submissions`: the platform draws of the frame's first picture — one per drawn submesh, one per billboard
-batch (16 billboards of one texture: 1; alternating two materials: 16). `stats().max_billboards`: the reservation.
+batch (16 billboards of one texture: 1; alternating two materials: 16). A mesh of four submeshes drawn once is 1 draw and
+4 submissions (spec 038 AC-6): each submesh costs the GPU what a draw costs. `stats().max_billboards`: the reservation.
 
 ## Materials and the shading formula
 
@@ -335,6 +336,12 @@ dropped (the Old 3DS's CPU slows down beside it; D47). Budgets (measurement + �
 under 35.5 ms with the CPU's share under 14.8 ms; 512 recorded and culled draws under 8.8 ms of CPU. Draw fewer, larger meshes where you
 can; consecutive draws with the same mesh and material are the cheapest (the vertex buffer, texture and colour aren't
 sent again).
+
+These numbers predate spec 038's probe. Spec 038 part B re-measures every number of this section with its headroom probe
+on named bench cases (the empty frame's floor, a small draw, a submesh, consecutive draws, full screens of opaque and
+blended pixels, the second eye, text over 3D), CPU and GPU apart, each with its case and date, and replaces the 110 µs
+above or keeps it with the conditions that explain it (the first game measured about 60 µs for a small draw). Until then
+read them as their own conditions: separate meshes, mono.
 
 Spec 040 (presentation; **console measurements pending**, AC-10 — each number will be written here with its bench case
 of `examples/models/tests/presentation_bench.nnhs` and its date): `billboards 64 one texture` (target < 0.5 ms in

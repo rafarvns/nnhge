@@ -16,4 +16,7 @@ void texels3d_update(TextureHandle handle, int x, int y, int w, int h, const std
 /// eyes_pc.cpp: frees the right eye's target and puts the top screen's own back (video3d_shutdown).
 void eyes_shutdown();
 
+/// Spec 038: 3D is on (between video3d_init() and video3d_shutdown()); measure_pc.cpp reports the eye targets' VRAM.
+bool video3d_on();
+
 } // namespace nnh::platform::pc

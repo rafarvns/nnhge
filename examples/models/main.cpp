@@ -15,7 +15,10 @@
 //              check (X: self-check and probes) and bench (Y); B back. MODELS_SHOT=<page> starts on a page.
 //   comfort    (RIGHT in the showcase; spec 041) stereo comfort: a limit of 8 px, the HUD at −3 px, a 2D reticle at a
 //              drone's depth, debris passing the camera, the readout; X check, Y bench, B back. MODELS_SHOT=comfort.
-// MODELS_DEMO picks the first scene: showcase (default), check, bench, smoke, presentation, comfort. Screenshots:
+//   probe      (LEFT in the showcase; spec 038) a steady frame for the headroom probe and the frame's parts: live values
+//              probe/case (empty, scene, fill, draws), probe/ship, probe/load; actions probe/parts, probe/vram,
+//              probe/clock (frame_probe_scene.hpp). Scripts: tests/probe.nnhs, parts.nnhs, vram.nnhs.
+// MODELS_DEMO picks the first scene: showcase (default), check, bench, smoke, presentation, comfort, probe. Screenshots:
 //   NNH_EXIT_AFTER_FRAMES=30 NNH_SCREENSHOT=build/models.png build/pc-debug/examples/models/models.exe
 // Console test (spec 013): nnh run models --script examples/models/tests/check.nnhs
 
@@ -29,6 +32,7 @@
 #include "bench_scene.hpp"
 #include "check_scene.hpp"
 #include "comfort_scene.hpp"
+#include "frame_probe_scene.hpp"
 #include "presentation_scene.hpp"
 #include "showcase_scene.hpp"
 #include "smoke_scene.hpp"
@@ -48,8 +52,9 @@ struct Game {
     SmokeScene smoke{world};
     PresentationScene presentation{world, demos};
     ComfortScene comfort{world, demos};
+    FrameProbeScene probe{world, demos};
 
-    Game() { demos = {&showcase, &check, &bench, &smoke, &presentation, &comfort}; }
+    Game() { demos = {&showcase, &check, &bench, &smoke, &presentation, &comfort, &probe}; }
     nnh::Scene& first() {
         const char* shot = std::getenv("MODELS_SHOT");
         if (demo_is("comfort") || (shot != nullptr && std::strcmp(shot, "comfort") == 0)) return comfort;
@@ -57,6 +62,7 @@ struct Game {
         if (demo_is("check")) return check;
         if (demo_is("bench")) return bench;
         if (demo_is("smoke")) return smoke;
+        if (demo_is("probe")) return probe;
         return showcase;
     }
 };

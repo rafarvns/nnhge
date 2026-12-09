@@ -158,7 +158,7 @@ does this for its tile benchmark ([gfx](../api/gfx.md), `examples/platformer/gat
 starts the automatic gate, which logs one line per trial and ends with
 
 ```text
-I platformer bench: PASS 4 layers + 300 sprites, avg 16.7 ms, worst 17.4 ms, missed 0 of 600 frames
+I platformer bench: PASS 4 layers + 300 sprites, avg 16.7 ms, worst 17.4 ms, lost 0 slots in 600 frames
 ```
 
 or `bench: FAIL ...` (a warning, so it is also kept in Release logs). Its script,
@@ -186,6 +186,52 @@ has nothing after it: the game is stopped on its crash screen, so that expect is
 "The CPU stopped on an invalid operation" line; on a 3DS this needs Luma3DS developer UNITINFO
 ([debugging on 3DS](debugging-on-3ds.md)).
 
+## Holding 60 Hz
+
+Measure 60 Hz with the engine's frame meter ([profile.md](../api/profile.md#the-frame-meter-experimental)), not a meter of
+your own: one rule for every game.
+
+```cpp
+nnh::profile::FrameMeter meter;   // in the scene or the run that is judged
+meter.update();                   // once per frame
+meter.format(line, sizeof line, "level");   // "level: 600 frames, 0 slots lost, 2 late, 0 stalls, worst 17.4 ms,
+                                            //  avg 16.7 ms: 60 Hz PASS"
+```
+
+- Each frame is rounded to whole display slots: a frame over 1.5 slots (25 ms) **lost a slot**, a frame of 3 slots or
+  more is a **stall**, a frame a little over one slot is **late** (reported, never judged). Pass = no slot lost.
+- The verdict is judged **on the console in Development and Release builds**. In the simulator and in Debug builds it is
+  `60 Hz PASS (measured only)`: it passes and says so, because a PC's speed (or a Debug build's) says nothing about the
+  console. So one script serves both: `fail-on "60 Hz FAIL"` never fires in the simulator, and the same line is judged on
+  the console. `FrameMeter({.strict = true})` judges anyway.
+- `meter.skip(n)` leaves out frames you know are slow (a screenshot frame, a load).
+
+`examples/platformer`'s replay, door run and tile gate use it.
+
+### Headroom
+
+A frame that holds 60 Hz may hold it by 0.2 ms or by 8. The `headroom` line measures how much: the engine adds a
+calibrated busy load after each frame's present point and finds the largest that still loses no slot (about 12 s).
+
+```text
+wait 30
+headroom                         # "headroom: 3.25 ms (grid 0.25 ms, 2 confirmations, 10 windows, 700 frames)"
+headroom expect >= 2.0           # fails the script when a judged result is below 2 ms (or inconclusive)
+headroom window 120 grid 0.5 strict within 3600
+```
+
+- Options: `window N` frames per trial (10..600, 60), `grid MS` (0.05..2 ms, 0.25), `strict` (judge in the simulator
+  too), `expect >= MS`, `within N` frames to wait for the result (3600). The script waits for the result, prints the
+  console's line and goes on after the frame it ended.
+- A **measured-only** result (the simulator, a Debug build) passes `expect` and says so; a judged one below the minimum,
+  inconclusive, or "none, the frame loses slots without load" fails it.
+- The difference between two probes is what changed between them, CPU and GPU together. To cost one part of a real
+  frame, pause it and hide the part with a boolean live value: `pause`, `set game/clouds false`, `step 1` (the held
+  frame is drawn again without it), `headroom`, `set game/clouds true`, `step 1`, `headroom`. `headroom` is allowed while
+  paused: paused ticks are display frames for the probe.
+- Typed in interactive `nnh run`: `headroom [window N] [grid MS] [strict]` prints the line when it ends.
+- Example: `examples/models/tests/probe.nnhs` (an empty frame twice, a known 2 ms load, the scene running and held with a part on and off; `action probe/keep` after each probe, then `action probe/judge` prints the verdict).
+
 ## Checking that the console plays like the PC
 
 Frame-based logic repeats exactly, so a game can prove it: play a scripted input **inside the game** (no
@@ -202,6 +248,8 @@ expect "replay: 60 level1 x 121 y 242 coins 1 sum 0CF7E4CE" 120
 expect "replay: 840 bonus x 437 y 162 coins 0 sum C3E8734D" 120
 expect "replay: done 900 frames sum 26B21D57: 60 Hz PASS" 120
 ```
+
+(In the simulator that last line ends with `(measured only)`; the expect matches both.)
 
 The lines come from a PC run, and the ctest `platformer_replay_matches_script` replays it in the simulator
 on every test run and fails if they no longer match, so the script never goes stale.

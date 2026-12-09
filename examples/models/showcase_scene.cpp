@@ -97,6 +97,8 @@ void ShowcaseScene::update() {
         return nnh::scenes::replace(*demos_.presentation);
     if (nnh::input::pressed(nnh::Button::Right) && demos_.comfort != nullptr) // spec 041
         return nnh::scenes::replace(*demos_.comfort);
+    if (nnh::input::pressed(nnh::Button::Left) && demos_.probe != nullptr) // spec 038
+        return nnh::scenes::replace(*demos_.probe);
     const nnh::Stick pad = nnh::input::circle_pad();
     const bool moved = pad.x != 0 || pad.y != 0;
     yaw_ = yaw_ + pad.x * 0.03f;

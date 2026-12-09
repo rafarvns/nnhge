@@ -24,6 +24,8 @@ namespace nnh::detail {
 // remote_live.cpp (spec 030): live value and pause messages, the PC detaching, LiveState records.
 void remote_live_message(const remote::Message& m, std::uint32_t frame);
 void remote_live_detached();
+void remote_probe_message(const remote::Message& m); // remote_probe.cpp (spec 038)
+void remote_probe_detached();
 void remote_send_live_state(std::uint32_t next_frame, std::uint8_t flags);
 
 namespace {
@@ -79,6 +81,7 @@ void detach() {
     set_language_override(nullptr); // and its own language (spec 029)
     screenshots_clear();
     remote_live_detached();
+    remote_probe_detached();
     if (g_reload_session != nullptr) g_reload_session->detached(); // spec 031: a batch goes with the PC
 }
 
@@ -234,6 +237,7 @@ int apply_due(std::uint32_t frame) {
         case MessageType::LiveSet:
         case MessageType::Live:
         case MessageType::Pause: remote_live_message(message, frame); break;
+        case MessageType::Probe: remote_probe_message(message); break;
         case MessageType::ReloadApply:
             if (g_reload_session != nullptr) g_reload_session->apply(message, frame);
             else no_reload(message.seq);

@@ -27,6 +27,7 @@ std::uint16_t read_u16(const unsigned char* p) { return static_cast<std::uint16_
 
 void begin_frame(Color top_clear, Color bottom_clear) {
     platform_fake::State& s = mutable_state();
+    platform_fake::detail::controls().time_ns += platform_fake::detail::controls().begin_frame_wait; // spec 038
     platform_fake::detail::float_env_frame_begun();
     ++s.frames_begun;
     s.frame_open = true;

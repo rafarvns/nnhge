@@ -1,0 +1,54 @@
+# Spec 038 AC-3/AC-4, automatic (spec 013): the headroom probe on the frame probe page (LEFT in the showcase).
+#   1. the empty frame, twice (two runs agree within one grid step on the console);
+#   2. the same frame with a known 2 ms load (probe/load): about 2 ms less headroom;
+#   3. the scene running with the ship and without it, then held by the pause with the ship hidden and shown (`set`
+#      while paused, then `step 1` so the held frame is drawn without it): the ship costs the same held and running (FR-5).
+# After each probe `action probe/keep` keeps its result (while paused it applies with the next `step 1` or `resume`, before
+# the next probe starts); `action probe/judge` then judges AC-4 over the seven: "probe: judge ...: PASS" (on the console in
+# a Development build) or "PASS (measured only)" (the simulator, Debug builds).
+# Each probe takes about 12 s (grid 0.25 ms, windows of 60). In the simulator and in Debug builds the results are
+# "measured only"; on the console in a Development build they are judged.
+# PC:      nnh run models --pc --script examples/models/tests/probe.nnhs
+# Console: nnh run models --script examples/models/tests/probe.nnhs   (Homebrew Launcher open, press Y)
+fail-on "] E "
+wait 30
+tap LEFT
+expect "probe: ready" 30
+wait 10
+set probe/case empty
+wait 30
+headroom
+action probe/keep
+wait 2
+headroom
+action probe/keep
+set probe/load 2
+wait 30
+headroom
+action probe/keep
+set probe/load 0
+set probe/case scene
+wait 30
+headroom
+action probe/keep
+screenshot scene
+set probe/ship false
+wait 30
+headroom
+action probe/keep
+set probe/ship true
+wait 30
+pause
+set probe/ship false
+step 1
+headroom
+action probe/keep
+set probe/ship true
+step 1
+headroom
+action probe/keep
+resume
+wait 10
+action probe/judge
+expect "probe: judge *: PASS" 30
+end

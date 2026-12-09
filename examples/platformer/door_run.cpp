@@ -1,7 +1,6 @@
 #include "door_run.hpp"
 
 #include <cstdio>
-#include <nnh/build.hpp>
 #include <nnh/log.hpp>
 
 NNH_LOG_CHANNEL_EXTERN(platformer);
@@ -21,10 +20,10 @@ void DoorRun::start() {
 
 PlayerInput DoorRun::input() const { return {.run = 1}; }
 
-void DoorRun::frame(double ms) {
+void DoorRun::frame(nnh::Duration frame) {
     if (!running_) return;
     ++frames_;
-    if (frames_ > 1) meter_.add(ms); // the first frame's time includes whatever came before the run
+    if (frames_ > 1) meter_.add(frame); // the first frame's time includes whatever came before the run
 }
 
 void DoorRun::door(Demo from, Demo to) {
@@ -38,12 +37,9 @@ void DoorRun::door(Demo from, Demo to) {
 void DoorRun::door_done() {
     if (!running_ || ++finished_ < kDoors) return;
     running_ = false;
-    // 60 Hz is a console budget: judged in Development builds (3ds-dev on the console, pc-dev), like the other benches;
-    // a Debug build (the ctest runs pc-debug, often next to other tests) only reports its times.
-    const bool judged = nnh::build::flavor() == nnh::build::Flavor::Development;
-    std::snprintf(line_, sizeof line_, "doors: done %d irises frames %d worst %.1f ms avg %.1f ms: 60 Hz %s", kDoors,
-                  frames_, meter_.worst_ms(), meter_.average_ms(),
-                  !judged ? "not judged (Debug)" : meter_.ok() ? "PASS" : "FAIL");
+    // The engine's verdict (spec 038 D70): judged on the console in Development and Release builds, "measured only"
+    // in the simulator and in Debug builds.
+    meter_.format(line_, sizeof line_, "doors: done 10 irises");
     log();
 }
 

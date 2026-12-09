@@ -10,6 +10,7 @@
 #include "debug/dev_tools.hpp"
 #include "debug/live_hook.hpp"
 #include "input/input_block.hpp"
+#include "measure/frame_page.hpp"
 #include "nnh/app.hpp"
 #include "nnh/debug.hpp"
 #include "nnh/input.hpp"
@@ -28,10 +29,27 @@ bool chord(const DevInput& in, Button b) {
     return (in.held & bit(Button::Select)) != 0 && (in.pressed & bit(b)) != 0;
 }
 
+bool live_page(int page) { return page == kPageTunables || page == kPageWatches; }
+
+/// The cycle of SELECT + R: Stats → Frame → Tunables → Watches → Stats.
+int next_page(int page) {
+    switch (page) {
+    case kPageStats: return kPageFrame;
+    case kPageFrame: return kPageTunables;
+    case kPageTunables: return kPageWatches;
+    default: return kPageStats;
+    }
+}
+
+void set_page(int page) {
+    if (page == kPageFrame && g_page != kPageFrame) frame_page_opened();
+    g_page = page;
+}
+
 /// The panel has the controls on a live page while the overlay is shown (D38's blocker: the game reads idle, held
 /// controls stay filtered until released).
 void update_blocker() {
-    const bool want = debug::overlay_visible() && g_page != kPageStats;
+    const bool want = debug::overlay_visible() && live_page(g_page);
     if (want == g_blocking) return;
     g_blocking = want;
     input_block(InputBlocker::DevPanel, want);
@@ -43,9 +61,9 @@ void overlay_pages_input(const DevInput& in, std::uint32_t requests, bool paused
     if (chord(in, Button::L) || (requests & platform::kDevToggleOverlay) != 0) {
         debug::set_overlay_visible(!debug::overlay_visible());
     }
-    if (debug::overlay_visible() && chord(in, Button::R)) g_page = (g_page + 1) % 3;
+    if (debug::overlay_visible() && chord(in, Button::R)) set_page(next_page(g_page));
     update_blocker();
-    if (!debug::overlay_visible() || g_page == kPageStats) return;
+    if (!debug::overlay_visible() || !live_page(g_page)) return;
     if (chord(in, Button::Y)) dev_pause_state().toggle();
     if (chord(in, Button::X)) dev_pause_state().step(1);
     if (g_live_ops != nullptr) g_live_ops->panel_input(g_page, in, paused);
@@ -54,7 +72,7 @@ void overlay_pages_input(const DevInput& in, std::uint32_t requests, bool paused
 int overlay_page() { return g_page; }
 
 void overlay_show_page(int page) {
-    g_page = page < 0 || page > 2 ? kPageStats : page;
+    set_page(page < 0 || page > kPageFrame ? kPageStats : page);
     debug::set_overlay_visible(true);
     update_blocker();
 }
@@ -69,6 +87,10 @@ bool overlay_pages_draw() {
             debug_record_text(Screen::Bottom, screen_width(Screen::Bottom) - 4 - w, 4, t, colors::yellow);
         }
         return false;
+    }
+    if (g_page == kPageFrame) {
+        frame_page_draw(true);
+        return true;
     }
 #if defined(NNH_FLAVOR_DEVELOPMENT)
     NNH_PROFILE_SCOPE("live page"); // the bench's page cost (CPU: model, layout, text, recording)

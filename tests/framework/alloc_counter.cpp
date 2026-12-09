@@ -11,11 +11,13 @@ namespace {
 std::uint64_t g_news = 0;
 std::uint64_t g_deletes = 0;
 bool g_window = false;
+void (*g_on_new)() = nullptr;
 int g_window_count = 0;
 
 void* counted_new(std::size_t size) {
     ++g_news;
     if (g_window) ++g_window_count;
+    if (g_on_new != nullptr) g_on_new();
     void* p = std::malloc(size == 0 ? 1 : size);
     if (p == nullptr) std::abort(); // built without exceptions: no std::bad_alloc
     return p;
@@ -42,6 +44,9 @@ std::uint64_t deletes() {
 
 void nnh::test::alloc_counter::enable(bool on) {
     g_window = on;
+}
+void nnh::test::alloc_counter::on_new(void (*fn)()) {
+    g_on_new = fn;
 }
 void nnh::test::alloc_counter::reset() {
     g_window_count = 0;

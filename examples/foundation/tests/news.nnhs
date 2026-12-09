@@ -1,0 +1,14 @@
+# Spec 038 AC-7, automatic (spec 013): the foundation example is built with COUNT_NEW; X allocates once per frame for
+# 600 frames and the engine's count must read 1 in every frame and 600 in all. Then the headroom line (measured only in
+# the simulator and in Debug builds; judged on the console in Development).
+# PC:      nnh run foundation --pc --script examples/foundation/tests/news.nnhs
+# Console: nnh run foundation --script examples/foundation/tests/news.nnhs   (Homebrew Launcher open, press Y)
+fail-on "] E "
+wait 30
+tap X
+expect "news: started (counting)" 10
+expect "news: 1 per frame, 600 over 600 frames" 700
+wait 10
+screenshot instruments
+headroom window 30
+end

@@ -11,6 +11,7 @@
 #include "gfx/gfx_internal.hpp"
 #include "gfx/gfx_replay.hpp"
 #include "log/engine_channels.hpp"
+#include "measure/frame_stamps.hpp"
 #include "nnh/log.hpp"
 #include "nnh/platform/app.hpp"
 #include "nnh/platform/input.hpp"
@@ -62,7 +63,10 @@ bool paused_tick(std::uint64_t next_frame, platform::InputSample& sample) {
     apply_requests(requests);
     overlay_pages_input(in, requests, true);
     if (g_pause.tick(remote::session_attached())) NNH_LOG_WARN(app, "held start: no PC after 10 s, running");
+    stamp_before_wait(); // spec 038: a paused tick is a display frame for the stamps and the probe (D70)
     platform::begin_frame(clear_color(Screen::Top), clear_color(Screen::Bottom));
+    stamp_present();
+    stamp_entry();
     gfx_gpu_idle();
     const bool replayed = gfx_replay(g_dev_scenes_changed);
     const auto frame = static_cast<std::uint32_t>(next_frame - 1);
@@ -72,6 +76,7 @@ bool paused_tick(std::uint64_t next_frame, platform::InputSample& sample) {
     overlay_draw();
     debug_text_flush();
     platform::end_frame();
+    stamp_submitted();
     remote_frame_ended(next_frame); // screenshots asked for while paused show the paused display
     gfx_frame_submitted();
     return true;

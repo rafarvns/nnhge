@@ -5,6 +5,7 @@
 #include "remote/remote_wire.hpp"
 #include "remote/script.hpp"
 #include "remote/script_live.hpp"
+#include "remote/script_probe.hpp"
 #include "remote/script_reload.hpp"
 #include "remote/script_tokens.hpp"
 
@@ -47,6 +48,7 @@ constexpr CommandInfo kCommands[] = {
     {"restore-asset", Command::RestoreAsset, 1, 1, "restore-asset SOURCE"},
     {"expect-reload", Command::ExpectReload, 0, 4, "expect-reload [PATH] [refused] [within N]"},
     {"expect-same-picture", Command::ExpectSamePicture, 2, 2, "expect-same-picture NAME_A NAME_B"},
+    {"headroom", Command::Headroom, 0, 10, "headroom [window N] [grid MS] [strict] [expect >= MS] [within N]"},
 };
 
 const CommandInfo* find_command(const std::string& name) {
@@ -58,7 +60,7 @@ const CommandInfo* find_command(const std::string& name) {
 
 bool is_input(Command c) {
     return c != Command::Wait && c != Command::Expect && c != Command::FailOn && c != Command::End &&
-           c != Command::ExpectSamePicture && !is_live_command(c) && !is_reload_command(c);
+           c != Command::ExpectSamePicture && c != Command::Headroom && !is_live_command(c) && !is_reload_command(c);
 }
 
 const char* const kFramesError = "frames must be a whole number 1 to 216000";
@@ -78,6 +80,7 @@ std::string text_argument(const Token& t, std::string& out) {
 std::string read_arguments(const std::vector<Token>& a, Step& step) {
     if (is_live_command(step.command)) return read_live_arguments(a, step); // values may be quoted (text, colours)
     if (is_reload_command(step.command)) return read_reload_arguments(a, step);
+    if (step.command == Command::Headroom) return read_headroom_arguments(a, step); // spec 038
     for (std::size_t i = 1; i < a.size(); ++i) {
         const bool text_slot = (step.command == Command::Expect || step.command == Command::FailOn) && i == 1;
         if (a[i].quoted && !text_slot) return "only TEXT goes in double quotes";

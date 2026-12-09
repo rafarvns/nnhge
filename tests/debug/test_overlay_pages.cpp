@@ -47,12 +47,14 @@ NNH_TEST(overlay_pages_select_l_shows_and_select_r_cycles) {
     chord(Button::L);
     CHECK(nnh::debug::overlay_visible());
     CHECK(nnh::detail::overlay_page() == nnh::detail::kPageStats);
+    chord(Button::R); // spec 038: the Frame page after Stats
+    CHECK(nnh::detail::overlay_page() == nnh::detail::kPageFrame);
     chord(Button::R);
-    CHECK(nnh::detail::overlay_page() == 1);
+    CHECK(nnh::detail::overlay_page() == nnh::detail::kPageTunables);
     chord(Button::R);
-    CHECK(nnh::detail::overlay_page() == 2);
+    CHECK(nnh::detail::overlay_page() == nnh::detail::kPageWatches);
     chord(Button::R);
-    CHECK(nnh::detail::overlay_page() == 0);
+    CHECK(nnh::detail::overlay_page() == nnh::detail::kPageStats);
     chord(Button::L);
     CHECK(!nnh::debug::overlay_visible());
 }
@@ -61,6 +63,7 @@ NNH_TEST(overlay_pages_a_live_page_takes_the_controls_until_hidden) {
     if constexpr (!nnh::build::kDevToolsEnabled) return;
     restart();
     chord(Button::L);
+    chord(Button::R); // Frame
     chord(Button::R); // Tunables
     fake::set_held_buttons(bit(Button::A));
     CHECK(nnh::frame());
@@ -97,7 +100,8 @@ NNH_TEST(overlay_pages_the_games_own_block_is_independent) {
     restart();
     nnh::input::set_blocked(true);
     chord(Button::L);
-    chord(Button::R);
+    chord(Button::R); // Frame
+    chord(Button::R); // Tunables
     chord(Button::L); // the panel lets go: the game's block stays
     CHECK(nnh::input::blocked());
     nnh::input::set_blocked(false);
@@ -107,7 +111,8 @@ NNH_TEST(overlay_pages_chords_pause_and_step) {
     if constexpr (!nnh::build::kDevToolsEnabled) return;
     restart();
     chord(Button::L);
-    chord(Button::R);
+    chord(Button::R); // Frame
+    chord(Button::R); // Tunables
     fake::set_held_buttons(bit(Button::Select));
     CHECK(nnh::frame());
     // SELECT + Y pauses at this frame's start; the paused ticks then see SELECT + Y released and pressed again

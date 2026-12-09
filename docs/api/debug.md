@@ -34,6 +34,12 @@ only; always hidden in Release.
 
 ## Overlay pages (spec 030)
 
-With the overlay shown, SELECT + R cycles Stats → Tunables → Watches; the live pages and their controls are in
-[live.md](live.md#the-overlays-pages). The Stats page gains a line `live 12/128 tun 5/64 wat 3/64 shown 20.1 KB` when the
+With the overlay shown, SELECT + R cycles Stats → **Frame** → Tunables → Watches; the live pages and their controls are
+in [live.md](live.md#the-overlays-pages).
+
+The **Frame** page (spec 038 FR-11) shows the previous frame's parts as a bar over one display slot (game, the probe's
+load, submit, engine, then the wait: GPU and idle where the system measures the GPU, else one grey part), their numbers,
+the slots lost and stalls since the page was opened, the `operator new` calls of the last frame (or "not counted": see
+`COUNT_NEW`), memory per region with the render targets' VRAM, and the headroom probe's state
+([profile.md](profile.md)). It leaves the game its controls. The Stats page gains a line `live 12/128 tun 5/64 wat 3/64 shown 20.1 KB` when the
 game registers live values. A new engine starts with the overlay hidden on the Stats page.

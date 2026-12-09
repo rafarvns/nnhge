@@ -141,6 +141,8 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
 
 - Music: `music::Options::preload` reads a track's whole file when it starts, so nothing is read while it plays (its
   size on the heap until it ends; [audio.md](docs/api/audio.md#music), D74).
+- Music: `music::stream_stats()` and `reset_stream_stats()` count what streaming an Ogg track did each frame (buffers
+  finished whole because the queue was low, the fewest frames queued, the most decoded in a frame), for benches.
 - 3D: meshes from code or glTF, materials, lights and a 3D camera on the top screen, mono and stereo
   ([mesh.md](docs/api/mesh.md), [gfx3d.md](docs/api/gfx3d.md); spec [026](specs/026-3d-foundation/spec.md)). The 3D
   maths (`<nnh/math3d.hpp>`) is stable. Probe pixels (`gfx3d::request_probes`) can read the bottom screen too.

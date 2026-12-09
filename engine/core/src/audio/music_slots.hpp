@@ -51,6 +51,8 @@ void close_slot(int i);
 enum class Fill : std::uint8_t { Whole, Start, Budget };
 /// Tops up slot `i`'s platform stream (music_fill.cpp). A buffer may stay in progress across frames (Slot::buffer).
 void fill(int i, Fill how = Fill::Whole);
+/// Forgets music::stream_stats() (music_fill.cpp; also when music shuts down).
+void reset_stream_stats();
 /// Forgets the buffer in progress (its frames weren't submitted): after a stream stop or restart.
 void drop_buffer(Slot& s);
 /// Opens `path` in slot `i` and starts its stream (fading in over `fade_in`).

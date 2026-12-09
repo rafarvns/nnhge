@@ -12,7 +12,7 @@
 ///
 /// Experimental in 1.x (docs/api/stability.md): spec 035's additions — the Interface group, ducks and duck rules,
 /// voice fades and position, SoundChannel, music from memory, sound_info/SoundInfo/kMaxSoundBytes; and
-/// music::Options::preload (D74). The rest is stable.
+/// music::Options::preload and music::stream_stats() (D74). The rest is stable.
 
 #include <cstddef>
 #include <cstdint>
@@ -248,6 +248,17 @@ void set_volume(float volume);
 bool playing();
 /// Seconds into the current track (loops wrap back to the loop point); 0 without music.
 float position();
+
+/// Experimental (D74): what the frame loop's streaming of compressed (Ogg) tracks did since the start or the last
+/// reset_stream_stats(), for a bench to tell a slow frame's cause. Counted in every build (a few integers per frame).
+inline constexpr std::uint32_t kNoStreamQueued = ~std::uint32_t{0}; ///< least_queued before any top-up
+struct StreamStats {
+    std::uint32_t whole_fills = 0;     ///< buffers finished whole because fewer than 1.5 buffers were queued
+    std::uint32_t most_in_a_frame = 0; ///< the most frames one track decoded in one frame
+    std::uint32_t least_queued = kNoStreamQueued; ///< the fewest frames the platform held when a frame topped a track up
+};
+StreamStats stream_stats();
+void reset_stream_stats();
 
 /// Music from memory (spec 035 FR-8; experimental): a Sound the game holds, with every option and query of a streamed
 /// track (loop points; loop_start 0 = the LOOPSTART tag its Ogg file had; crossfades to and from streamed tracks).

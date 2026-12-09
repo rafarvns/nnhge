@@ -106,6 +106,7 @@ nnh::music::stop(0.5f);                                 // fade out, no event
 | `music::set_paused(bool)`, `paused()` | also paused while `AudioGroup::Music` is paused |
 | `music::set_volume(x)` | the track's own volume (fades and the Music group multiply it) |
 | `music::playing()`, `position()` | a current track plays (paused counts); seconds into it |
+| `music::stream_stats()`, `reset_stream_stats()` | *experimental* (D74): what the frame loop's streaming of Ogg tracks did since the start or the reset — `whole_fills` (buffers finished whole because the queue was low), `most_in_a_frame` (the most frames one track decoded in a frame), `least_queued` (the fewest frames the platform held when a frame topped a track up; `kNoStreamQueued` before any). Every build; for benches |
 
 - **Loop points**: a looping track restarts at `loop_start` (in frames: samples per channel), so an
   intro plays once. With `loop_start = 0`, an Ogg file's `LOOPSTART` comment tag is used when it has one
@@ -283,13 +284,18 @@ The numbers a game weighs (spec 035 AC-12, AC-13). Each comes from a bench case 
 (decoding without reads), WAV 32 kHz, Ogg 16 kHz, and the track from memory with still ducks). `mix` is the
 `"audio mix"` profile scope (ducks, fades, rules, channels) and `music` the `"audio music"` scope (streaming or
 copying), per frame. Each case also logs an `audio parts:` line (the `audio read`, `audio decode` and `audio seek`
-scopes, with the frame of each worst) and the bench starts with `audio io:`, one whole-file read of the WAV.
+scopes, with the frame of each worst) and an `audio fills:` line (`music::stream_stats()`: whole-buffer fills of a low
+queue and the first one's frame, the fewest frames queued, the most frames decoded in one frame and where, and the
+worst frame of decoding without its reads and seeks), and the bench starts with `audio io:`, one whole-file read of
+the WAV. Lost frames are spec 038's [`profile::FrameMeter`](profile.md) over the case (each frame rounded to whole
+display slots: `lost` = refreshes without a new picture, `stalls` = frames of 3 slots or more); `avg` and `worst` are
+the raw frame times.
 
 The bench judges every case in Development builds (D74). The streamed targets are the streaming plan's
 ([review](../reviews/2026-12-09-music-streaming-cost.md)), **to be confirmed by the console run**:
 
-| Case | Missed frames (of 600) | `audio music` worst frame | `audio seek` worst frame | Loops |
-|------|-----------------------:|---------------------------|--------------------------|-------|
+| Case | Slots lost (per 600 frames) | `audio music` worst frame | `audio seek` worst frame | Loops |
+|------|----------------------------:|---------------------------|--------------------------|-------|
 | `mix`, `memory` | 0 | — | — | — |
 | `stream ogg 32k`, `stream ogg 32k preloaded`, `stream ogg 16k` | ≤ 1 | ≤ 4 ms | ≤ 5 ms | yes |
 | `stream wav 32k` | ≤ 1 | reported only, pending step 6 (read-ahead): one read per buffer, ~6 ms on the 3DS | ≤ 5 ms | yes |
@@ -312,7 +318,10 @@ an Old 3DS XL (spec 035, constraint II): streamed Ogg 32 kHz missed 98 vsyncs in
 16 kHz 93; the same stage ran at 60 Hz with its three tracks in memory. On the console the bench still
 fails: its judged `mix` and `memory` cases miss 1 frame of 600, and streamed music cost milliseconds a frame there
 (the [streaming review](../reviews/2026-12-09-music-streaming-cost.md)). D74 (fewer reads, a frame's worth of decoding
-per frame) is in; the streamed rows and the budgets wait for its console run.
+per frame) is in; the streamed rows and the budgets wait for its console run. The first one (2026-12-09, commit
+c4a2b3c) counted frames over 17.5 ms as missed, so the jitter of frames averaging 16.71 ms counted too; the bench now
+counts lost display slots. That run's worst `audio decode` frames (Ogg 32 kHz 13.93 ms, preloaded 7.77, Ogg 16 kHz
+10.66) came away from the loop; the `audio fills:` line tells whether the low-queue rule decoded them.
 
 ## Events
 

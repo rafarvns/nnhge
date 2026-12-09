@@ -3,10 +3,13 @@
 # each with three looping voices: "mix" (the track from memory, both ducks always moving), the streamed music per
 # format (Ogg 32 kHz; the same Ogg preloaded, so decoding without reads; WAV 32 kHz; Ogg 16 kHz) and "memory" (the
 # track from memory, ducks still). One line each:
-#   audio bench: <case> avg <ms> worst <ms> missed <n>/<frames> mix <us> music <us> loop f<n>
-# (mix = the "audio mix" scope: ducks, fades, rules, channels; music = the "audio music" scope: streaming or copying)
-# and an "audio parts:" line (read, decode, seek), then the verdict, in Development builds: 60 Hz in the "mix" and
-# "memory" cases; in each streamed case at most 1 missed frame of 600, a loop, the seek scope's worst frame at most
+#   audio bench: <case> avg <ms> worst <ms> lost <n>/<frames> stalls <n> mix <us> music <us> loop f<n>
+# (lost, stalls: spec 038's FrameMeter, display slots without a new picture and frames of 3 slots or more; avg and
+# worst: raw frame times; mix = the "audio mix" scope: ducks, fades, rules, channels; music = the "audio music" scope:
+# streaming or copying), an "audio parts:" line (read, decode, seek) and an "audio fills:" line (whole-buffer fills of
+# a low queue and the first one's frame, the fewest frames queued, the most frames decoded in one frame, decode without
+# its reads), then the verdict, in Development builds: no slot lost in the "mix" and "memory" cases; in each streamed
+# case at most 1 slot lost per 600 frames, a loop, the seek scope's worst frame at most
 # 5 ms and, in the Ogg cases, the music scope's worst frame at most 4 ms (the WAV case's is reported only, pending
 # step 6, the read-ahead thread) (D74: the streaming plan's targets, to be confirmed by the console run; a case over
 # its target logs "audio target:"). Debug builds only report. Record the numbers in docs/api/audio.md ("Costs") with

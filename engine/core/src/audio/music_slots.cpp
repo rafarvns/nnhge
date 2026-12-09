@@ -210,6 +210,7 @@ namespace {
 void music_shutdown() {
     for (int i = 0; i < platform::kStreams; ++i) close_slot(i);
     g_paused = false;
+    reset_stream_stats();
 }
 
 void music_mix_changed() {

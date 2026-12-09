@@ -208,6 +208,40 @@ file's end in the page search).
 4 ms target unless step 6), the Ogg loop seeks to one window read, Ogg decode ~1.7 ms steady. If WAV or seek frames
 still miss, step 6 (read-ahead thread) is the answer the data asks for.
 
+#### Console run of c4a2b3c and what changed after it (2026-12-09)
+
+The bench failed on the Old 3DS XL (Development; log `audio-20261209-151418`). `mix` and `memory` passed (0 frames
+over 17.5 ms). The streamed cases "missed" 225/631 (Ogg 32 kHz), 220/639 (preloaded), 78/600 (WAV) and 164/600
+(Ogg 16 kHz), but the preloaded and WAV cases averaged 16.71 ms, one display slot: most of those were jitter the
+next frame made up, not lost slots. `audio music` worst 13.96 ms (Ogg 32 kHz, f222), 7.79 (preloaded, f599, 15
+frames before the decoder's loop at f614), 11.67 (WAV, f328: one read), 10.69 (Ogg 16 kHz, f75); `audio read` worst
+9.79 / 0 / 11.46 / 8.52 ms; `audio seek` 0.01 ms everywhere; every case looped (f630, f638, f358, f355).
+
+- **Lost slots, the engine's way.** The bench judges spec 038's `profile::FrameMeter` (`slots_lost`, `stalls`) instead
+  of frames over 17.5 ms; avg and worst stay as information. Targets unchanged: ≤ 1 slot lost per 600 frames streamed,
+  0 in `mix` and `memory`.
+- **Where a whole buffer could still come from.** `audio decode` includes `audio read` (the Ogg reader's 16 KB window
+  refills happen inside a decode) and `audio seek`, so a frame's decode worst can be one window read (~8–10 ms on the
+  console) plus a packet or two (~3.6 ms per 1024 frames at 32 kHz), with no whole-buffer decode at all; the preloaded
+  case's 7.77 ms has no read and is the one the data can't explain yet. To settle it, the engine counts what its frame
+  loop does (`music::stream_stats()`, experimental: whole-buffer fills of a low queue, the fewest frames queued at a
+  top-up, the most frames decoded in a frame; tests `music_stream_stats_*`, 7 mutants killed) and the bench prints an
+  `audio fills:` line per case with those, the first whole fill's frame and the worst frame of decode minus read and
+  seek. In the simulator: 0 whole fills in every case, at least 6 849 frames queued (Ogg 32 kHz), at most 667 frames
+  decoded in a frame (334 at 16 kHz).
+- **The 3DS `stream_queued`** was checked against the fake's: it counts a buffer `NDSP_WBUF_QUEUED` whole and the
+  `NDSP_WBUF_PLAYING` one minus `ndspChnGetSamplePos()` (the DSP's position in the buffer it plays; `voice_position()`
+  relies on the same), and a `DONE` or `FREE` buffer not at all, as the fake does; `stream_buffer()` hands out the
+  first buffer that is neither. Nothing on the host shows a difference; if the console's `queued min` falls under
+  6 144 away from the loop while the simulator's doesn't, the platform's count (or a DSP that consumes faster than
+  the frame) is the next suspect.
+
+**Next console run** (`nnh run audio --script examples/audio/tests/bench.nnhs`): `mix`/`memory` lost 0; for each Ogg
+case, `audio fills:` shows `whole 0` away from the loop (a whole fill only near the decoder's loop, ~23 frames before
+the `loop f` frame) and `queued min` above 6 144 — then the decode worsts are reads (`decode-only` small, ~4 ms or
+less) and step 6 (read-ahead) is the answer; if `whole` is above 0 with its first frame far from the loop, or
+`decoded max` is about 4 096 outside it, the low rule fires mid-play on the console and `queued min` says by how much.
+
 ## 3. Options and trade-offs (Old 3DS: one 268 MHz app core, syscore usable only by time slice)
 
 Engine rules that constrain them: platform libraries never call core (`docs/architecture/platforms.md`); D21 puts

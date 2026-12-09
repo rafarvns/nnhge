@@ -95,6 +95,7 @@ add_library(nnh_assetc_lib STATIC
     ${_core}/data/enum_names.cpp
     ${_core}/data/index_validate.cpp
     ${_core}/data/schema_check.cpp
+    ${_core}/data/schema_size.cpp
     ${_core}/data/schema_fingerprint.cpp
     ${_core}/data/schema_registry.cpp
     ${_core}/data/schema_write.cpp
@@ -185,6 +186,7 @@ if(NNH_BUILD_TESTS)
         tests/test_data_convert.cpp
         tests/test_data_convert_tables.cpp
         tests/test_data_index.cpp
+        tests/test_data_vec3.cpp
         tests/test_data_refs.cpp
         tests/test_data_writer.cpp
         tests/test_depfile.cpp

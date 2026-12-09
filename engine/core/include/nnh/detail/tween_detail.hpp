@@ -17,21 +17,37 @@
 
 namespace nnh {
 struct Color; // <nnh/gfx.hpp>; only needed complete by games that animate a colour (they include gfx.hpp)
+struct Vec3;  // <nnh/math3d.hpp> (spec 042, experimental): only needed complete by games that tween one
+struct Quat;  // <nnh/math3d.hpp> (spec 042, experimental)
 }
 
 namespace nnh::detail {
 
-/// What a slot animates. Timer: no value (after/every, sequence waits).
-enum class TweenKind : std::uint8_t { Float, Vec2, Color, Timer, Sequence };
+/// What a slot animates. Timer: no value (after/every, sequence waits). Vec3 and Quat: spec 042 (experimental).
+enum class TweenKind : std::uint8_t { Float, Vec2, Color, Timer, Sequence, Vec3, Quat };
 
 template <typename T>
-inline constexpr bool is_tween_value =
-    std::is_same_v<T, float> || std::is_same_v<T, nnh::Vec2> || std::is_same_v<T, nnh::Color>;
+inline constexpr bool is_tween_value = std::is_same_v<T, float> || std::is_same_v<T, nnh::Vec2> ||
+                                       std::is_same_v<T, nnh::Color> || std::is_same_v<T, nnh::Vec3> ||
+                                       std::is_same_v<T, nnh::Quat>;
 
 template <typename T>
 inline constexpr TweenKind tween_kind_of = std::is_same_v<T, float>       ? TweenKind::Float
                                            : std::is_same_v<T, nnh::Vec2> ? TweenKind::Vec2
+                                           : std::is_same_v<T, nnh::Vec3> ? TweenKind::Vec3
+                                           : std::is_same_v<T, nnh::Quat> ? TweenKind::Quat
                                                                           : TweenKind::Color;
+
+/// Installs the Quat tween's rules (short way, `by` as a rotation, normalised writes; src/tween/tween_quat.cpp).
+/// Called only from the Quat templates, so a game that tweens no Quat links none of the 3D math (spec 042, D73).
+void tween_use_quat();
+
+/// The kind of T for a start request (the Quat path installs its rules first).
+template <typename T>
+inline TweenKind tween_kind_for() {
+    if constexpr (std::is_same_v<T, nnh::Quat>) tween_use_quat();
+    return tween_kind_of<T>;
+}
 
 /// The type-erased setter stored in a slot: receives a pointer to the value of the slot's kind.
 using SetterFn = SmallFunction<void(const void*)>;

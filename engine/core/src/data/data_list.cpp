@@ -15,7 +15,8 @@ namespace detail {
 namespace {
 
 static_assert(static_cast<int>(DataRefKind::Texture) == static_cast<int>(idxfmt::Group::Texture) &&
-              static_cast<int>(DataRefKind::Music) == static_cast<int>(idxfmt::Group::Music));
+              static_cast<int>(DataRefKind::Music) == static_cast<int>(idxfmt::Group::Music) &&
+              static_cast<int>(DataRefKind::Mesh) == static_cast<int>(idxfmt::Group::Mesh));
 
 /// T's position in the index (its first entry and count), or false (logged once per call) when unknown.
 bool span_of(TypeId type, IndexType& out) {

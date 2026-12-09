@@ -256,7 +256,7 @@ NNH_TEST(data_index_refuses_more_than_4096_referenced_media) {
         assets.push_back("t/" + std::to_string(i) + ".png");
     }
     CHECK(errors_of(input({data("items/a", "item", 40, refs)}, assets)) ==
-          "assets: 4097 textures, sounds and music referenced by data assets: at most 4096\n");
+          "assets: 4097 textures, sounds, music and models referenced by data assets: at most 4096\n");
 }
 
 NNH_TEST(data_index_refuses_paths_over_256_kib) {

@@ -335,3 +335,17 @@ Written from the published descriptions, no code copied:
   copies. libctru's FPSCR value was read from the installed library's disassembly (plan 037).
 - Design references, no code: **Godot** `lerp`/`move_toward`, `Engine.time_scale`; **Unity** `Mathf.MoveTowards`,
   `SmoothDamp`, `Time.timeScale` (considered: a float time scale; not chosen, it does not replay).
+
+## 3D motion and collision (spec 042)
+
+Written from the papers and textbooks, no code copied:
+
+- Phillip J. Barry and Ronald N. Goldman, *A Recursive Evaluation Algorithm for a Class of Catmull-Rom Splines*
+  (SIGGRAPH 1988) — the pyramid that evaluates a non-uniform Catmull-Rom segment (`Curve3`), and its derivative.
+- Cem Yuksel, Scott Schaefer and John Keyser, *Parameterization and Applications of Catmull-Rom Curves* (Computer-Aided
+  Design 43, 2011): <https://www.cemyuksel.com/research/catmullrom_param/> — the centripetal knots (no cusp and no
+  self-intersection inside a segment).
+- Christer Ericson, *Real-Time Collision Detection* (2005), chapters 4 and 5 — the slab test for rays against boxes, the
+  quadratic for rays against spheres, the moving sphere as a ray against the summed radius.
+- The first game on the engine, Operação Retorno (`src/rail/`, same author, zlib) — its rail, follower and shape
+  tests were the proven starting point (spec 042, FB-009).

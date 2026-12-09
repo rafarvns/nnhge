@@ -143,7 +143,7 @@ expect-value fp/subnormals == 0
 | Simulator on x86 (x86-64, or 32-bit with SSE math), Debug/Development | with `NNH_SIM_SUBNORMALS=flush` | on, in either mode |
 | Simulator on x86, Release | with `NNH_SIM_SUBNORMALS=flush` | off: `subnormal_stats()` answers `{}`, `take_subnormal()` false, nothing is watched or logged |
 | Simulator on other hosts (ARM64…) | none for now: `flush_supported()` is false, `FlushScope` changes nothing | off; one log line at start (below) |
-| 3DS | always flushing (libctru sets it for every thread); `flushing()` and `flush_supported()` are true | off for now (part B of the spec): `subnormal_stats()` answers `{}` and nothing is logged. `take_subnormal()` reads the console's status flags in Debug/Development, **unconfirmed** until the console probe has run (console checks pending) |
+| 3DS | always flushing (libctru sets it for every thread); `flushing()` and `flush_supported()` are true | off for now (part B of the spec): `subnormal_stats()` answers `{}` and nothing is logged. `take_subnormal()` reads the console's status flags in Debug/Development (the probe saw them set on the Old 3DS, 2026-12-08) |
 
 On a host that cannot flush, Debug and Development builds log once at `nnh::init()` (unless
 `NNH_SIM_SUBNORMAL_WARN=off`):
@@ -161,12 +161,12 @@ denormals-are-zero) does, and what the engine promises:
 |----------|-----|------------------|---------|
 | A result below the smallest normal float | zero | zero | same bits |
 | A subnormal operand (from a file, a constant) | read as zero | read as zero | same bits |
-| The sign of a flushed result | to be probed on the console (pending) | keeps the sign of the exact result | outside until probed |
-| A result that rounds up to exactly 2⁻¹²⁶ | "too small" is judged before rounding: zero (to be probed on the console, pending) | judged after rounding: 2⁻¹²⁶ | outside until probed |
-| A NaN's bits | the default NaN `7FC00000` | sign and payload propagate; `0/0` is `FFC00000` | **outside for good**; [`Checksum`](checksum.md#what-add-folds) folds every NaN as one value |
+| The sign of a flushed result | always +0 (`00000000`, measured on the Old 3DS) | keeps the sign of the exact result (`80000000`) | **outside**: never branch on the sign of a zero |
+| A result that rounds up to exactly 2⁻¹²⁶ | "too small" is judged before rounding: zero (measured on the Old 3DS) | judged after rounding: 2⁻¹²⁶ | **outside**: stay far from the edge |
+| A NaN's bits | the default NaN `7FC00000`, payload dropped (measured on the Old 3DS) | sign and payload propagate; `0/0` is `FFC00000` | **outside for good**; [`Checksum`](checksum.md#what-add-folds) folds every NaN as one value |
 | `double` | the same rules | the same rules (one control word) | same bits |
 
-The two edge rows are measured by the example's probe (`DETERMINISM_DEMO=probe`, or R in the example;
+The two edge rows were measured on the Old 3DS by the example's probe (spec 037's console run, 2026-12-08) (`DETERMINISM_DEMO=probe`, or R in the example;
 [fp_probe.cpp](../../examples/determinism/fp_probe.cpp)), which logs the bits of fixed operations for a script to
 compare. The engine's helpers stay far from those values ([smooth.md](smooth.md#the-documented-range)); a game
 should treat anything below 1e-30 as zero itself.

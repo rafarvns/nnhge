@@ -1,0 +1,47 @@
+# Spec 042 AC-10: the same lines in the simulator and on the console.
+#   PC:      nnh run rail --pc --script examples/rail/tests/check.nnhs
+#   Console: nnh run rail --script examples/rail/tests/check.nnhs   (Homebrew Launcher open, press Y)
+# A scripted flight: B restarts it on a known frame, then the ship's place every 60 frames (the curve, the cursor and
+# its speed profile: cruise at 12, slowing to 6 from distance 90, through the 1.4-unit segment near 112: the same bits
+# everywhere), a touch on the map that picks marker 1 by the map camera's ray, a shot fired while the rail heads at
+# marker 0 that hits it (a segment test per frame: shots fired from flight frame 288 to 396 all hit), and the
+# self-check over 50,000 operations. The lines are the simulator's (pc-debug); they change when the course file or the
+# example changes: run the script with --pc and copy the `rail: frame N at` lines here.
+fail-on "] E "
+fail-on "rail: FAIL"
+
+wait 30
+tap B                    # frame 1 of the flight is this press
+wait 2
+screenshot course
+touch 201 120            # marker 1 on the map (RAIL_SHOT=pick touches the same pixel)
+wait 2
+untouch
+expect "rail: touch 201,120 picked marker 1 (on the rail)" 30
+wait 20
+screenshot pick
+
+expect "rail: frame 60 at -0.307,1.939,-11.995 d=12.000 v=12.000 stretch 0" 120
+expect "rail: frame 120 at -0.702,1.860,-23.988 d=24.000 v=12.000 stretch 0" 120
+expect "rail: frame 180 at -0.399,1.920,-35.980 d=36.000 v=12.000 stretch 0" 120
+expect "rail: frame 240 at 1.118,2.257,-47.875 d=48.000 v=12.000 stretch 0" 120
+expect "rail: frame 300 at 3.419,2.815,-59.637 d=60.000 v=12.000 stretch 0" 120
+wait 30
+tap A                    # about flight frame 330: the shot flies along the ship's forward into marker 0
+expect "shot hit marker 0" 60
+wait 10
+screenshot shot
+expect "rail: frame 360 at 6.628,3.478,-71.176 d=72.000 v=12.000 stretch 0" 120
+expect "rail: frame 420 at 11.083,4.136,-82.288 d=84.000 v=12.000 stretch 0" 120
+expect "rail: frame 480 at 16.908,4.789,-92.195 d=95.516 v=10.067 stretch 1" 120
+expect "rail: frame 540 at 21.453,5.254,-98.802 d=103.550 v=6.067 stretch 1" 120
+expect "rail: frame 600 at 25.007,5.595,-103.624 d=109.550 v=6.000 stretch 1" 120
+expect "rail: frame 660 at 28.677,5.913,-108.359 d=115.550 v=6.000 stretch 1" 120
+expect "rail: frame 720 at 32.861,6.091,-112.626 d=121.549 v=6.000 stretch 1" 120
+wait 10
+
+# The self-check: 50,000 operations folded into one sum, no operator new once made.
+tap Y                    # PASS needs the golden sum, 50,000 operations and 0 new (the line before it gives them)
+expect "rail: PASS 394CAD74" 600
+wait 10
+end

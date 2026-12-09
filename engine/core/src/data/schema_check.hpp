@@ -16,4 +16,8 @@ using SchemaIssueSink = void (*)(void* context, const char* message);
 /// Checks `registry`, reporting each problem to `sink` (may be null); returns how many there were.
 int check_schema(const DataRegistry& registry, SchemaIssueSink sink, void* context);
 
+/// The size limit (spec 042 FR-15; schema_size.cpp, part of check_schema): a type over data::kMaxStructBytes is
+/// reported with its size, the limit and its three largest members. Returns how many there were.
+int check_type_sizes(const DataRegistry& registry, SchemaIssueSink sink, void* context);
+
 } // namespace nnh::detail

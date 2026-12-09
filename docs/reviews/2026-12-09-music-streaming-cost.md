@@ -1,0 +1,139 @@
+# Streamed music cost on the Old 3DS: diagnosis and plan (2026-12-09)
+
+Scope: why streaming music from the romfs misses frames on an Old 3DS XL (Development build), and how to fix it.
+Branch `feat/042-3d-motion-and-collision`. No code was changed for this review.
+
+## The measurement
+
+`examples/audio` bench (`tests/bench.nnhs`), console log `build/logs/audio-20261208-175816.txt:10-18`, 600 frames per
+case, a frame "missed" when its delta is over 17.5 ms (`examples/audio/bench_scene.cpp:21`); `music` is the average of
+the `audio music` profile scope in µs (`bench_scene.cpp:27-34`, `:100-107`):
+
+| case | avg ms | worst ms | missed | music scope avg |
+|------|-------:|---------:|-------:|----------------:|
+| mix only | 16.71 | 17.61 | 1 | 0.05 ms |
+| stream Ogg 32 kHz stereo (`music/calm`, 152 KB, 10.7 s, `LOOPSTART=68571`) | 19.56 | 104.23 | 110 | 3.08 ms |
+| stream WAV 32 kHz stereo 16-bit (`bench/wav32k`, 750 KB, 6 s) | 27.59 | 86.87 | 130 | 12.75 ms |
+| stream Ogg 16 kHz stereo (`bench/ogg16k`, 38 KB, 6 s, no loop tag) | 18.06 | 66.72 | 61 | 1.32 ms |
+| music from memory | 16.71 | 17.47 | 0 | 0.06 ms |
+
+(File facts measured from the assets: rate, channels, length from the Ogg headers and last granule; the WAV header.)
+
+## 1. How a streamed track is fed today (known from the code)
+
+- **One thread, once per frame.** `nnh::frame()` calls `audio_frame()` (`engine/core/src/app/app.cpp:190`), which calls
+  music's frame hook (`engine/core/src/audio/audio.cpp:110`) → `music_frame()` (`engine/core/src/audio/music_slots.cpp:205-227`),
+  which opens the `audio music` scope (`:208`) and calls `fill(i)` for each active slot (`:220`). There are no threads
+  anywhere in the 3DS platform (no `threadCreate`, `APT_SetAppCpuTimeLimit`, `ndspSetCallback` in `engine/platforms/3ds/`).
+- **Buffers.** 2 streams × 4 buffers × 4096 frames (`engine/core/contract/nnh/platform/audio.hpp:64-67`): 128 ms per
+  buffer at 32 kHz, ~512 ms queued. They are linear memory allocated once (`engine/platforms/3ds/src/audio_3ds.cpp:61`,
+  `:73-77`), played on ndsp channels 22/23 (`:18`, `:151`).
+- **When a refill happens: in bursts.** `stream_buffer()` hands out a buffer only when it is neither queued nor playing
+  (`audio_3ds.cpp:154-165`); `fill()` loops while one is free and fills each **whole** buffer in one go
+  (`music_slots.cpp:56-74`). So nothing happens for ~7–8 frames, then one frame decodes/reads 4096 frames (more if a
+  previous stall let two buffers drain). `music::play()` fills all four at once (`music_slots.cpp:86`).
+- **Who reads the file.** Core, synchronously, through `ByteSource::read_at` = `read_asset()` (`music_slots.cpp:26-29`)
+  → `platform::asset_read_at()` (contract `engine/core/contract/nnh/platform/assets.hpp:35-37`). Development builds open
+  through the reload ops (`music_slots.cpp:97-102` → `engine/core/src/reload/reload_assets.cpp:98-109`), which on the 3DS
+  is plain `asset_open` (`engine/platforms/3ds/src/reload_3ds.cpp:22`). The 3DS implementation is **newlib stdio on
+  libctru's romfs device**: `fopen("romfs:/…")` (`assets_3ds.cpp:59-66`), and **every** read is `fseek(SEEK_SET)` +
+  `fread` (`assets_3ds.cpp:68-74`). No `setvbuf` anywhere in the engine, so the FILE gets newlib's default buffer
+  (`BUFSIZ` is 1024 in devkitARM's `stdio.h:129`, or the device's `st_blksize`). The romfs lives inside the `.3dsx`
+  on the SD card.
+- **WAV chunking.** `WavStream::read` copies through a 4 KB member buffer (`engine/core/src/audio/wav_stream.hpp:31`):
+  one `read_exact` per 1024 stereo frames (`wav_stream.cpp:25-38`), i.e. **4 fseek+fread of 4 KB per 16 KB stream
+  buffer**, then converts byte by byte (`wav_stream.cpp:35` → `sound_decode.cpp:12-15`).
+- **Ogg chunking.** `OggDecoder` keeps a 16 KB input window (`ogg_reader.hpp:27`, `:84`); when stb_vorbis needs more,
+  `fill_input()` memmoves the tail and reads up to the free room in **one** `read_exact` (`ogg_reader.cpp:106-120`,
+  called from `decode_packet()` `:130-138`). At 14 KB/s that is one ~14–16 KB read about every second. Decoding is
+  stb_vorbis push-data, float, into the 4096-frame buffer in one call chain (`ogg_reader.cpp:150-171`).
+- **Loops.** `MusicTrack::read` seeks to the loop start when the source runs dry (`music_track.cpp:101-119`).
+  Ogg seek (`ogg_seek.cpp:52-81`): the first time, `find_page_before` walks every page from the first audio page with
+  **two small reads per page** (27 B header, then the segment table: `ogg_seek.cpp:19`, `ogg_pages.cpp:47-61`); the result
+  is cached (`ogg_seek.cpp:12-15`). It then refills the 16 KB window and decodes/skips up to the target. A loop to frame 0
+  (no tag) falls to `start_decoder()` (`ogg_seek.cpp:78`), which **re-opens stb_vorbis** (re-parses the setup header,
+  codebooks) and re-reads 16 KB (`ogg_reader.cpp:78-104`).
+- **Opening.** `music::play` on an Ogg scans the file end backwards with CRC checks (`ogg_reader.cpp:46`,
+  `ogg_pages.cpp:80-101`), opens stb_vorbis and fills four buffers, all in the calling frame. The bench does not time this
+  (its first two frames are skipped, `bench_scene.cpp:100`).
+
+## 2. Why ~100 ms: what the numbers say
+
+Derived from the table (wall time = avg × 598 frames; audio played = wall time × rate):
+
+- **WAV is pure I/O.** 12.75 ms × 598 = 7.6 s of music scope in 16.5 s of wall time → 129 buffers of 16 KB →
+  **~59 ms per 16 KB buffer, ~3.6 ms per KB (~280 KB/s)**. The stream barely keeps ahead of playback (46 % of wall time
+  reading). Worst frame 87 ms ≈ one buffer's reads + a normal frame. The byte conversion is a ~16 KB loop: negligible.
+- **Ogg 32 kHz: decode bursts plus reads.** 3.08 ms × 598 = 1.84 s in 11.7 s. Bytes read ≈ 11.7 s × 14.2 KB/s ≈ 166 KB
+  → at 3.6 ms/KB ≈ 0.6 s; leaves **~1.24 s decode ≈ 10.6 % of one core for 32 kHz stereo**, i.e. **~13–14 ms per
+  4096-frame buffer, all in one frame**, about every 6.5 frames → ~90 bursts → most of the 110 misses. An independent
+  upper bound agrees: loading `music/memory` (147 KB read + 12 s decoded in one frame) took 1.64 s
+  (log `:5-7`), so decode ≤ 0.137 s per second of audio.
+- **Ogg 16 kHz:** half the decode per frame, fewer bytes → 61 misses.
+
+So the refill design has two separate costs, both landing in a single frame: **(a) file reads that are ~20–30× slower
+than the SD card should be**, and **(b) decoding a whole 128 ms buffer at once**. Neither is a bug in the decoder.
+
+### Hypotheses (not proven by the code) and the one measurement that settles each
+
+| # | Hypothesis | Confirming measurement (console) |
+|---|------------|----------------------------------|
+| H1 | The slow reads come from **newlib's small FILE buffer**: a buffered `fread` of 4–16 KB is served by ~1 KB (or `st_blksize`) refills, each one `FSFILE_Read` IPC to the SD with ~ms latency; the `fseek` before every read (`assets_3ds.cpp:71`) also drops the buffer. | Time one `nnh::assets::load("bench/wav32k.wav")` (750 KB, a single `fread`, `assets_3ds.cpp:54`). ~2.5–3 s ⇒ the cost is inside `fread` (H1). Then the same with `setvbuf(file, nullptr, _IONBF, 0)` after `fopen`: ≪ 0.5 s confirms it. |
+| H2 | Alternatively the SD/FS path itself is that slow for this file (fragmentation, unaligned romfs offsets). | The unbuffered 750 KB read above still ≥ 2 s ⇒ H2; then only hiding the latency (thread) or reading fewer bytes (preload, ADPCM) helps. |
+| H3 | Ogg 32k's **104 ms worst** is the first loop (`LOOPSTART=68571`, reached ~10.7 s into the 11.7 s case): ~8 pages × 2 tiny reads in `find_page_before` + a 16 KB refill + skip-decoding. | Log the frame number of the worst frame and the frame where `MusicTrack` loops (or a `profile` scope "audio seek"): they coincide. |
+| H4 | Ogg 16k's **67 ms worst** is its loop to 0: `start_decoder()` re-parses the setup header and re-reads 16 KB. | Same: a scope around `start_decoder()` on the loop path; expect tens of ms. |
+| H5 | The ~13 ms per-buffer decode burst alone misses a frame (the bench frame has little headroom: mix case avg 16.71 ms is vsync-bound, so idle time is unknown). | Bench case "Ogg 32k preloaded" (step 4 below): with reads gone, misses ≈ buffers decoded ⇒ confirmed. |
+
+## 3. Options and trade-offs (Old 3DS: one 268 MHz app core, syscore usable only by time slice)
+
+Engine rules that constrain them: platform libraries never call core (`docs/architecture/platforms.md`); D21 puts
+Ogg decoding and all music logic in core (`docs/architecture/decisions.md:29`); no exceptions/RTTI, no per-frame heap;
+plan 008 already named "main-thread streaming" as a risk with "a later step moves feeding to a thread behind the same
+contract" (`specs/008-audio/plan.md:211-213`). No decision covers audio threads yet. Music position is presentation only;
+deterministic logic is not touched by any option below, but `MusicFinished` timing and `music::position()` depend on
+`submitted`/`stream_queued` (`music.cpp:103-110`, `music_slots.cpp:221`) and must stay exact.
+
+| Option | Fixes | Cost / risk |
+|--------|-------|-------------|
+| A. **Unbuffered stdio + larger reads** (platform: `setvbuf(_IONBF)` at open, skip `fseek` when already at the offset; core: WAV 16-bit LE read straight into the stream buffer, one 16 KB read per buffer) | (a) if H1 holds | Tiny, platform-local + one core reader. Also speeds every `assets::load`. Does nothing for decode bursts or for H2. |
+| B. **libctru `FSFILE` directly** instead of stdio on romfs | (a) | romfs files have no public handle/offset; would mean parsing romfs metadata or a custom device. A gives the same IPC count with far less code. Not worth it. |
+| C. **Per-frame decode budget** (core: keep one buffer in progress across frames, decode ~rate/60 × 1.25 frames each frame, catch up fully only when the queue is low) | (b): 13 ms bursts become ~1.7 ms steady | Core-only, unit-testable on the fake platform. Contract must allow a buffer to stay handed out across frames (3DS already does, `audio_3ds.cpp:31`, `:158`). `resume_reopened` math must count in-progress frames. Existing FR-3 tests that expect full top-up change. |
+| D. **Platform read-ahead thread** (per stream a ring, e.g. 2 × 32 KB allocated at open; one thread fills it with large reads; `asset_read_at` serves from it, a miss reads synchronously and re-aims) | (a) fully, including H2 latency | On core 0 the thread costs almost no CPU (it sleeps in the FS IPC while the main thread runs); a priority above main gives low latency, below main it reads in the vsync wait. No core calls from the thread (rule kept). Needs an SPSC ring (atomics or `LightLock`/`LightEvent`), a contract note ("reads may be served from read-ahead") or a `asset_open` sequential hint, shutdown/HOME-suspend handling, a decision entry. Medium effort. |
+| E. **Decode on syscore (core 1)** via `APT_SetAppCpuTimeLimit` + `threadCreate(..., core_id 1, ...)` (`libctru/include/3ds/thread.h:43-51`, `services/apt.h:515`) | (b) and frees ~10 % of core 0 | The decoder is core code: the platform would run a core-given function (a new contract for jobs; precedent: crash hooks). Syscore time is capped (typically 30 %) and jittery; all decoder state shared across threads; hardest to test. Only if C's steady 1.7 ms/frame is still too much. |
+| F. **Memory-resident compressed music** (read the whole Ogg at `play`, decode from RAM; option or size threshold) | (a) for Ogg (100–200 KB per track) | Heap per playing track (×2 during a crossfade); one load-time read (fast after A). Not for WAV. Good fallback if H2. |
+| G. **DSP-ADPCM music streams** (extend D61, `decisions.md:69`) | (b) entirely: the DSP decodes for free; 0.29× PCM bytes (~37 KB/s at 32 kHz stereo) | Needs D61's console spike first, per-buffer ADPCM context for streams, build conversion of music. Best long-term Old 3DS answer for CPU; larger files than Ogg. |
+| `ndspSetCallback` (`ndsp/ndsp.h:174`) | wake-up signal only | Runs in ndsp's thread; fine to signal D's thread when a buffer finishes, never to decode or read in it. |
+
+## 4. Recommended plan (verifiable steps)
+
+Order: measure → cheap I/O fix → smooth decode → thread only if still needed. Each step is one small branch; PC checks
+with `nnh run audio --pc --script examples/audio/tests/bench.nnhs` (pc-dev) and unit tests; console with
+`nnh run audio --script examples/audio/tests/bench.nnhs` (Development).
+
+1. **Split the cost (instrumentation only).** Profile scopes "audio read" (in `read_asset`, `music_slots.cpp:26`),
+   "audio decode" (around `track.read` in `fill`), "audio seek" (loop seeks); bench lines gain `music worst`, `read`,
+   `decode` per case, and a new line `audio bench: io 750 KB load X ms` (timed `assets::load("bench/wav32k.wav")`).
+   *Done when* the lines print on PC and console. *Verifies* H1/H2 (io line), H3/H4 (worst frame = seek), decode per
+   buffer.
+2. **Unbuffered reads on the 3DS (option A, platform).** `setvbuf(_IONBF)` after `fopen` in `asset_open` and
+   `asset_read`; remember the position to skip a redundant `fseek`. *Done when* console `io` line ≤ 300 ms (target set
+   from step 1) and "stream wav 32k" music avg ≤ 2 ms; PC unchanged. If the io line does not move (H2), skip to step 6.
+3. **Fewer, larger reads and cheap loops (core).** WAV: 16-bit LE PCM read straight into the stream buffer (one read
+   per buffer); compute the loop page at open (load time) so the first loop does not scan; loop to frame 0 without
+   re-opening stb_vorbis if the sample-exact loop tests still pass. *Done when* unit tests with a counting `ByteSource`
+   assert ≤ 1 read per WAV buffer and no page scan after open, existing `test_music*`/`test_ogg_reader` loop tests green,
+   fuzz `ogg`/`wav` 2 min on VM 120; console "audio seek" worst ≤ 5 ms.
+4. **Decode budget per frame (option C, core).** At most one buffer in progress; per frame decode
+   `ceil(rate/60 × 1.25)` frames, or a whole buffer when fewer than ~1.5 buffers are queued (no audible gap beats
+   smoothness). Add bench case "stream ogg 32k preloaded" (option F as a bench aid, or a test-only memory source) to read
+   decode cost without I/O. *Done when* fake-platform tests prove the per-frame decode bound, MusicFinished at the same
+   frame as before, `position()` and hot-reload resume unchanged; console: every streamed case **missed ≤ 1/600**,
+   music worst ≤ 4 ms (32 kHz stereo).
+5. **Make streaming judged.** Bench: streamed cases judged like mix/memory (today measured only, `bench_scene.cpp:77`);
+   targets from step 4. Docs: api/audio.md budget table, the plan-008 risk closed, a decision entry for the read/decode
+   policy.
+6. **Only if steps 2–4 leave read spikes > 2 ms (H2): read-ahead thread (option D)** in `assets_3ds.cpp`, core-0
+   thread, ring allocated at open, contract comment updated, decision entry. *Done when* the console bench meets step 4's
+   targets with the WAV case, a HOME/sleep cycle during streaming passes, and shutdown leaks nothing (`audio` tag).
+7. **Later, separate spec:** DSP-ADPCM music (G) after D61's spike, or syscore decoding (E) if a game needs the ~10 %
+   CPU back.

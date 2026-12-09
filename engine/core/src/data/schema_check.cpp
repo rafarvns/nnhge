@@ -196,7 +196,7 @@ int check_schema(const DataRegistry& registry, SchemaIssueSink sink, void* conte
     check_depth(registry, report);
     check_enums(registry, report);
     check_counts(registry, report);
-    return report.count;
+    return report.count + check_type_sizes(registry, sink, context);
 }
 
 } // namespace nnh::detail

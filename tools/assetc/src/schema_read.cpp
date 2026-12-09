@@ -56,11 +56,13 @@ constexpr PlainKind kPlainKinds[] = {
     {"texture", FieldKind::TextureRef, 0, false},
     {"sound", FieldKind::SoundRef, 0, false},
     {"music", FieldKind::MusicRef, 0, false},
+    {"vec3", FieldKind::Vec3, 0, false},
+    {"mesh", FieldKind::MeshRef, 0, false},
 };
 
 /// The range the member's type holds (the effective range when the description writes none).
 void type_range(const FieldInfo& f, double& lowest, double& highest) {
-    if (f.kind == FieldKind::Float) {
+    if (f.kind == FieldKind::Float || f.kind == FieldKind::Vec3) {
         lowest = -static_cast<double>(FLT_MAX);
         highest = static_cast<double>(FLT_MAX);
     } else {
@@ -246,7 +248,7 @@ bool SchemaReader::kind(const std::vector<std::string_view>& t, std::size_t& at,
         f.kind = p.kind;
         f.width = p.width;
         f.is_signed = p.is_signed;
-        if (f.kind == FieldKind::Int || f.kind == FieldKind::Float) type_range(f, f.min, f.max);
+        if (detail::data_ranged_kind(f.kind)) type_range(f, f.min, f.max);
         return true;
     }
     const std::string_view arg = at < t.size() ? t[at] : std::string_view{};
@@ -276,8 +278,7 @@ bool SchemaReader::bounds(const std::vector<std::string_view>& t, std::size_t at
             continue;
         }
         if (t[at] != "min" && t[at] != "max") return fail("unexpected '" + std::string(t[at]) + "'");
-        if (f.kind != FieldKind::Int && f.kind != FieldKind::Float)
-            return fail("min/max on a field that isn't a number");
+        if (!detail::data_ranged_kind(f.kind)) return fail("min/max on a field that isn't a number");
         double v = 0;
         if (at + 1 >= t.size() || !number(t[at + 1], v)) {
             return fail("bad number '" + std::string(at + 1 < t.size() ? t[at + 1] : "") + "'");

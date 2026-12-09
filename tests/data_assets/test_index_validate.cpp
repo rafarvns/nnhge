@@ -74,9 +74,9 @@ NNH_TEST(index_validator_refuses_damaged_headers) {
     Bytes v0 = file;
     data_file::put16(v0, fmt::kVersionAt, 0);
     CHECK(refused_with(v0, "not a data index"));
-    Bytes v2 = file;
-    data_file::put16(v2, fmt::kVersionAt, 2);
-    CHECK(validate_index(v2.data(), v2.size()).problem == DataProblem::NewerVersion);
+    Bytes v3 = file; // spec 042: version 2 (meshes) is read; 3 is newer
+    data_file::put16(v3, fmt::kVersionAt, 3);
+    CHECK(validate_index(v3.data(), v3.size()).problem == DataProblem::NewerVersion);
     Bytes flags = file;
     flags[fmt::kFlagsAt] = 1;
     CHECK(validate_index(flags.data(), flags.size()).problem == DataProblem::NewerVersion);
@@ -86,7 +86,12 @@ NNH_TEST(index_validator_refuses_damaged_headers) {
     Bytes crc = file;
     crc.back() ^= 1;
     CHECK(refused_with(crc, "CRC mismatch"));
-    CHECK(refused_with(damaged(fmt::kReservedAt, 1), "reserved"));
+    // Version 1's reserved field (version 2's mesh count) must be 0 in a version 1 index.
+    Bytes v1 = data_file::index_bytes(sample());
+    data_file::put16(v1, fmt::kVersionAt, fmt::kVersionNoMesh);
+    v1[fmt::kReservedAt] = 1;
+    data_file::seal_index(v1);
+    CHECK(refused_with(v1, "reserved"));
 }
 
 NNH_TEST(index_validator_refuses_an_index_over_its_size_limit) {

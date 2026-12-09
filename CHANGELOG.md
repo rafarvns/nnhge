@@ -95,6 +95,10 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
 
 ### Changed
 
+- A data type over 16 KiB is now refused by the build's schema step, with its size, the limit and its three largest
+  members, instead of a compile error without numbers; `data.md` lists the size of every field kind
+  ([data.md](docs/api/data.md#sizes); spec [042](specs/042-3d-motion-and-collision/spec.md)).
+
 - `nnh::mem::region_stats(MemRegion::Vram)` now includes the render targets the engine holds in video memory (under the
   engine tag `targets`): on the console it read 0 before; the simulator reports the console's numbers
   ([memory.md](docs/api/memory.md#what-each-region-s-stats-count); spec [038](specs/038-measuring-a-frame/spec.md)).
@@ -161,6 +165,14 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
   [memory.md](docs/api/memory.md); spec [038](specs/038-measuring-a-frame/spec.md) part A; console checks pending).
   Stable from this release: the `.nnhs` line `headroom [window N] [grid MS] [strict] [expect >= MS] [within N]`, the
   typed `headroom` command of `nnh run`, and the `nnh_add_game()` keyword `COUNT_NEW`.
+- 3D motion and collision: curves through the game's points moved along by distance with a tested accuracy (`Curve3`:
+  positions, tangents, a frame, the nearest point; `CurveCursor` with a speed profile and Stop/Loop/Bounce ends), tests
+  between spheres, boxes, planes, rays, segments and moving spheres with spec 019's layer bits over the game's own
+  spheres (`<nnh/collision3d.hpp>`; `Sphere` and `Aabb3` moved there from `<nnh/mesh.hpp>`, which includes it),
+  `Vec3` and `Quat` tweens, and `nnh::Vec3` fields and `data::MeshRef` model references in data assets
+  ([curve.md](docs/api/curve.md), [collision3d.md](docs/api/collision3d.md), [tween.md](docs/api/tween.md#3d-values),
+  [data.md](docs/api/data.md); spec [042](specs/042-3d-motion-and-collision/spec.md) part A; console checks pending).
+  Stable from this release: the written forms `at = [x, y, z]` and `model = "models/drone"` in data files.
 - Live values: tunables and watches on the debug overlay and through `nnh run` ([live.md](docs/api/live.md); spec
   [030](specs/030-live-values/spec.md)).
 - Hot reload of assets under `nnh run`, and the queries that tell a game what was reloaded

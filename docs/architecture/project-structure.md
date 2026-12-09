@@ -164,6 +164,13 @@ only); the contract `nnh/platform/float_env.hpp` with `float_env_<system>.cpp` p
 `step_clock/`, `logic3d/`, `floats/`, `compile/` (files that must or must not compile), `determinism_example/`, listed
 in `tests/determinism.cmake`; `tests/framework/float_mode.cpp` (the test run's float mode).
 
+3D motion and collision (spec 042, D72, D73): `curve.hpp` and `collision3d.hpp`; `engine/core/src/curve/` (the block
+layout `curve_block.hpp`, creation, the segment pyramid, locating a distance, the queries, the nearest point, the
+cursor) and `engine/core/src/collision3d/` (overlaps, rays, casts, sphere views); `src/tween/tween_quat.cpp` (the
+`Quat` tween's rules) and `src/data/schema_size.cpp` (the struct size limit); tests in `tests/curve/`,
+`tests/collision3d/`, `tests/tween/test_tween3d.cpp`, `tests/data_assets/test_data_vec3.cpp`, the fuzz target
+`tests/fuzz/fuzz_curve_ops.*`, listed in `tests/motion3d.cmake`; `tools/assetc/tests/test_data_vec3.cpp`.
+
 `nnh new`, `nnh doctor` and `nnh --version` (spec 033, D56): `tools/nnh/template/` (the game-project template as real
 files, embedded into `nnh` by `tools/nnh/embed_template.cmake` in the order of `NNH_TEMPLATE_FILES`, and compiled by the
 engine's PC builds with tests as `nnh_template_check`; `tools/nnh/make_template_player.py` draws its sprite),

@@ -3,9 +3,14 @@
 // colour.
 
 #include "nnh/gfx.hpp"
+#include "nnh/math3d.hpp"
 #include "tween/tween_internal.hpp"
 
 namespace nnh::detail {
+
+void (*g_tween_quat_begin)(SlotHot& slot) = nullptr;
+void (*g_tween_quat_normalize)(float v[4]) = nullptr;
+
 namespace {
 
 std::uint8_t to_channel(float v) {
@@ -30,7 +35,10 @@ int tween_components(TweenKind kind) {
     case TweenKind::Vec2:
         return 2;
     case TweenKind::Color:
+    case TweenKind::Quat:
         return 4;
+    case TweenKind::Vec3:
+        return 3;
     case TweenKind::Timer:
     case TweenKind::Sequence:
         break;
@@ -57,6 +65,21 @@ void tween_pack(TweenKind kind, const void* value, float out[4]) {
         out[3] = c.a;
         break;
     }
+    case TweenKind::Vec3: {
+        const Vec3& v = *static_cast<const Vec3*>(value);
+        out[0] = v.x;
+        out[1] = v.y;
+        out[2] = v.z;
+        break;
+    }
+    case TweenKind::Quat: {
+        const Quat& q = *static_cast<const Quat*>(value);
+        out[0] = q.x;
+        out[1] = q.y;
+        out[2] = q.z;
+        out[3] = q.w;
+        break;
+    }
     case TweenKind::Timer:
     case TweenKind::Sequence:
         break;
@@ -80,6 +103,20 @@ void tween_write(const SlotHot& s, const float v[4]) {
         if (s.target != nullptr) *static_cast<Color*>(s.target) = c;
         else if (s.setter) s.setter(&c);
         break;
+    case TweenKind::Vec3: {
+        const Vec3 v3{v[0], v[1], v[2]};
+        if (s.target != nullptr) *static_cast<Vec3*>(s.target) = v3;
+        else if (s.setter) s.setter(&v3);
+        break;
+    }
+    case TweenKind::Quat: {
+        float n[4] = {v[0], v[1], v[2], v[3]};
+        if (g_tween_quat_normalize != nullptr) g_tween_quat_normalize(n);
+        const Quat q{n[0], n[1], n[2], n[3]};
+        if (s.target != nullptr) *static_cast<Quat*>(s.target) = q;
+        else if (s.setter) s.setter(&q);
+        break;
+    }
     case TweenKind::Timer:
     case TweenKind::Sequence:
         break;
@@ -100,13 +137,15 @@ void tween_write_current(const SlotHot& s) {
 
 void tween_begin(SlotHot& s) {
     s.flags |= slot_flag::kStarted;
-    if ((s.flags & slot_flag::kHasFrom) != 0 || s.target == nullptr) return;
-    tween_pack(s.kind, s.target, s.from);
-    if ((s.flags & slot_flag::kRelative) != 0) {
-        for (int i = 0; i < tween_components(s.kind); ++i) {
-            s.to[i] += s.from[i];
+    if ((s.flags & slot_flag::kHasFrom) == 0 && s.target != nullptr) {
+        tween_pack(s.kind, s.target, s.from);
+        if ((s.flags & slot_flag::kRelative) != 0 && s.kind != TweenKind::Quat) {
+            for (int i = 0; i < tween_components(s.kind); ++i) {
+                s.to[i] += s.from[i];
+            }
         }
     }
+    if (s.kind == TweenKind::Quat && g_tween_quat_begin != nullptr) g_tween_quat_begin(s); // `by`, the short way
 }
 
 } // namespace nnh::detail

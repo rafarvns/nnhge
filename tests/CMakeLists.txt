@@ -1154,7 +1154,6 @@ if(NOT MSVC)
                  "min_above_max|data_error_min_is_greater_than_max"
                  "listed_twice|data_error_field_listed_twice"
                  "not_aggregate|a data type must be a plain struct"
-                 "too_big|a data type can be at most 16 KiB"
                  "too_many_fields|a data type can list at most 64 fields"
                  "unknown_enum_name|Fier[^ ]* was not declared~undeclared identifier .Fier.")
         string(REPLACE "|" ";" case "${case}")
@@ -1787,3 +1786,4 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/audio_mixer.cmake) # spec 035: audio for spe
 include(${CMAKE_CURRENT_SOURCE_DIR}/dialogue.cmake) # spec 036: dialogue lines and cutscene presentation
 include(${CMAKE_CURRENT_SOURCE_DIR}/text_cache.cmake) # spec 039: cached text and textures that change
 include(${CMAKE_CURRENT_SOURCE_DIR}/measure.cmake) # spec 038: measuring a frame
+include(${CMAKE_CURRENT_SOURCE_DIR}/motion3d.cmake) # spec 042: 3D motion and collision

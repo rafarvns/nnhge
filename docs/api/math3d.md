@@ -33,7 +33,10 @@ const nnh::Vec3 nose = nnh::transform_point(model, {0, 0, -1}); // (-1, 1, 0): t
 | `Quat` | `x, y, z, w` | rotation; the default is the identity; need not be unit (`to_mat4` divides by \|q\|²) |
 | `Mat4` | `m[16]` | the default is the identity; `identity()`, `at(row, col)` |
 | `Transform3D` | `position`, `rotation`, `scale` | scaled, then rotated, then moved; `to_mat4` = T × R × S |
-| `Ray3` | `origin`, `direction` | made by `gfx3d::screen_ray` |
+| `Ray3` | `origin`, `direction` | made by `gfx3d::screen_ray`; tested against shapes by [`<nnh/collision3d.hpp>`](collision3d.md) |
+
+The shapes `Sphere`, `Aabb3` and `Plane` live in the experimental [`<nnh/collision3d.hpp>`](collision3d.md) (spec 042),
+with the tests between them; curves to move along are in [`<nnh/curve.hpp>`](curve.md).
 
 ## Functions
 

@@ -110,6 +110,26 @@ void vec2(Encoder& e, const toml::Value& v, const std::string& path) {
     write_float(e, y);
 }
 
+/// [x, y, z], each component a number within the field's range (spec 042 FR-13).
+void vec3(Encoder& e, const FieldInfo& f, const toml::Value& v, const std::string& path) {
+    const auto numeric = [](const toml::Value& x) { return x.type == Type::Float || x.type == Type::Integer; };
+    if (v.type != Type::Array || v.items.size() != 3 || !numeric(v.items[0]) || !numeric(v.items[1]) ||
+        !numeric(v.items[2])) {
+        return e.fail(v.line, path + ": expected [x, y, z]");
+    }
+    float c[3] = {};
+    static constexpr const char* kAxis[] = {"x", "y", "z"};
+    for (int i = 0; i < 3; ++i) {
+        if (!to_float(e, v.items[static_cast<std::size_t>(i)], path, c[i])) return;
+        if (c[i] < f.min || c[i] > f.max) {
+            return e.fail(v.line, path + "." + kAxis[i] + ": " + v.items[static_cast<std::size_t>(i)].text +
+                                      " is out of range: " +
+                                      bounds_text(f, -static_cast<double>(FLT_MAX), static_cast<double>(FLT_MAX)));
+        }
+    }
+    for (float x : c) write_float(e, x);
+}
+
 int hex(char c) {
     if (c >= '0' && c <= '9') return c - '0';
     if (c >= 'a' && c <= 'f') return c - 'a' + 10;
@@ -195,6 +215,8 @@ const char* expected_text(const FieldInfo& f) {
         return "a name in quotes";
     case FieldKind::Vec2:
         return "[x, y]";
+    case FieldKind::Vec3:
+        return "[x, y, z]";
     case FieldKind::Color:
         return "\"#RRGGBB\" or \"#RRGGBBAA\"";
     case FieldKind::Struct:
@@ -234,6 +256,8 @@ void encode_element(Encoder& e, const FieldInfo& f, const toml::Value& v, const 
         return enumeration(e, f, v, path);
     case FieldKind::Vec2:
         return vec2(e, v, path);
+    case FieldKind::Vec3:
+        return vec3(e, f, v, path);
     case FieldKind::Color:
         return color(e, v, path);
     case FieldKind::Struct:

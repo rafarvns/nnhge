@@ -200,6 +200,10 @@ out over a scene transition (while no scene updates):
 - `position()` follows the audio output (the DSP's sample position on the 3DS, the simulator's mixer cursor; the clock
   × pitch without output). It is for presentation (a subtitle, a meter), **not** part of the "same bits on PC and
   3DS" promise.
+- A pause reaches the output at the DSP's next audio frame on the 3DS (about 5 ms each): a voice paused by
+  `set_paused()` plays on for up to about 10 ms (10 ms on the Old 3DS in spec 035's console run), and `position()`
+  read in the frame of the call is that much early. A few frames later it has landed, and the position holds until the
+  resume.
 
 ## One voice at a time: SoundChannel
 

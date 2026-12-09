@@ -27,8 +27,8 @@ Outside the promise:
 | Thing | Why | What to do |
 |-------|-----|------------|
 | A NaN's bits | the 3DS answers one default NaN (`7FC00000`); a PC keeps signs and payloads (`0/0` is `FFC00000`) | never let logic depend on a NaN; [`Checksum`](../api/checksum.md#what-add-folds) folds every NaN as one value |
-| The sign of a result that was too small and became zero | not measured on the console yet (pending) | do not branch on the sign of a zero |
-| A result that rounds up to exactly the smallest normal float (2⁻¹²⁶) | the two CPUs may judge "too small" before or after rounding; not measured on the console yet (pending) | stay away from the edge (next line) |
+| The sign of a result that was too small and became zero | the Old 3DS answers +0 even for a negative result; a PC, with the simulator's flush mode too, keeps the sign (−0) | do not branch on the sign of a zero |
+| A result that rounds up to exactly the smallest normal float (2⁻¹²⁶) | the Old 3DS judges "too small" before rounding (zero); a PC, with the flush mode too, after (2⁻¹²⁶) | stay away from the edge (next line) |
 | Anything below about 1e-30 | near the subnormal edge | **treat it as zero yourself**: `if (speed < 1e-6f) speed = 0;` |
 | libm (`sinf`, `expf`, `powf`…) | different libraries, different last bits | the engine's libm-free functions (below) |
 
@@ -118,7 +118,9 @@ The same operations in another order give other bits (`(a + b) + c` is not `a + 
 
 - **Function arguments** are evaluated in an order the compiler chooses. `spawn(rng.next(), rng.next())` is not the
   same on every compiler. Draw into named variables, one statement each (or use braces, `{a(), b()}`, which are
-  ordered) ([random.md](../api/random.md#draw-into-named-variables)).
+  ordered) ([random.md](../api/random.md#draw-into-named-variables)). It does differ in practice: the PC's GCC (x86-64,
+  any `-O`) evaluates `f(a(), b())` right to left and the 3DS's (devkitARM) left to right. The models example's comfort
+  self-check printed another sum on the Old 3DS until its two draws for one call were named (spec 041's console run).
 - **Iterate in a fixed order**: arrays, pools and the engine's `each` (slot order). Never sum or step things in the
   order of a hash map, of pointers, or of anything whose order depends on addresses.
 - **Write float sums the same way everywhere.** A helper called from two places is the same order twice; two

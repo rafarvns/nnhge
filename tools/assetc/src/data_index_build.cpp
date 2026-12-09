@@ -30,7 +30,16 @@ std::string hex(std::uint32_t value) {
 }
 
 int group_of(detail::FieldKind kind) {
-    return kind == detail::FieldKind::TextureRef ? 0 : kind == detail::FieldKind::SoundRef ? 1 : 2;
+    switch (kind) {
+    case detail::FieldKind::TextureRef:
+        return 0;
+    case detail::FieldKind::SoundRef:
+        return 1;
+    case detail::FieldKind::MeshRef:
+        return 3;
+    default:
+        return 2;
+    }
 }
 
 /// What the build knows about every path: data assets by name, images and audio by path without extension.
@@ -42,11 +51,16 @@ public:
         for (const std::string& a : in.assets) {
             if (ends_with(a, ".png")) images_.insert(a.substr(0, a.size() - 4));
             if (ends_with(a, ".wav") || ends_with(a, ".ogg")) audio_.insert(a.substr(0, a.size() - 4));
+            // Models (spec 042): the packed .nnhmesh, or a .gltf/.glb source when a list names those.
+            for (const char* tail : {".nnhmesh", ".gltf", ".glb"}) {
+                if (ends_with(a, tail)) models_.insert(a.substr(0, a.size() - std::char_traits<char>::length(tail)));
+            }
         }
     }
 
     bool image(const std::string& p) const { return images_.count(p) != 0; }
     bool audio(const std::string& p) const { return audio_.count(p) != 0; }
+    bool model(const std::string& p) const { return models_.count(p) != 0; }
     /// The key of the data asset `p`, or "".
     std::string data_key(const std::string& p) const {
         const auto found = data_.find(p);
@@ -57,6 +71,7 @@ public:
         if (!data_key(p).empty()) return with_article(data_key(p));
         if (image(p)) return "an image";
         if (audio(p)) return "a sound";
+        if (model(p)) return "a model";
         return "";
     }
     std::vector<std::string> data_of(const std::string& key) const {
@@ -67,13 +82,15 @@ public:
     }
     std::vector<std::string> images() const { return {images_.begin(), images_.end()}; }
     std::vector<std::string> audio() const { return {audio_.begin(), audio_.end()}; }
+    std::vector<std::string> models() const { return {models_.begin(), models_.end()}; }
 
 private:
     static bool ends_with(const std::string& s, const char* tail) {
-        return s.size() > 4 && s.compare(s.size() - 4, 4, tail) == 0;
+        const std::size_t n = std::char_traits<char>::length(tail);
+        return s.size() > n && s.compare(s.size() - n, n, tail) == 0;
     }
     std::map<std::string, std::string> data_;
-    std::set<std::string> images_, audio_;
+    std::set<std::string> images_, audio_, models_;
 };
 
 /// " (no file <shown>/<p><ext>; did you mean '<closest>'?)"
@@ -92,6 +109,11 @@ std::string check_reference(const IndexInput& in, const Catalog& c, const DataRe
         if (in.schema->type_by_key(r.target) == nullptr) return "the schema has no data type '" + r.target + "'";
         if (!c.what(p).empty()) return "'" + p + "' is " + c.what(p) + ", not " + with_article(r.target);
         return "no " + r.target + " '" + p + "'" + no_file(in, p, ("." + r.target).c_str(), c.data_of(r.target));
+    }
+    if (r.kind == detail::FieldKind::MeshRef) { // spec 042
+        if (c.model(p)) return "";
+        if (!c.what(p).empty()) return "'" + p + "' is " + c.what(p) + ", not a model";
+        return "no model '" + p + "'" + no_file(in, p, ".gltf or .glb", c.models());
     }
     const bool texture = r.kind == detail::FieldKind::TextureRef;
     if (texture ? c.image(p) : c.audio(p)) return "";
@@ -145,7 +167,7 @@ void check_names(const IndexInput& in, const std::vector<const RefsFile*>& data,
     }
 }
 
-void check_media_hashes(const IndexInput& in, const std::vector<std::string> (&media)[3], Problems& out) {
+void check_media_hashes(const IndexInput& in, const std::vector<std::string> (&media)[4], Problems& out) {
     for (const std::vector<std::string>& group : media) {
         std::map<std::uint32_t, std::string> hashes;
         for (const std::string& p : group) {
@@ -166,9 +188,9 @@ void check_limits(const IndexModel& m, std::size_t data_count, Problems& out) {
                              std::to_string(fmt::kMaxDataEntries));
         return;
     }
-    const std::size_t media = m.media[0].size() + m.media[1].size() + m.media[2].size();
+    const std::size_t media = m.media[0].size() + m.media[1].size() + m.media[2].size() + m.media[3].size();
     if (media > static_cast<std::size_t>(fmt::kMaxMediaEntries)) {
-        out.global.push_back(std::to_string(media) + " textures, sounds and music referenced by data assets: "
+        out.global.push_back(std::to_string(media) + " textures, sounds, music and models referenced by data assets: "
                              "at most " + std::to_string(fmt::kMaxMediaEntries));
         return;
     }
@@ -202,7 +224,7 @@ bool build_index(const IndexInput& in, IndexModel& out, std::string& errors) {
     Problems problems;
     check_names(in, data, problems);
     const Catalog catalog(in, data);
-    std::set<std::string> media[3];
+    std::set<std::string> media[4];
     for (const RefsFile* f : data) {
         for (const DataReference& r : f->references) {
             const std::string problem = check_reference(in, catalog, r);
@@ -218,7 +240,7 @@ bool build_index(const IndexInput& in, IndexModel& out, std::string& errors) {
     }
     std::sort(out.types.begin(), out.types.end(),
               [](const IndexModel::Type& a, const IndexModel::Type& b) { return a.key < b.key; });
-    for (int g = 0; g < 3; ++g)
+    for (int g = 0; g < 4; ++g)
         out.media[g].assign(media[g].begin(), media[g].end());
     check_media_hashes(in, out.media, problems);
     check_limits(out, data.size(), problems);

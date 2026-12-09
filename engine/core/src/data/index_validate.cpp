@@ -51,7 +51,7 @@ DataCheck damaged(const char* reason) {
 
 const char* check_header(const std::uint8_t* p, std::size_t size) {
     const Layout l(p);
-    if (u16_at(p, kReservedAt) != 0) return "reserved header field isn't 0";
+    if (u16_at(p, kVersionAt) == kVersionNoMesh && u16_at(p, kReservedAt) != 0) return "reserved header field isn't 0";
     if (l.types > kMaxTypes) return "too many types";
     if (l.groups[0] > kMaxDataEntries) return "too many data assets";
     if (l.entries - l.groups[0] > kMaxMediaEntries) return "too many media assets";

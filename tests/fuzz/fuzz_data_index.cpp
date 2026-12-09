@@ -80,11 +80,11 @@ int data_index_target(const std::uint8_t* data, std::size_t size) {
 }
 
 std::size_t data_index_seed(std::uint8_t* out, std::size_t capacity) {
-    // Two types (enemy: 2 assets, item: 1), a texture, a sound and a music asset; the lookup sorted by hand
-    // below.
-    static const char* const kPaths[] = {"enemies/bat", "enemies/goblin", "items/potion",
-                                         "art/bat",     "sfx/hit",        "music/theme"};
-    constexpr int kEntries = 6;
+    // Two types (enemy: 2 assets, item: 1), a texture, a sound, a music asset and a model (version 2, spec 042); the
+    // lookup sorted by hand below.
+    static const char* const kPaths[] = {"enemies/bat", "enemies/goblin", "items/potion", "art/bat",
+                                         "sfx/hit",     "music/theme",    "models/drone"};
+    constexpr int kEntries = 7;
     static const char* const kKeys[] = {"enemy", "item"};
     const std::uint32_t firsts[] = {0, 2};
     const std::uint32_t counts[] = {2, 1};
@@ -98,7 +98,7 @@ std::size_t data_index_seed(std::uint8_t* out, std::size_t capacity) {
     std::memcpy(out, fmt::kMagic, 4);
     put16(out + fmt::kVersionAt, fmt::kVersion);
     put16(out + fmt::kTypeCountAt, 2);
-    const std::uint32_t groups[] = {3, 1, 1, 1};
+    const std::uint32_t groups[fmt::kGroups] = {3, 1, 1, 1, 1};
     for (int g = 0; g < fmt::kGroups; ++g)
         put16(out + fmt::kGroupCountsAt + 2 * g, groups[g]);
     put32(out + fmt::kLargestAt, 200);
@@ -111,7 +111,7 @@ std::size_t data_index_seed(std::uint8_t* out, std::size_t capacity) {
     }
     const std::size_t entries_at = fmt::kHeaderSize + 2 * fmt::kTypeSize;
     std::size_t at = strings_at;
-    int order[kEntries] = {0, 1, 2, 3, 4, 5};
+    int order[kEntries] = {0, 1, 2, 3, 4, 5, 6};
     for (int e = 0; e < kEntries; ++e) {
         put32(out + entries_at + fmt::kEntrySize * e, detail::fnv1a32(kPaths[e]));
         put32(out + entries_at + fmt::kEntrySize * e + 4, static_cast<std::uint32_t>(at - strings_at));

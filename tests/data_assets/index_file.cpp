@@ -25,7 +25,7 @@ std::vector<Entry> entries_of(const IndexSpec& spec) {
         for (const std::string& p : t.paths)
             out.push_back({0, p});
     }
-    for (int g = 0; g < 3; ++g) {
+    for (int g = 0; g < 4; ++g) {
         for (const std::string& p : spec.media[g])
             out.push_back({g + 1, p});
     }

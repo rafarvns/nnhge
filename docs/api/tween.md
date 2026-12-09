@@ -3,10 +3,14 @@
 Header: `<nnh/tween.hpp>` · Spec: [015](../../specs/015-tweens-and-timers/spec.md) ·
 Plan: [015](../../specs/015-tweens-and-timers/plan.md) · Example: [`examples/tweens`](../../examples/tweens/main.cpp)
 
-Animate a `float`, a `Vec2` or a `Color` of your game from one value to another over a span of the frame clock,
+Animate a `float`, a `Vec2` or a `Color` of your game (and, experimental, a [`Vec3` or a `Quat`](#3d-values)) from
+one value to another over a span of the frame clock,
 with a standard easing, delays, loops, yoyo, sequences and parallel groups; run "after 1 s" and "every 2 s"
 timers; be told when something finishes by a callback or by one of your own events. Everything advances by game
 frames, so the same calls give the **same bits on PC and 3DS**. Nothing allocates while playing.
+
+> Experimental in 1.x: the `Vec3` and `Quat` tween values ([3D values](#3d-values), spec 042) may change in a minor
+> release ([stability](stability.md#experimental-in-1x)); the rest is stable.
 
 The module is optional: a game that doesn't include the header links none of it, and the easings and
 `nnh::Timer` work alone, with no set, no scene and no `nnh::init()`.
@@ -169,6 +173,31 @@ Destroy sets before `nnh::shutdown()` (a set alive after it shows in the leak re
 
 The UI never includes this header: tween a widget through a setter on `Ui::set_render_offset` or `Ui::set_opacity`,
 which move and fade it when drawn without a relayout ([ui.md](ui.md), [menus guide](../guides/menus.md#animating-with-tweens)).
+
+## 3D values
+
+**Experimental in 1.x** ([stability](stability.md#experimental-in-1x); spec 042, D73): `nnh::Vec3` and `nnh::Quat`
+are tween values too, by pointer or setter, with every feature above (easings, delays, loops, yoyo, sequences,
+callbacks, scene binding). Include [`<nnh/math3d.hpp>`](math3d.md) for them: `<nnh/tween.hpp>` only forward-declares
+both, so a game that tweens neither gets no 3D header in its tween code.
+
+```cpp
+#include <nnh/math3d.hpp>
+#include <nnh/tween.hpp>
+
+tweens_.to(&door_.position, nnh::Vec3{0, 3, 0}, nnh::Duration::from_ms(600), {.ease = nnh::Ease::CubicOut});
+tweens_.to(&turret_.rotation, nnh::quat_axis_angle({0, 1, 0}, 2.5f), nnh::Duration::from_ms(400));
+tweens_.by(&turret_.rotation, nnh::quat_axis_angle({1, 0, 0}, 0.5f), nnh::Frames{20}); // delta × start
+```
+
+- `Vec3`: each component as a `float` tween (the same bits as three of them).
+- `Quat`: the **short way** — when the start and the end are more than half a turn apart, the end is taken as its
+  negation (the same rotation) when the tween starts; each written value is the eased blend of the two, normalised
+  (an eased `nlerp`); the end is written normalised exactly. `by(&q, delta, …)` ends at `delta × start` (the delta
+  applied after the start rotation). A zero or broken value is written as the identity.
+- Cost: a `Vec3` tween costs what a `Vec2` one does plus one component; a `Quat` tween adds one square root per write.
+  Targets (spec 042 AC-11): 64 of either within 25 % of 64 `Vec2` tweens on an Old 3DS (`examples/rail`, `bench
+  tweens`); the console run is pending. The `Quat` rules are linked only when a `Quat` tween is started.
 
 ## Costs and limits
 

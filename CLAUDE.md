@@ -271,7 +271,7 @@ the overlay's Stats line through `Gfx3DOps::stereo_line`). `<nnh/stereo.hpp>` (n
 (`stereo_2d_left/right`, items in place, tile quads by `TileBatches::expand(dx)`, particles by the ops' `dx`), clamped
 to the limits; budgets once, debug pass unmoved; `GfxState::item_parallax` only with 3D on. `nnh`: `screenshot NAME
 anaglyph` (`stereo_pictures.cpp`, `script_runner_stereo.cpp`: `-top-anaglyph.png`, `-top-sbs.png`), `nnh run --pc --eye
-left|right|anaglyph` (`NNH_SIM_EYE` now wins over nnh run's left eye). Self-check `13D25C09`
+left|right|anaglyph` (`NNH_SIM_EYE` now wins over nnh run's left eye). Self-check `84ADFF09`
 ([api/stereo.md](docs/api/stereo.md), [gfx3d.md#comfort](docs/api/gfx3d.md#comfort), guide
 [models](docs/guides/models.md#comfortable-stereo)). Part B (stereo for 2D-only games) after the console run.
 Cheap static 2D (spec 039 part A, implemented, reviewed, PC and Linux checks passed, **console checks pending**; D68, D69; experimental):
@@ -358,6 +358,28 @@ gone). Release: the meter's arithmetic only, no stamp ([api/profile.md](docs/api
 [memory.md](docs/api/memory.md#what-each-region-s-stats-count), guide
 [testing on the console](docs/guides/testing-on-the-console.md#holding-60-hz)). Part B (the measured "Costs") after
 the console run.
+3D motion and collision (spec 042 part A, implemented, reviewed, PC and Linux checks passed, **console checks
+pending**; D72, D73; experimental; demo `examples/rail`, guide [models](docs/guides/models.md#moving-things-in-3d)):
+`<nnh/curve.hpp>` — `Curve3::create(CurveDesc{points, count 4..1024, closed, up, samples_per_segment 8..64})` (one
+block, tag `curve`; `bytes_for` + `create_in` over the game's storage allocates nothing; refusals name the point:
+"point 3 repeats point 2"), a centripetal Catmull-Rom (`src/curve/curve_segment.cpp`: Barry-Goldman pyramid in
+segment-local terms, phantom ends, closed wrap) with an arc table (Simpson per sample; `curve_locate.cpp`: binary
+search or a hint walk, three Newton steps; worst step error on the uneven test path: S 8 0.36 %, 16 0.044 %, 32
+0.020 %), `position_at`/`tangent_at`/`frame_at` (look_rotation's basis via `detail::look_basis`; along ±up the up is
+±z), the param queries, `nearest(p)` / `nearest(p, near, window)` (`curve_nearest.cpp`, 24 golden-section steps);
+`CurveCursor` (≤ 32 B: speed in units per second, `SpeedProfile` of `{from, speed, accel}` stretches, `advance()` =
+one 60 Hz frame, `CurveEnd::Stop/Loop/Bounce`, `reached_end()` on one frame, a kept sample hint), golden `AD36DDF5`,
+fuzz target `fuzz_curve_ops`. `<nnh/collision3d.hpp>` in `nnh::collision` — `Sphere`, `Aabb3` (moved from
+`<nnh/mesh.hpp>`, which includes it), `Plane`, `Hit3`; `contains`/`overlaps` (squared distances, touching overlaps);
+`raycast` against sphere/box/plane, `segment_cast`, `sphere_cast` (a tangent hits, a start inside hits at 0 with
+`inside`, a zero-length segment is a point test; `src/collision3d/`); `SphereView`/`sphere_view` over the game's
+spheres with spec 019's `Layers`, first, `_all` (sorted, total returned) and `spheres_overlapping`; golden `8D488E6F`.
+`<nnh/tween.hpp>`: `Vec3` and `Quat` values (forward-declared; the Quat rules in `tween_quat.cpp` behind
+`detail::tween_use_quat()`: short way, normalised, `by` = delta × start). `<nnh/data.hpp>`: `nnh::Vec3` fields (`at =
+[x, y, z]`, `.min/.max` per component) and `data::MeshRef` (`model = "models/drone"`, checked by the index against
+`.nnhmesh/.gltf/.glb` with "did you mean"; the index's fifth group in version 1's reserved field, version 2 written
+only with models); the 16 KiB limit is checked by `check_schema` (`src/data/schema_size.cpp`: size, limit, three largest
+members). Self-check `394CAD74` (50,000 operations, 0 `new`, 3D off).
 Console remote (spec 013, implemented, D28; no game API): `nnh run <game> [--pc] --script <file.nnhs>` drives a
 Debug/Development game over its log connection — buttons, sticks, touch, screenshots, log checks — and exits 0/1/2;
 core side `engine/core/src/remote/`, contract `nnh/platform/remote.hpp`, PC side `tools/nnh/src/remote/`; scripts in
@@ -487,7 +509,7 @@ build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/st
 build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/presentation.nnhs  # spec 040: self-check 02D1A0A8, probes mono + stereo, pages
 build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/presentation_bench.nnhs  # spec 040 costs (judged on the console)
 MODELS_SHOT=overlay NNH_EXIT_AFTER_FRAMES=40 NNH_SCREENSHOT=build/overlay.png build/pc-debug/examples/models/models.exe   # billboards|additive|overlay|nearfade|sky
-build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/comfort.nnhs   # spec 041: self-check 13D25C09, readout at the cut, anaglyph PNGs
+build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/comfort.nnhs   # spec 041: self-check 84ADFF09, readout at the cut, anaglyph PNGs
 build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/comfort_bench.nnhs   # spec 041 costs (judged on the console; MODELS_BENCH_FRAMES)
 NNH_SIM_SLIDER=1 MODELS_SHOT=comfort NNH_EXIT_AFTER_FRAMES=130 NNH_SCREENSHOT=build/comfort.png build/pc-debug/examples/models/models.exe   # NNH_SIM_EYE=left|right|anaglyph
 build/pc-debug/tools/nnh/nnh run models --pc --eye anaglyph   # the simulator's window shows the anaglyph (or right)
@@ -510,6 +532,9 @@ build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/pr
 build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/parts.nnhs   # the frame's parts, fill vs draws, the Frame page (Q1 spike on the console)
 build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/vram.nnhs    # VRAM: the render targets (1996800 with 3D)
 build/pc-debug/tools/nnh/nnh run foundation [--pc] --script examples/foundation/tests/news.nnhs   # COUNT_NEW: 1 new per frame, 600 over 600
+build/pc-debug/tools/nnh/nnh run rail [--pc] --script examples/rail/tests/check.nnhs   # spec 042: flight lines, a pick, a hit, self-check 394CAD74
+build/pc-debug/tools/nnh/nnh run rail [--pc] --script examples/rail/tests/bench.nnhs   # curve, shapes, tweens costs (judged on the console)
+RAIL_SHOT=pick NNH_EXIT_AFTER_FRAMES=40 NNH_SCREENSHOT=build/rail.png build/pc-debug/examples/rail/rail.exe   # course|markers|shots|pick; RAIL_DEMO=check|bench
 FOUNDATION_DEMO=news NNH_EXIT_AFTER_FRAMES=200 NNH_SCREENSHOT=build/news.png build/pc-debug/examples/foundation/foundation.exe   # meter, parts, new count on screen
 ctest --preset pc-debug -L consumer-full                       # spec 032: the consumer project in every way (one engine build each)
 tests/consumer_tools/copy_project.sh /e/games/consumer pin     # a copy of it outside the repo, pinned to a local archive of this engine

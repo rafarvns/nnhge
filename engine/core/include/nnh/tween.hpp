@@ -5,6 +5,9 @@
 ///
 /// Optional (constitution XI): a game that doesn't include this header links none of it. The easing curves and
 /// nnh::Timer work alone, with no set, no scene and no nnh::init().
+///
+/// Experimental in 1.x (docs/api/stability.md): nnh::Vec3 and nnh::Quat as tween values (spec 042, D73; include
+/// <nnh/math3d.hpp> for them: this header only forward-declares both). The rest is stable.
 
 #include <cstdint>
 #include <type_traits>
@@ -79,7 +82,9 @@ using FinishEvent = detail::FinishEvent;
 template <typename T>
 using Setter = detail::Setter<T>;
 
-/// The kinds of value a tween animates: float, Vec2 and Color (include <nnh/gfx.hpp> for Color).
+/// The kinds of value a tween animates: float, Vec2 and Color (include <nnh/gfx.hpp> for Color); experimental
+/// (spec 042): nnh::Vec3 by component and nnh::Quat the short way, normalised, `by` = delta × start (include
+/// <nnh/math3d.hpp> for them).
 template <typename T>
 concept TweenValue = detail::is_tween_value<T>;
 
@@ -168,27 +173,27 @@ public:
     /// Animates `*target` to `end` over `time`.
     template <TweenValue T>
     TweenHandle to(T* target, std::type_identity_t<T> end, FrameTime time, const TweenOptions& options = {}) {
-        return start({detail::tween_kind_of<T>, detail::TweenMode::To, target, nullptr, nullptr, &end}, time,
+        return start({detail::tween_kind_for<T>(), detail::TweenMode::To, target, nullptr, nullptr, &end}, time,
                      options);
     }
     /// Animates `*target` by `delta` (end = start + delta) over `time`.
     template <TweenValue T>
     TweenHandle by(T* target, std::type_identity_t<T> delta, FrameTime time, const TweenOptions& options = {}) {
-        return start({detail::tween_kind_of<T>, detail::TweenMode::By, target, nullptr, nullptr, &delta}, time,
+        return start({detail::tween_kind_for<T>(), detail::TweenMode::By, target, nullptr, nullptr, &delta}, time,
                      options);
     }
     /// Animates `*target` from `from` to `end` over `time`.
     template <TweenValue T>
     TweenHandle from_to(T* target, std::type_identity_t<T> from, std::type_identity_t<T> end, FrameTime time,
                         const TweenOptions& options = {}) {
-        return start({detail::tween_kind_of<T>, detail::TweenMode::FromTo, target, nullptr, &from, &end}, time,
+        return start({detail::tween_kind_for<T>(), detail::TweenMode::FromTo, target, nullptr, &from, &end}, time,
                      options);
     }
     /// Calls `target` with the value from `from` to `end` over `time` (once per update while it plays).
     template <TweenValue T>
     TweenHandle from_to(Setter<T> target, std::type_identity_t<T> from, std::type_identity_t<T> end, FrameTime time,
                         const TweenOptions& options = {}) {
-        return start({detail::tween_kind_of<T>, detail::TweenMode::FromTo, nullptr, &target.fn_, &from, &end}, time,
+        return start({detail::tween_kind_for<T>(), detail::TweenMode::FromTo, nullptr, &target.fn_, &from, &end}, time,
                      options);
     }
 
@@ -257,24 +262,24 @@ class SequenceBuilder {
 public:
     template <TweenValue T>
     SequenceBuilder& to(T* target, std::type_identity_t<T> end, FrameTime time, const TweenOptions& options = {}) {
-        return append({detail::tween_kind_of<T>, detail::TweenMode::To, target, nullptr, nullptr, &end}, time,
+        return append({detail::tween_kind_for<T>(), detail::TweenMode::To, target, nullptr, nullptr, &end}, time,
                       options);
     }
     template <TweenValue T>
     SequenceBuilder& by(T* target, std::type_identity_t<T> delta, FrameTime time, const TweenOptions& options = {}) {
-        return append({detail::tween_kind_of<T>, detail::TweenMode::By, target, nullptr, nullptr, &delta}, time,
+        return append({detail::tween_kind_for<T>(), detail::TweenMode::By, target, nullptr, nullptr, &delta}, time,
                       options);
     }
     template <TweenValue T>
     SequenceBuilder& from_to(T* target, std::type_identity_t<T> from, std::type_identity_t<T> end, FrameTime time,
                              const TweenOptions& options = {}) {
-        return append({detail::tween_kind_of<T>, detail::TweenMode::FromTo, target, nullptr, &from, &end}, time,
+        return append({detail::tween_kind_for<T>(), detail::TweenMode::FromTo, target, nullptr, &from, &end}, time,
                       options);
     }
     template <TweenValue T>
     SequenceBuilder& from_to(Setter<T> target, std::type_identity_t<T> from, std::type_identity_t<T> end,
                              FrameTime time, const TweenOptions& options = {}) {
-        return append({detail::tween_kind_of<T>, detail::TweenMode::FromTo, nullptr, &target.fn_, &from, &end},
+        return append({detail::tween_kind_for<T>(), detail::TweenMode::FromTo, nullptr, &target.fn_, &from, &end},
                       time, options);
     }
 

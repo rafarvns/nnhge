@@ -78,4 +78,9 @@ void tween_write(const SlotHot& slot, const float v[4]);
 /// The value at the slot's current time (yoyo backwards: mirrored time), written to its target.
 void tween_write_current(const SlotHot& slot);
 
+/// The Quat kind's rules (spec 042), set by tween_use_quat() (tween_quat.cpp): at the start, `by` as delta × start and
+/// the short way; on every write, the value normalised. Null until a Quat tween is started.
+extern void (*g_tween_quat_begin)(SlotHot& slot);
+extern void (*g_tween_quat_normalize)(float v[4]);
+
 } // namespace nnh::detail

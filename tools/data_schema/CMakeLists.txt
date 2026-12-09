@@ -21,6 +21,7 @@ set(_support_sources
     ${_core}/core/crc32_update.cpp
     ${_core}/data/enum_names.cpp
     ${_core}/data/schema_check.cpp
+    ${_core}/data/schema_size.cpp
     ${_core}/data/schema_fingerprint.cpp
     ${_core}/data/schema_registry.cpp
     ${_core}/data/schema_write.cpp

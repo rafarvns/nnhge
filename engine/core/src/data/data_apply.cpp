@@ -62,7 +62,11 @@ bool element(Apply& a, const FieldInfo& f, Byte* at, int level) {
     case FieldKind::TextureRef:
     case FieldKind::SoundRef:
     case FieldKind::MusicRef:
+    case FieldKind::MeshRef:
         return store(at, a.in.u32(), 4) && !a.in.failed;
+    case FieldKind::Vec3:
+        return store(at, a.in.u32(), 4) && store(at + 4, a.in.u32(), 4) && store(at + 8, a.in.u32(), 4) &&
+               !a.in.failed;
     case FieldKind::Vec2:
         return store(at, a.in.u32(), 4) && store(at + 4, a.in.u32(), 4) && !a.in.failed;
     case FieldKind::Color: {

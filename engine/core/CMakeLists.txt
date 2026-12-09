@@ -57,6 +57,7 @@ add_library(nnh_core_objects OBJECT
     src/data/enum_names.cpp
     src/data/index_validate.cpp
     src/data/schema_check.cpp
+    src/data/schema_size.cpp
     src/data/schema_fingerprint.cpp
     src/data/schema_registry.cpp
     src/data/schema_write.cpp
@@ -716,6 +717,27 @@ set(_nnh_logic_sources
 target_sources(nnh_core_objects PRIVATE ${_nnh_logic_sources} src/floats/float_scope.cpp src/floats/subnormal_watch.cpp)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     set_source_files_properties(${_nnh_logic_sources} PROPERTIES COMPILE_OPTIONS "-ffp-contract=off;-fno-math-errno")
+endif()
+# 3D motion and collision (spec 042, D72, D73): curves moved along by distance, the cursor, the tests between 3D shapes,
+# and the Quat tween's rules (reached only through tween_use_quat(), so a game that tweens no Quat links no 3D math).
+# Only IEEE + - * /, correctly rounded square roots (-fno-math-errno: one instruction, no libm), no fused multiply-add:
+# the same bits on every compiler and on the 3DS. A game that uses none of it links none of it.
+set(_nnh_motion3d_sources
+    src/collision3d/casts3d.cpp
+    src/collision3d/overlaps3d.cpp
+    src/collision3d/raycast3d.cpp
+    src/collision3d/sphere_view.cpp
+    src/curve/curve_create.cpp
+    src/curve/curve_cursor.cpp
+    src/curve/curve_locate.cpp
+    src/curve/curve_nearest.cpp
+    src/curve/curve_queries.cpp
+    src/curve/curve_segment.cpp
+    src/tween/tween_quat.cpp
+)
+target_sources(nnh_core_objects PRIVATE ${_nnh_motion3d_sources})
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    set_source_files_properties(${_nnh_motion3d_sources} PROPERTIES COMPILE_OPTIONS "-ffp-contract=off;-fno-math-errno")
 endif()
 # Measuring a frame (spec 038, D70, D71). The meter's arithmetic and its lines work in every build and are linked only
 # when called; the stamps, the parts and the new count are reached from Debug/Development branches of app.cpp only.

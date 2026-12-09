@@ -1,24 +1,24 @@
 # Spec 037 Q2: the float probe. Operations at the edge of what a float can hold, logged as bit patterns, one line per
-# frame; the lines expected below are the simulator's (x86, subnormals flushed).
+# frame; the lines expected below hold on both the simulator (x86, subnormals flushed) and the Old 3DS.
 #   PC:      NNH_SIM_SUBNORMALS=flush nnh run determinism --pc --script examples/determinism/tests/probe.nnhs
 #   Console: nnh run determinism --script examples/determinism/tests/probe.nnhs   (Homebrew Launcher open, press Y)
-# On the console this script is a QUESTION, not a gate. The lines marked "promise" must match there too. A line marked
-# "probed" that differs is a finding for docs/guides/determinism.md ("outside the promise") and plan 037's table:
-# the script stops at the first one, and the whole log is saved in build/logs/ — read every `probe:` line there.
+# The lines marked "promise" must match everywhere. The two "measured" lines differ between the PC and the Old 3DS
+# (spec 037's console run, 2026-12-08; docs/api/floats.md "What the promise covers"), so any bits pass there: read them
+# in the log (build/logs/). A new console model that answers otherwise is a finding for that table.
 wait 30
 tap R
 expect "probe: tiny product 00000000" 60                          # promise: a result too small to be normal is zero
-expect "probe: tiny negative product 80000000" 10                 # probed: the sign of that zero
-expect "probe: rounds up to the smallest normal 00800000" 10      # probed: "too small" judged after rounding (x86)
+expect "probe: tiny negative product *" 10                       # measured: x86 80000000 (−0), Old 3DS 00000000 (+0)
+expect "probe: rounds up to the smallest normal *" 10             # measured: x86 00800000, Old 3DS 00000000 (judged first)
 expect "probe: half the largest below two normals 00000000" 10    # promise
 expect "probe: subnormal operand times 2^30 00000000" 10          # promise: a subnormal operand reads as zero
 expect "probe: subnormal operand plus itself 00000000" 10         # promise
-# NaN bits are outside the promise for good (the console answers 7FC00000 to both), so they are logged, not expected:
+# NaN bits are outside the promise for good (the Old 3DS answered 7FC00000 to both), so they are logged, not expected:
 #   probe: zero over zero FFC00000        (x86)
 #   probe: nan payload plus one 7FC01234  (x86)
 expect "probe: smallest normal times one 00800000" 10             # promise
 expect "probe: tiny double product 0000000000000000" 10           # promise
-expect "probe: flags seen 1" 10                                   # probed: can the status flags be read (part B)?
+expect "probe: flags seen 1" 10                                   # the status flags can be read (Old 3DS too: part B)
 expect "probe: done" 10
 wait 10
 end

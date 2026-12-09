@@ -98,7 +98,7 @@ TweenHandle TweenSet::start(const detail::TweenSpec& spec, FrameTime time, const
     tween_fill(s, block_->cold[index], spec, time, options);
     tween_append(*block_, index);
     if ((s.flags & slot_flag::kHasFrom) != 0 && s.delay == 0) {
-        s.flags |= slot_flag::kStarted; // nothing to capture: the first drawn frame already shows `from`
+        tween_begin(s); // nothing to capture (a Quat takes the short way): the first frame already shows `from`
         tween_write(s, s.from);
     }
     return {static_cast<std::uint16_t>(index), block_->serial, s.generation};

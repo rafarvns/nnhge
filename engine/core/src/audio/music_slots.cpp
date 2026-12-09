@@ -14,7 +14,9 @@
 #include "nnh/build.hpp"
 #include "nnh/events.hpp"
 #include "nnh/log.hpp"
+#include "nnh/platform/app.hpp"
 #include "nnh/platform/reload.hpp"
+#include "nnh/platform/time.hpp"
 #include "nnh/profile.hpp"
 #include "reload/reload_assets.hpp"
 
@@ -28,8 +30,27 @@ bool effective_paused() { return g_paused || audio_state().mixer.group_paused(Au
 
 std::size_t read_asset(void* context, std::uint64_t offset, void* out, std::size_t n) {
     NNH_PROFILE_SCOPE("audio read"); // the file reads of streaming, inside "audio decode" (the audio bench splits them)
+    const Slot& s = *static_cast<const Slot*>(context);
     std::size_t read = 0;
-    return platform::asset_read_at(static_cast<Slot*>(context)->asset, offset, out, n, read) ? read : 0;
+    if (s.ahead == nullptr) return platform::asset_read_at(s.asset, offset, out, n, read) ? read : 0;
+    const platform::ReadAheadCounts before = platform::asset_read_ahead_counts();
+    const std::int64_t start = platform::ticks_ns();
+    const bool ok = platform::asset_read_at(s.asset, offset, out, n, read);
+    count_read_ahead(before, platform::asset_read_ahead_counts(), platform::ticks_ns() - start);
+    return ok ? read : 0;
+}
+
+void attach_read_ahead(Slot& s) {
+    const std::size_t bytes = platform::asset_read_ahead_bytes();
+    if (bytes == 0 || s.asset == 0 || s.file != nullptr) return;
+    if (s.ahead == nullptr) s.ahead = mem::alloc(MemRegion::Heap, detail::audio_memory_tag(), bytes, 16);
+    if (s.ahead == nullptr) return; // no memory: the track reads the file as before
+    if (platform::asset_read_ahead(s.asset, s.ahead, bytes, s.track.read_ahead_plan())) return;
+    static bool told = false; // once: the platform declines the same way each time
+    if (!told) NNH_LOG_INFO(audio, "music reads without read-ahead: %s", platform::last_error());
+    told = true;
+    mem::free(s.ahead);
+    s.ahead = nullptr;
 }
 
 namespace {
@@ -70,16 +91,18 @@ void send_pause(int i) {
 
 void close_slot(int i) {
     Slot& s = g_slots[i];
-    if (!s.active && s.asset == 0 && s.arena == nullptr && s.file == nullptr) return;
+    if (!s.active && s.asset == 0 && s.arena == nullptr && s.file == nullptr && s.ahead == nullptr) return;
     if (s.active && output()) platform::stream_stop(i);
     s.track.close();
-    if (s.asset != 0) platform::asset_close(s.asset);
+    if (s.asset != 0) platform::asset_close(s.asset); // a read-ahead stops before its memory goes (D75)
     mem::free(s.arena);
     mem::free(s.file);
+    mem::free(s.ahead);
     s.active = s.current = s.stopping = s.finishing = s.preload = false;
     s.asset = 0;
     s.arena = nullptr;
     s.file = nullptr;
+    s.ahead = nullptr;
     s.submitted = 0;
     drop_buffer(s);
     s.silent_played = 0;
@@ -135,6 +158,7 @@ Result<void> open_slot(int i, const char* path, const music::Options& options, f
         return opened.error();
     }
     if constexpr (build::kDevToolsEnabled) detail::music_reload_opened(i, asset); // spec 031: reloads with its file
+    attach_read_ahead(s); // before the first buffers: play()'s reads aim it
     start_slot(i, options, fade_in);
     return {};
 }

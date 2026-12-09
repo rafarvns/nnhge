@@ -249,16 +249,34 @@ bool playing();
 /// Seconds into the current track (loops wrap back to the loop point); 0 without music.
 float position();
 
-/// Experimental (D74): what the frame loop's streaming of compressed (Ogg) tracks did since the start or the last
-/// reset_stream_stats(), for a bench to tell a slow frame's cause. Counted in every build (a few integers per frame).
+/// Experimental (D74, D75): what the frame loop's streaming of compressed (Ogg) tracks did since the start or the last
+/// reset_stream_stats(), and the reads of every streamed track that reads ahead, for a bench to tell a slow frame's
+/// cause. Counted in every build (a few integers per frame or read).
 inline constexpr std::uint32_t kNoStreamQueued = ~std::uint32_t{0}; ///< least_queued before any top-up
 struct StreamStats {
     std::uint32_t whole_fills = 0;     ///< buffers finished whole because fewer than 1.5 buffers were queued
     std::uint32_t most_in_a_frame = 0; ///< the most frames one track decoded in one frame
     std::uint32_t least_queued = kNoStreamQueued; ///< the fewest frames the platform held when a frame topped a track up
+    /// Read-ahead (D75; streamed tracks on a platform that reads ahead, the 3DS): reads copied from memory, of them those
+    /// that first waited for a read-ahead read in flight, reads that went to the file (a seek elsewhere, the ring not
+    /// filled yet), and the longest of those in ns (a miss while the platform reads the same file ahead waits for that
+    /// read first: up to two reads). All 0 in the simulator, which reads when asked.
+    std::uint32_t ahead_hits = 0;
+    std::uint32_t ahead_waits = 0;
+    std::uint32_t ahead_misses = 0;
+    std::int64_t slowest_miss_ns = 0;
+    /// With set_read_ahead_check(true): hits whose bytes were read again from the file and compared, and of them those
+    /// that differed (must stay 0).
+    std::uint32_t ahead_checked = 0;
+    std::uint32_t ahead_mismatches = 0;
 };
 StreamStats stream_stats();
 void reset_stream_stats();
+/// Experimental (D75), Debug and Development builds (Release: does nothing): from the next streamed play() on, the
+/// platform reads each read-ahead hit's bytes again from the file and compares them (StreamStats::ahead_checked,
+/// ahead_mismatches). It doubles the reads (timings mean little while it is on), so it is off by default; the audio
+/// example's HOME/sleep page turns it on, its bench off. A track already playing keeps how it started.
+void set_read_ahead_check(bool on);
 
 /// Music from memory (spec 035 FR-8; experimental): a Sound the game holds, with every option and query of a streamed
 /// track (loop points; loop_start 0 = the LOOPSTART tag its Ogg file had; crossfades to and from streamed tracks).

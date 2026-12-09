@@ -44,6 +44,16 @@ Result<std::uint32_t> WavStream::read(std::int16_t* out, std::uint32_t capacity)
     return n;
 }
 
+std::uint64_t WavStream::next_offset() const {
+    return format_.data_offset + position_ * static_cast<std::uint64_t>(format_.channels * format_.bits / 8);
+}
+
+void WavStream::loop_bytes(std::uint64_t loop_start, std::uint64_t& end, std::uint64_t& restart) const {
+    const auto frame_bytes = static_cast<std::uint64_t>(format_.channels * format_.bits / 8);
+    end = format_.data_offset + length_ * frame_bytes;
+    restart = format_.data_offset + loop_start * frame_bytes;
+}
+
 Result<void> WavStream::seek(std::uint64_t frame) {
     if (frame > length_) return Error::make(ErrorCode::InvalidArgument, "seek past the end of the WAV");
     position_ = frame;

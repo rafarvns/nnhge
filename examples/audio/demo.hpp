@@ -16,6 +16,7 @@ struct Demo {
     nnh::Scene* speech = nullptr;
     nnh::Scene* check = nullptr;
     nnh::Scene* bench = nullptr;
+    nnh::Scene* suspend = nullptr;
 };
 
 /// load_sound() with the error logged; an empty Sound on failure.

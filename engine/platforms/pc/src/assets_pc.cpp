@@ -82,4 +82,11 @@ void asset_close(AssetStream stream) {
     if (stream != 0) SDL_CloseIO(reinterpret_cast<SDL_IOStream*>(stream));
 }
 
+// Read-ahead (D75): the simulator reads when asked (a disk read here costs microseconds, the file cache is warm), so it
+// declines the hint and core gives it no memory. The bytes are the same either way.
+std::size_t asset_read_ahead_bytes() { return 0; }
+bool asset_read_ahead(AssetStream, void*, std::size_t, const ReadAheadPlan&) { return false; }
+ReadAheadCounts asset_read_ahead_counts() { return {}; }
+void asset_read_ahead_check(bool) {}
+
 } // namespace nnh::platform

@@ -22,6 +22,7 @@ struct Slot {
     std::uint64_t asset_size = 0;
     void* arena = nullptr;
     void* file = nullptr;   ///< a preloaded track's whole file (Options::preload; the asset is closed), or null
+    void* ahead = nullptr;  ///< the platform's read-ahead memory for `asset` (D75), or null; freed after asset_close()
     bool preload = false;   ///< Options::preload (a reloaded file is preloaded again)
     float volume = 1.0f;
     detail::Fade fade;
@@ -53,6 +54,13 @@ enum class Fill : std::uint8_t { Whole, Start, Budget };
 void fill(int i, Fill how = Fill::Whole);
 /// Forgets music::stream_stats() (music_fill.cpp; also when music shuts down).
 void reset_stream_stats();
+/// Counts one read of a track that reads ahead in music::stream_stats() (music_fill.cpp): the platform's counts around
+/// it tell a copy from a file read, `ns` its time.
+void count_read_ahead(const platform::ReadAheadCounts& before, const platform::ReadAheadCounts& after, std::int64_t ns);
+/// Asks the platform to read slot `s`'s streamed asset ahead (D75), once its track is open (the loop's file range is
+/// known then): memory of asset_read_ahead_bytes() from the `audio` tag, kept in `ahead` across a reopen. Nothing on a
+/// platform without read-ahead, for a preloaded track, or without the memory (the stream reads as before).
+void attach_read_ahead(Slot& s);
 /// Forgets the buffer in progress (its frames weren't submitted): after a stream stop or restart.
 void drop_buffer(Slot& s);
 /// Opens `path` in slot `i` and starts its stream (fading in over `fade_in`).

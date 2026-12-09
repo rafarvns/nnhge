@@ -5,13 +5,15 @@
 //     L / R crossfade to the calm / action track · Up/Down choose a volume · Left/Right change it
 //     SELECT pause the effects · a touch on the bottom screen: the speech page · START exit
 //   Speech page (speech_scene.hpp): A talk · B cut · X pause the channel · Y click · L back · R bench · SELECT self-check
+//     Down: the read-ahead check, then HOME and sleep (suspend_scene.hpp)
 //   SELECT + L debug overlay (frame time)
 //
-// AUDIO_DEMO picks the first page: mixer (default), speech, check (the self-check, then exit), bench.
+// AUDIO_DEMO picks the first page: mixer (default), speech, check (the self-check, then exit), bench, suspend.
 // Screenshots (Debug/Development):
 //   NNH_EXIT_AFTER_FRAMES=60 NNH_SCREENSHOT=build/audio.png build/pc-debug/examples/audio/audio.exe
 //   AUDIO_DEMO=speech NNH_EXIT_AFTER_FRAMES=60 NNH_SCREENSHOT=build/speech.png build/pc-debug/examples/audio/audio.exe
-// Test scripts: nnh run audio [--pc] --script examples/audio/tests/speech.nnhs (and bench.nnhs)
+// Test scripts: nnh run audio [--pc] --script examples/audio/tests/speech.nnhs (and bench.nnhs, verify.nnhs; suspend.nnhs on the
+// console with --keep-open)
 
 #include <cstdlib>
 #include <cstring>
@@ -25,6 +27,7 @@
 #include "check_scene.hpp"
 #include "mixer_scene.hpp"
 #include "speech_scene.hpp"
+#include "suspend_scene.hpp"
 
 NNH_LOG_CHANNEL(demo);
 
@@ -65,6 +68,7 @@ struct Game {
     SpeechScene speech{demo};
     CheckScene check;
     BenchScene bench{demo};
+    SuspendScene suspend;
 };
 
 } // namespace
@@ -89,9 +93,11 @@ int main() {
             d.speech = &game->speech;
             d.check = &game->check;
             d.bench = &game->bench;
+            d.suspend = &game->suspend;
             nnh::Scene* first = demo_is("speech") ? &game->speech
                                 : demo_is("check")  ? static_cast<nnh::Scene*>(&game->check)
                                 : demo_is("bench")  ? static_cast<nnh::Scene*>(&game->bench)
+                                : demo_is("suspend") ? static_cast<nnh::Scene*>(&game->suspend)
                                                     : &game->mixer;
             nnh::run(*first); // until START (or the self-check or bench started alone ends)
         }

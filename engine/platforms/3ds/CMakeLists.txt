@@ -21,6 +21,7 @@ add_library(nnh_platform_3ds STATIC
     src/mesh_dynamic_3ds.cpp
     src/network_3ds.cpp
     src/pass3d_3ds.cpp
+    src/read_ahead_3ds.cpp
     src/reload_3ds.cpp
     src/remote_3ds.cpp
     src/remote_capture_3ds.cpp
@@ -33,6 +34,7 @@ add_library(nnh_platform_3ds STATIC
     src/time_3ds.cpp
     src/video_3ds.cpp
     src/video3d_3ds.cpp
+    ../shared/read_ahead_ring.cpp # the read-ahead ring (D75), tested on the host with the fake platform
     ../shared/stdio_fs.cpp
     ../shared/raster3d/light_tables.cpp # the lighting tables the simulator uses too (spec 026)
 )

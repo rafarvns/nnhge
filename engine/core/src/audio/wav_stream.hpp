@@ -18,6 +18,10 @@ public:
     std::uint32_t rate() const { return format_.rate; }
     std::uint64_t length() const { return length_; }
     std::uint64_t position() const { return position_; }
+    /// The file offset the next read() reads at.
+    std::uint64_t next_offset() const;
+    /// The file range a loop at `loop_start` (frames) reads around: the data's end and where reading goes on (D75).
+    void loop_bytes(std::uint64_t loop_start, std::uint64_t& end, std::uint64_t& restart) const;
 
     /// Up to `capacity` frames into `out` (interleaved), in one read of the source. @return frames; 0 at the end.
     /// Errors: IoError.

@@ -8,6 +8,7 @@
 #include "audio/music_slots.hpp"
 #include "audio/stream_budget.hpp"
 #include "log/engine_channels.hpp"
+#include "nnh/build.hpp"
 #include "nnh/log.hpp"
 #include "nnh/profile.hpp"
 
@@ -88,11 +89,26 @@ void fill(int i, Fill how) {
 
 void reset_stream_stats() { g_stats = {}; }
 
+void count_read_ahead(const platform::ReadAheadCounts& before, const platform::ReadAheadCounts& after, std::int64_t ns) {
+    g_stats.ahead_hits += after.hits - before.hits;
+    g_stats.ahead_waits += after.waits - before.waits;
+    g_stats.ahead_checked += after.checked - before.checked;
+    g_stats.ahead_mismatches += after.mismatches - before.mismatches;
+    if (after.misses == before.misses) return;
+    g_stats.ahead_misses += after.misses - before.misses;
+    if (ns > g_stats.slowest_miss_ns) g_stats.slowest_miss_ns = ns;
+}
+
 } // namespace nnh::detail::tracks
 
 namespace nnh::music {
 
 StreamStats stream_stats() { return detail::tracks::g_stats; }
 void reset_stream_stats() { detail::tracks::reset_stream_stats(); }
+
+void set_read_ahead_check(bool on) {
+    if constexpr (build::kDevToolsEnabled) platform::asset_read_ahead_check(on); // Release: no second reads
+    else (void)on;
+}
 
 } // namespace nnh::music

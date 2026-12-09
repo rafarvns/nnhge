@@ -5,7 +5,9 @@
 #include "nnh/platform/app.hpp"
 #include "nnh/platform/assets.hpp"
 #include "nnh/platform/audio.hpp"
+#include "nnh/platform/fs.hpp"
 #include "nnh/platform/input.hpp"
+#include "nnh/platform/reload.hpp"
 #include "nnh/platform/log.hpp"
 #include "nnh/platform/remote.hpp"
 #include "nnh/platform/system.hpp"
@@ -286,6 +288,45 @@ NNH_TEST(a_missing_asset_cannot_be_opened_as_a_stream) {
     platform::asset_close(0); // closing "none" is safe
     platform::assets_unmount();
     platform::shutdown();
+}
+
+// D75: a stream hinted to read ahead reads exactly what a plain stream of the same file reads, for reads that go on,
+// seek, cross a loop and pass the file's end (the fake reads ahead; the PC declines the hint: the same bytes either way).
+NNH_TEST(an_asset_stream_reads_the_same_bytes_with_read_ahead) {
+    const char* path = "read_ahead_conformance.bin";
+    constexpr std::size_t kSize = 9000;
+    static unsigned char bytes[kSize];
+    for (std::size_t i = 0; i < kSize; ++i) bytes[i] = static_cast<unsigned char>((i * 131u) ^ (i >> 6));
+    const platform::FsChunk chunk{bytes, kSize};
+    CHECK(platform::fs_write(path, &chunk, 1));
+    platform::AssetStream plain = 0, ahead = 0;
+    CHECK(platform::reload_stream_open(path, plain) && platform::reload_stream_open(path, ahead));
+    if (plain == 0 || ahead == 0) return;
+    alignas(16) static unsigned char memory[4096]; // two chunks of 2 KB: reads both shorter and longer than them
+    const platform::ReadAheadPlan loop{.end = 8000, .restart = 1000};
+    const bool accepted = platform::asset_read_ahead(ahead, memory, sizeof memory, loop);
+    const platform::ReadAheadCounts before = platform::asset_read_ahead_counts();
+    static unsigned char a[4096], b[4096];
+    std::uint32_t state = 42;
+    std::uint64_t at = 0;
+    bool same = true;
+    for (int n = 0; n < 600; ++n) {
+        state = state * 1664525u + 1013904223u;
+        if (state % 7 == 0) at = (state >> 8) % kSize;          // a seek
+        if (at >= loop.end && state % 3 != 0) at = loop.restart; // mostly a loop's wrap
+        if (at >= kSize) at = 0;
+        const std::size_t size = 1 + (state >> 12) % (state % 5 == 0 ? 4000u : 1500u);
+        std::size_t read_a = 0, read_b = 0;
+        const bool ok_a = platform::asset_read_at(plain, at, a, size, read_a);
+        const bool ok_b = platform::asset_read_at(ahead, at, b, size, read_b);
+        same = same && ok_a == ok_b && read_a == read_b && std::memcmp(a, b, read_a) == 0;
+        at += read_a;
+    }
+    CHECK(same);
+    if (accepted) CHECK(platform::asset_read_ahead_counts().hits > before.hits);
+    platform::asset_close(ahead); // stops reading ahead before `memory` may go
+    platform::asset_close(plain);
+    CHECK(platform::fs_remove(path));
 }
 
 NNH_TEST(idle_input_is_zero) {

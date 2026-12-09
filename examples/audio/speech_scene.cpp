@@ -34,6 +34,7 @@ void draw_bottom() {
                         "L  back to the mixer page\n"
                         "   (fades the wind and the track)\n"
                         "R  bench    SELECT  self-check\n"
+                        "Down  read-ahead, HOME, sleep\n"
                         "START  exit");
 }
 
@@ -152,6 +153,7 @@ void SpeechScene::update() {
     if (nnh::input::pressed(Button::L)) return leave();
     if (nnh::input::pressed(Button::R) && demo_.bench != nullptr) return nnh::scenes::push(*demo_.bench);
     if (nnh::input::pressed(Button::Select) && demo_.check != nullptr) return nnh::scenes::push(*demo_.check);
+    if (nnh::input::pressed(Button::Down) && demo_.suspend != nullptr) return nnh::scenes::push(*demo_.suspend);
     log_ducks();
 }
 

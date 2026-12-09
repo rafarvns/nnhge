@@ -119,6 +119,8 @@ struct State {
     // Hot reload (spec 031)
     int reload_stream_opens = 0; ///< reload_stream_open() calls that succeeded (they count in open_asset_streams too)
     int shared_asset_opens = 0;  ///< asset_open_shared() calls that succeeded (they count in open_asset_streams too)
+    // Read-ahead (D75)
+    int read_ahead_streams = 0;  ///< streams reading ahead now (asset_read_ahead() accepted, asset_close() not yet)
     // Textures changed in code (spec 039)
     int texture_updates = 0;              ///< texture_update() calls
     int texture_updates_while_gpu_busy = 0; ///< of them, made while gpu_busy (must stay 0, D69)
@@ -201,6 +203,17 @@ void fail_next_writes(int count);
 void fail_next_appends(int count);
 /// The next `count` asset_read_at() calls fail and read nothing (a streamed or preloaded file that can't be read).
 void fail_next_asset_reads(int count);
+/// What asset_read_ahead_bytes() reports from now on (0 after reset(): core asks for no read-ahead, D75). The fake reads
+/// ahead without a thread: a stream that reads ahead is filled right after each of its reads (two chunks of half the
+/// memory), so a read that goes on where the last one ended is a hit (platform::asset_read_ahead_counts()).
+void set_asset_read_ahead_bytes(std::size_t bytes);
+/// When true, asset_read_ahead() declines (last_error() says so) like a platform out of read-ahead streams.
+void set_read_ahead_declines(bool declines);
+/// The next `count` read-ahead fills fail (the platform's own read errs): the ring stops until the next miss.
+void fail_next_read_ahead_fills(int count);
+/// The next `count` read-ahead fills keep a wrong byte (the first one flipped): what the byte check
+/// (asset_read_ahead_check()) must find.
+void corrupt_next_read_ahead_fills(int count);
 
 /// Flips the bits of one byte of a stored file (simulates corruption on the SD card).
 void corrupt_file(const char* path, std::size_t byte_index);

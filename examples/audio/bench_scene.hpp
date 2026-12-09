@@ -9,10 +9,10 @@
 // more; avg and worst the raw frame times; mix = the "audio mix" scope, music = the "audio music" scope, per frame;
 // Development builds have the scopes), then
 // the verdict: judged in Development builds (the console's 3ds-dev, pc-dev): no slot lost in the "mix" and "memory" cases,
-// and (D74; targets of the streaming plan, to be confirmed by the console run) in each streamed case at most 1 slot lost
-// per 600 frames, a loop (the case fails if its track never looped) and the "audio seek" scope's worst frame at most 5 ms; the
-// "audio music" scope's worst frame at most 4 ms in the Ogg cases (the WAV case's is reported only, pending step 6, the
-// read-ahead thread). A case over its target logs
+// and (D74; targets from the Old 3DS XL run of 2026-12-09) in each streamed case a loop (the case fails if its track never
+// looped) and the "audio seek" scope's worst frame at most 5 ms; in the preloaded Ogg case at most 1 slot lost per 600
+// frames and the "audio music" scope's worst frame at most 8.5 ms; the cases that read the card while they play report
+// their lost slots and music worst only, pending step 6 (the read-ahead thread). A case over its target logs
 //   "audio target: <case> lost <n> (at most <n>), music worst <ms> ms (at most <ms>), seek worst <ms> ms (at most <ms>), looped <yes|no|n/a>".
 // Each case also logs where streaming's time went (docs/reviews/2026-12-09-music-streaming-cost.md, step 1):
 //   audio parts: <case> worst frame f<n> music worst <ms> (f<n>) read <avg>/<worst> decode <avg>/<worst> seek <worst> (f<n>)

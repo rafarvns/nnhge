@@ -242,6 +242,31 @@ the `loop f` frame) and `queued min` above 6 144 — then the decode worsts are 
 less) and step 6 (read-ahead) is the answer; if `whole` is above 0 with its first frame far from the loop, or
 `decoded max` is about 4 096 outside it, the low rule fires mid-play on the console and `queued min` says by how much.
 
+#### Console run of 0472c5d and the targets set from it (2026-12-09)
+
+Old 3DS XL, Development. Lost slots by `FrameMeter`; times in ms:
+
+| case | avg | lost | music worst (frame) | read worst | decode-only worst | whole fills | queued min | decoded max | seek worst |
+|------|----:|-----:|---------------------|-----------:|------------------:|------------:|-----------:|------------:|-----------:|
+| mix | 16.71 | 0/598 | 0.75 | 0 | 0.25 | 0 | — | 0 | 0 |
+| stream ogg 32k | 16.90 | 7/631 | 15.44 (f293) | 10.41 | 7.83 | 0 | 6 911 | 667 | 0.01 |
+| stream ogg 32k preloaded | 16.71 | 0/638 | 7.84 (f54) | 0 | 7.81 | 0 | 7 380 | 667 | 0.01 |
+| stream wav 32k | 16.74 | 1/598 | 11.53 (f328) | 11.32 | 0.03 | 0 | — | 0 | 0.01 |
+| stream ogg 16k | 16.77 | 2/598 | 11.27 (f76) | 9.27 | 2.70 | 0 | 8 636 | 334 | 0.01 |
+| memory | 16.71 | 0/598 | 0.67 | 0 | 0.24 | 0 | — | 0 | 0 |
+
+- **The decode budget holds on the console:** no whole fill, the queue never near the 6 144 mark, never more than the
+  budget decoded in a frame. The 3DS `stream_queued` is not the problem.
+- **Loop seeks are solved:** 0.01 ms at worst (65–75 ms before step 3).
+- **What is left is reads:** a 16 KB window or a WAV buffer is one call of 9–11 ms; the cases that read while they play
+  lose 1–7 slots per ~600 frames. Without reads (preloaded) the Ogg case loses none.
+- **The Ogg decode worst is a packet or two:** 7.8 ms in the preloaded case with 667 frames decoded, so the plan's
+  4 ms target does not hold for 32 kHz stereo decoding on the frame.
+
+**Decided by the maintainer (2026-12-09):** merge with the measured targets (the reading cases' lost slots and music
+worst reported only, pending step 6; the preloaded case at most 1 lost per 600 and music worst at most 8.5 ms; every
+streamed case's seek worst at most 5 ms and a loop), and step 6 (read-ahead thread) on its own branch later.
+
 ## 3. Options and trade-offs (Old 3DS: one 268 MHz app core, syscore usable only by time slice)
 
 Engine rules that constrain them: platform libraries never call core (`docs/architecture/platforms.md`); D21 puts

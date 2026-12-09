@@ -122,7 +122,8 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
   a frame's worth of audio each frame instead of a whole buffer every ~8 frames, its loop point no longer reads page
   headers one by one (found when the track starts), and a loop to the start no longer parses the file's headers again
   ([audio.md](docs/api/audio.md#music), D74). A loop seek's decoding is spread over frames too, and `play()` decodes
-  three buffers instead of four. The audio bench judges the streamed cases too (targets to be confirmed on the console).
+  three buffers instead of four. Old 3DS: an Ogg 32 kHz track's worst frame fell from ~107 to ~15 ms and its loop seek
+  from 65–75 to 0.01 ms; reading the card (6–10 ms a call) is what is left, for a later read-ahead step.
 - `load_sound` of an Ogg Vorbis file larger than 16 KB read its file bytes through a pointer that was no longer valid
   while decoding (it usually worked by luck); found by AddressSanitizer with spec 035's tests.
 

@@ -291,26 +291,33 @@ the WAV. Lost frames are spec 038's [`profile::FrameMeter`](profile.md) over the
 display slots: `lost` = refreshes without a new picture, `stalls` = frames of 3 slots or more); `avg` and `worst` are
 the raw frame times.
 
-The bench judges every case in Development builds (D74). The streamed targets are the streaming plan's
-([review](../reviews/2026-12-09-music-streaming-cost.md)), **to be confirmed by the console run**:
+The bench judges every case in Development builds (D74). The targets were set from the Old 3DS XL run of 2026-12-09
+and accepted by the maintainer ([review](../reviews/2026-12-09-music-streaming-cost.md)). A case that reads the card
+while it plays reports its lost slots and music worst only: one read call costs 6–10 ms on the 3DS, and step 6 of the
+plan (a read-ahead thread) is the fix still owed. An Ogg track's worst decode frame is one or two packets, up to ~8 ms
+at 32 kHz stereo, so the plan's 4 ms is out of reach without moving decoding off the frame:
 
 | Case | Slots lost (per 600 frames) | `audio music` worst frame | `audio seek` worst frame | Loops |
 |------|----------------------------:|---------------------------|--------------------------|-------|
 | `mix`, `memory` | 0 | — | — | — |
-| `stream ogg 32k`, `stream ogg 32k preloaded`, `stream ogg 16k` | ≤ 1 | ≤ 4 ms | ≤ 5 ms | yes |
-| `stream wav 32k` | ≤ 1 | reported only, pending step 6 (read-ahead): one read per buffer, ~6 ms on the 3DS | ≤ 5 ms | yes |
+| `stream ogg 32k preloaded` | ≤ 1 | ≤ 8.5 ms | ≤ 5 ms | yes |
+| `stream ogg 32k`, `stream wav 32k`, `stream ogg 16k` | reported only, pending step 6 | reported only, pending step 6 | ≤ 5 ms | yes |
 
 A streamed case runs on until its track has looped once (`stream ogg 32k` loops after 10.7 s, about 645 frames), at
 most three times its frame count, and fails if it never loops; its `audio bench:` line ends with the loop's frame.
 
 | Case (bench line) | Old 3DS XL (Development, 2026-12-09) | PC simulator (Debug, 2026-12-07) |
 |-------------------|--------------------------------------|----------------------------------|
-| ducks, fades, rules (`mix`, `mix` column) | 25.4 µs (target < 0.05 ms); the case missed 1 frame of 600 | 3.2 µs |
-| streamed Ogg 32 kHz stereo (`stream ogg 32k`, `music`) | **pending** (D74, console run owed) | 146 µs, worst frame 0.73 ms (2026-12-09, D74; was 2.13) |
-| the same Ogg preloaded (`stream ogg 32k preloaded`, `music`) | **pending** | 143 µs, worst frame 0.74 ms (2026-12-09) |
-| streamed WAV 32 kHz stereo (`stream wav 32k`, `music`) | **pending** (D74, console run owed) | 10 µs, worst frame 0.11 ms (2026-12-09; was 0.31) |
-| streamed Ogg 16 kHz stereo (`stream ogg 16k`, `music`) | **pending** (D74, console run owed) | 78 µs, worst frame 0.32 ms (2026-12-09; was 1.94, its loop seek 1.09 → 0.07) |
-| track from memory, 32 kHz stereo (`memory`, `music`) | 60.1 µs; the case missed 1 frame of 600 | 3 µs |
+| ducks, fades, rules (`mix`, `mix` column) | 25.6 µs (target < 0.05 ms); 0 slots lost of 598 | 3.2 µs |
+| streamed Ogg 32 kHz stereo (`stream ogg 32k`, `music`) | 2.49 ms a frame, worst frame 15.4 ms (a window read + a packet); 7 slots lost of 631; loop seek 0.01 ms (was 65–75 ms); avg frame 16.90 ms (was ~19.6) | 146 µs, worst frame 0.73 ms (2026-12-09, D74; was 2.13) |
+| the same Ogg preloaded (`stream ogg 32k preloaded`, `music`) | 2.32 ms a frame, worst frame 7.8 ms; 0 slots lost of 638 | 143 µs, worst frame 0.74 ms (2026-12-09) |
+| streamed WAV 32 kHz stereo (`stream wav 32k`, `music`) | 0.93 ms a frame, worst frame 11.5 ms (one read); 1 slot lost of 598 | 10 µs, worst frame 0.11 ms (2026-12-09; was 0.31) |
+| streamed Ogg 16 kHz stereo (`stream ogg 16k`, `music`) | 1.15 ms a frame, worst frame 11.3 ms; 2 slots lost of 598 | 78 µs, worst frame 0.32 ms (2026-12-09; was 1.94, its loop seek 1.09 → 0.07) |
+| track from memory, 32 kHz stereo (`memory`, `music`) | 62.5 µs; 0 slots lost of 598 | 3 µs |
+
+The console column is the run of 2026-12-09 (commit `0472c5d`): no case finished a buffer whole (the low-queue rule
+never fired), the fewest frames queued stayed above the 6,144 mark and no frame decoded more than its budget (667
+frames at 32 kHz).
 
 What memory saves: a track from memory costs its decoded size (`sound_info(path).bytes`; the example's 12 s stereo
 32 kHz track takes 1,536,000 bytes) instead of an Ogg decoder's ~256 KB while it plays. The first game's evidence on

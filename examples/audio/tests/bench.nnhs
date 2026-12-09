@@ -9,11 +9,11 @@
 # streaming or copying), an "audio parts:" line (read, decode, seek) and an "audio fills:" line (whole-buffer fills of
 # a low queue and the first one's frame, the fewest frames queued, the most frames decoded in one frame, decode without
 # its reads), then the verdict, in Development builds: no slot lost in the "mix" and "memory" cases; in each streamed
-# case at most 1 slot lost per 600 frames, a loop, the seek scope's worst frame at most
-# 5 ms and, in the Ogg cases, the music scope's worst frame at most 4 ms (the WAV case's is reported only, pending
-# step 6, the read-ahead thread) (D74: the streaming plan's targets, to be confirmed by the console run; a case over
-# its target logs "audio target:"). Debug builds only report. Record the numbers in docs/api/audio.md ("Costs") with
-# the date.
+# case a loop and the seek scope's worst frame at most 5 ms; in the preloaded Ogg case at most 1 slot lost per 600
+# frames and the music scope's worst frame at most 8.5 ms; the cases that read the card while they play report their
+# lost slots and music worst only, pending step 6, the read-ahead thread (D74: targets from the Old 3DS XL run of
+# 2026-12-09, accepted by the maintainer; a case over its target logs "audio target:"). Debug builds only report.
+# Record the numbers in docs/api/audio.md ("Costs") with the date.
 # Console: nnh run audio --script examples/audio/tests/bench.nnhs   (Homebrew Launcher open, press Y)
 # (In the simulator the numbers mean little: it doesn't model the 3DS's CPU.)
 fail-on "] E "

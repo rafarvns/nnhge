@@ -22,9 +22,12 @@ constexpr const char* kNames[kCases] = {"mix",           "stream ogg 32k", "stre
 constexpr const char* kTracks[kCases] = {nullptr, "music/calm", "music/calm", "bench/wav32k", "bench/ogg16k", nullptr};
 constexpr bool kPreload[kCases] = {false, false, true, false, false, false}; // decoding without reads (option F)
 
-/// What a case must meet in Development builds (D74; the streamed targets are the plan's, to be confirmed by the
-/// console run): display slots lost per 600 frames (spec 038's FrameMeter: a frame rounded to whole slots), the worst frame of the "audio music" and "audio seek" scopes (0 = not judged).
-/// A streamed case must also loop.
+/// What a case must meet in Development builds (D74; set from the Old 3DS XL run of 2026-12-09 and accepted by the
+/// maintainer): display slots lost per 600 frames (spec 038's FrameMeter: a frame rounded to whole slots; -1 = reported
+/// only), the worst frame of the "audio music" and "audio seek" scopes (0 = reported only). A streamed case must also
+/// loop. Cases that read the card while they play report their lost slots and music worst only, pending step 6 (a
+/// read-ahead thread): one read call costs 6-10 ms on the 3DS. The Ogg decode worst is one or two packets (up to ~8 ms
+/// at 32 kHz stereo), not the plan's 4 ms.
 struct Target {
     int lost_per_600;
     double music_worst_ms;
@@ -32,10 +35,10 @@ struct Target {
 };
 constexpr Target kTargets[kCases] = {
     {0, 0, 0},
-    {1, 4.0, 5.0}, // Ogg 32 kHz stereo: the plan's 4 ms
-    {1, 4.0, 5.0},
-    {1, 0, 5.0},   // WAV: music worst reported only, pending step 6 (read-ahead): a buffer is one read, ~6 ms on the 3DS
-    {1, 4.0, 5.0}, // Ogg 16 kHz: half the 32 kHz case's decoding, under the same bound
+    {-1, 0, 5.0},  // Ogg 32 kHz, streamed: reads pending step 6 (console: 7 lost of 631, music worst 15.4 ms)
+    {1, 8.5, 5.0}, // Ogg 32 kHz, preloaded: decoding alone (console: 0 lost, music worst 7.8 ms)
+    {-1, 0, 5.0},  // WAV: a buffer is one read, pending step 6 (console: 1 lost of 598, music worst 11.5 ms)
+    {-1, 0, 5.0},  // Ogg 16 kHz, streamed: reads pending step 6 (console: 2 lost of 598, music worst 11.3 ms)
     {0, 0, 0},
 };
 
@@ -138,7 +141,7 @@ void BenchScene::finish_case() {
                  static_cast<int>(stats.least_queued), static_cast<unsigned>(stats.most_in_a_frame), most_decoded_at_,
                  ms(decode_only_.worst), decode_only_.at);
     const Target& target = kTargets[case_];
-    const int allowed = target.lost_per_600 * ((m.frames + 599) / 600);
+    const int allowed = target.lost_per_600 < 0 ? m.slots_lost : target.lost_per_600 * ((m.frames + 599) / 600);
     const bool slow_music = target.music_worst_ms > 0 && ms(music_part_.worst) > target.music_worst_ms;
     const bool slow_seek = target.seek_worst_ms > 0 && ms(seek_.worst) > target.seek_worst_ms;
     const bool no_loop = kTracks[case_] != nullptr && looped_at_ < 0;

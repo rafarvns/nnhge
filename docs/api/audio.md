@@ -260,7 +260,8 @@ The numbers a game weighs (spec 035 AC-12, AC-13). Each comes from a bench case 
 `nnh run audio --script examples/audio/tests/bench.nnhs` (five cases of 600 frames with three looping voices:
 `mix` = the track from memory with both ducks always moving, then streamed Ogg 32 kHz, WAV 32 kHz, Ogg 16 kHz, and
 the track from memory with still ducks). `mix` is the `"audio mix"` profile scope (ducks, fades, rules, channels) and
-`music` the `"audio music"` scope (streaming or copying), per frame.
+`music` the `"audio music"` scope (streaming or copying), per frame. Each case also logs an `audio parts:` line (the `audio read`, `audio decode` and `audio seek` scopes, with
+the frame of each worst) and the bench starts with `audio io:`, one whole-file read of the WAV.
 
 | Case (bench line) | Old 3DS XL (Development, 2026-12-09) | PC simulator (Debug, 2026-12-07) |
 |-------------------|--------------------------------------|----------------------------------|

@@ -2,6 +2,8 @@
 
 #include <cstring>
 
+#include "nnh/profile.hpp"
+
 namespace nnh::detail {
 
 Result<void> MusicTrack::check_loop(std::uint64_t loop_start) {
@@ -111,7 +113,10 @@ Result<std::uint32_t> MusicTrack::read(std::int16_t* out, std::uint32_t capacity
             continue;
         }
         if (!loop_ || just_looped) break; // the end (or a loop that yields nothing: give up)
-        auto sought = seek_source(loop_start_);
+        auto sought = [&] {
+            NNH_PROFILE_SCOPE("audio seek"); // the loop's seek (the audio bench reports its worst frame)
+            return seek_source(loop_start_);
+        }();
         if (!sought) return sought.error();
         just_looped = true;
     }

@@ -40,6 +40,7 @@ Documented, **not stable** (spec 038 Q7: the engine's inner steps will move). Bu
 | `remote` | the console remote's per-frame poll | D, V |
 | `audio mix` | the mixer's frame (spec 035) | D, V |
 | `audio music` | streamed music's frame | D, V |
+| `audio decode`, `audio read`, `audio seek` | inside `audio music`: one buffer decoded or converted, its file reads, a loop's seek | D, V |
 | `transition` | a scene transition's frame | D, V |
 | `tween update`, `camera`, `actions` | those modules' updates | D, V |
 | `ui update`, `ui layout`, `ui draw` | a UI's frame | D, V |

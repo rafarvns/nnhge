@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <nnh/assets.hpp>
 #include <nnh/build.hpp>
 #include <nnh/gfx.hpp>
 #include <nnh/input.hpp>
@@ -33,7 +34,21 @@ std::int64_t scope_ns(const char* name) {
     return 0;
 }
 
+/// One whole-file read of the WAV through assets::load: what the platform's reads cost per KB, without streaming.
+void time_one_load() {
+    const nnh::Duration start = nnh::time::now();
+    auto data = nnh::assets::load("bench/wav32k.wav");
+    const std::int64_t took = (nnh::time::now() - start).ns;
+    if (!data) return (void)NNH_LOG_ERROR(demo, "audio io: %s", data.error().message);
+    NNH_LOG_INFO(demo, "audio io: %u KB in %.2f ms", static_cast<unsigned>(data.value().size() / 1024), ms(took));
+}
+
 } // namespace
+
+void BenchScene::Part::add(std::int64_t ns, int frame) {
+    sum += ns;
+    if (ns > worst) worst = ns, at = frame;
+}
 
 void BenchScene::on_enter() {
     const char* frames = std::getenv("AUDIO_BENCH_FRAMES");
@@ -47,6 +62,7 @@ void BenchScene::on_enter() {
     voices_[1] = audio::play(demo_.lines[0], {.volume = 0.3f, .loop = true, .group = AudioGroup::Interface});
     voices_[2] = audio::play(demo_.chime, {.volume = 0.2f, .loop = true});
     NNH_LOG_INFO(demo, "audio bench: started (%d frames per case)", frames_per_case_);
+    time_one_load();
     start_case();
 }
 
@@ -62,6 +78,8 @@ void BenchScene::on_exit() {
 void BenchScene::start_case() {
     frame_ = missed_ = 0;
     sum_ns_ = worst_ns_ = mix_ns_ = music_ns_ = 0;
+    music_part_ = read_ = decode_ = seek_ = Part{};
+    worst_at_ = 0;
     const auto played = kTracks[case_] != nullptr ? music::play(kTracks[case_]) : music::play(demo_.memory_track);
     if (!played) {
         NNH_LOG_ERROR(demo, "audio bench: %s", played.error().message);
@@ -74,6 +92,10 @@ void BenchScene::finish_case() {
     const std::int64_t avg = sum_ns_ / timed;
     NNH_LOG_INFO(demo, "audio bench: %s avg %.2f worst %.2f missed %d/%d mix %.1f music %.1f", kNames[case_], ms(avg),
                  ms(worst_ns_), missed_, frames_per_case_, us(mix_ns_ / timed), us(music_ns_ / timed));
+    NNH_LOG_INFO(demo,
+                 "audio parts: %s worst frame f%d music worst %.2f (f%d) read %.2f/%.2f decode %.2f/%.2f seek %.2f (f%d)",
+                 kNames[case_], worst_at_, ms(music_part_.worst), music_part_.at, ms(read_.sum / timed), ms(read_.worst),
+                 ms(decode_.sum / timed), ms(decode_.worst), ms(seek_.worst), seek_.at);
     const bool judged_case = case_ == 0 || case_ == kCases - 1; // streamed music is measured, not judged (FB-048)
     if (judged_case && missed_ > 0) failed_ = true;
     if (++case_ == kCases) {
@@ -100,10 +122,15 @@ void BenchScene::update() {
     if (frame_ > 1) { // the first two frames of a case settle
         const std::int64_t d = nnh::time::delta().ns;
         sum_ns_ += d;
-        worst_ns_ = d > worst_ns_ ? d : worst_ns_;
+        if (d > worst_ns_) worst_ns_ = d, worst_at_ = frame_ - 1; // delta and the scopes are the previous frame's
         missed_ += d > kMissedNs ? 1 : 0;
         mix_ns_ += scope_ns("audio mix");
-        music_ns_ += scope_ns("audio music");
+        const std::int64_t music = scope_ns("audio music");
+        music_ns_ += music;
+        music_part_.add(music, frame_ - 1);
+        read_.add(scope_ns("audio read"), frame_ - 1);
+        decode_.add(scope_ns("audio decode"), frame_ - 1);
+        seek_.add(scope_ns("audio seek"), frame_ - 1);
     }
     if (++frame_ == frames_per_case_) finish_case();
 }

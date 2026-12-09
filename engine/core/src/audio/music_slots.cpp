@@ -24,6 +24,7 @@ bool output() { return audio_state().available; }
 bool effective_paused() { return g_paused || audio_state().mixer.group_paused(AudioGroup::Music); }
 
 std::size_t read_asset(void* context, std::uint64_t offset, void* out, std::size_t n) {
+    NNH_PROFILE_SCOPE("audio read"); // the file reads of streaming, inside "audio decode" (the audio bench splits them)
     std::size_t read = 0;
     return platform::asset_read_at(static_cast<Slot*>(context)->asset, offset, out, n, read) ? read : 0;
 }
@@ -59,7 +60,10 @@ void fill(int i) {
         std::uint32_t capacity = 0;
         std::int16_t* buffer = platform::stream_buffer(i, capacity);
         if (buffer == nullptr) return;
-        auto got = s.track.read(buffer, capacity);
+        auto got = [&] {
+            NNH_PROFILE_SCOPE("audio decode"); // a whole buffer: decoding or converting, its reads and loop seeks
+            return s.track.read(buffer, capacity);
+        }();
         if (!got) {
             NNH_LOG_WARN(audio, "music stopped early: %s", got.error().message);
             s.finishing = true;

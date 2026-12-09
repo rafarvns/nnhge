@@ -61,6 +61,10 @@ bool asset_open(const char* path, AssetStream& out) {
     char full[300];
     if (!g_mounted || !full_path(path, full, sizeof full)) return false;
     std::FILE* file = std::fopen(full, "rb");
+    // Unbuffered: each read_at goes to the romfs in one piece. With newlib's small FILE buffer a streamed 16 KB came
+    // in buffer-sized pieces after every fseek (Old 3DS: 16 KB of WAV in ~60 ms against 750 KB in one fread in 78 ms;
+    // docs/reviews/2026-12-09-music-streaming-cost.md).
+    if (file != nullptr) std::setvbuf(file, nullptr, _IONBF, 0);
     out = reinterpret_cast<AssetStream>(file);
     return file != nullptr;
 }

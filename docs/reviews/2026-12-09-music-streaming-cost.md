@@ -84,6 +84,25 @@ than the SD card should be**, and **(b) decoding a whole 128 ms buffer at once**
 | H4 | Ogg 16k's **67 ms worst** is its loop to 0: `start_decoder()` re-parses the setup header and re-reads 16 KB. | Same: a scope around `start_decoder()` on the loop path; expect tens of ms. |
 | H5 | The ~13 ms per-buffer decode burst alone misses a frame (the bench frame has little headroom: mix case avg 16.71 ms is vsync-bound, so idle time is unknown). | Bench case "Ogg 32k preloaded" (step 4 below): with reads gone, misses ≈ buffers decoded ⇒ confirmed. |
 
+### Results of steps 1 and 2 (console, 2026-12-09, Old 3DS XL, Development, branch `fix/music-streaming`)
+
+Step 1 added the scopes "audio read", "audio decode" (a whole buffer, reads and seeks included) and "audio seek", the
+`audio parts:` line per case and the `audio io:` line. Step 2 made `asset_open` unbuffered (`setvbuf(_IONBF)`).
+Per case: read avg/worst ms per frame, seek worst ms (frame), worst frame ms.
+
+| case | before step 2 | after step 2 |
+|------|---------------|--------------|
+| io: 750 KB in one `assets::load` | 78.3 ms | 78.7 ms |
+| stream wav 32k | read 12.77/67.68, worst 85.6, missed 131 | read 3.17/24.91, worst 42.2, missed 90 |
+| stream ogg 32k | read 0.38/56.65, seek 75.1 (f524 = worst), worst 106.9, missed 111 | read 0.21/46.63, seek 65.0 (f530 = worst), worst 96.9, missed 113 |
+| stream ogg 16k | read 0.14/19.32, seek 31.9 (f283 = worst), worst 66.9, missed 59 | read 0.08/11.15, seek 26.4 (f285 = worst), worst 61.3, missed 59 |
+
+- **H1 holds, H2 does not**: one large read runs at ~9.6 MB/s, so the card is fast.
+- **What costs is the number of read calls: ~6 ms each, whatever the size** (four 4 KB reads per WAV buffer = 25 ms).
+  Step 3 (one read per buffer, no page-by-page scan at the loop) is the next fix.
+- **H3 and H4 hold**: each Ogg case's worst frame is its loop seek.
+- Decode alone (Ogg 32k: decode − read) is ~2.6 ms a frame on average, in ~13 ms bursts: step 4 still applies.
+
 ## 3. Options and trade-offs (Old 3DS: one 268 MHz app core, syscore usable only by time slice)
 
 Engine rules that constrain them: platform libraries never call core (`docs/architecture/platforms.md`); D21 puts

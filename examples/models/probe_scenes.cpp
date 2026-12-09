@@ -75,8 +75,8 @@ void ProbeScenes::draw_2d_after_opaque() const {
 // FB-053: the first draw fixes the colour (layout 1), the second reads it from its vertices (3), the third is layout 1
 // again and must get white once more; the fourth reads colours but not uv (2); then a half-height layout-3 quad and,
 // right after it, the green quad drawn with vertex_colors = false (layout 0: both values fixed) in cyan. Opaque draws
-// keep their call order. The fixed uv (layouts 0 and 2) has no probe of its own: those draws are untextured, so a wrong
-// uv would not show.
+// keep their call order. Last, a strip of the uv + colour quad with vertex_colors = false (layout 1, padded). The fixed
+// uv (layouts 0 and 2) has no probe of its own: those draws are untextured, so a wrong uv would not show.
 void ProbeScenes::draw_layouts() const {
     const nnh::Material3D yellow = unlit({255, 255, 0, 255}), white = unlit({255, 255, 255, 255});
     nnh::Material3D cyan = unlit({0, 255, 255, 255});
@@ -90,6 +90,11 @@ void ProbeScenes::draw_layouts() const {
     const nnh::Transform3D bottom_right{.position = {1.5f, -0.9f, 0}, .scale = half};
     nnh::gfx3d::draw(Screen::Top, colour_uv_, top_right, {.material = &white});   // 3 again
     nnh::gfx3d::draw(Screen::Top, colour_only_, bottom_right, {.material = &cyan}); // 0
+    // Layout 1 again, from the mesh with colours: 20-byte vertices read as 16 (vertex_buffer_layout()'s padding).
+    nnh::Material3D yellow_fixed = yellow;
+    yellow_fixed.vertex_colors = false;
+    const nnh::Transform3D strip{.position = {0, -1.1f, 0}, .scale = {1.6f, 0.15f, 1}};
+    nnh::gfx3d::draw(Screen::Top, colour_uv_, strip, {.material = &yellow_fixed}); // 1 (padded)
 }
 
 void ProbeScenes::draw(int i) const {
@@ -172,7 +177,8 @@ int ProbeScenes::expect(int i, ProbeExpect* out) const {
         out[3] = {{155, 50}, {70, 90, 70, 255}};
         out[4] = {{350, 120}, {0, 255, 0, 255}};    // layout 2: its green vertices
         out[5] = {{350, 210}, {0, 255, 255, 255}};  // layout 0 after 3: the fixed white × cyan
-        return 6;
+        out[6] = {{200, 230}, {255, 255, 0, 255}};  // layout 1 of the uv + colour mesh: yellow, not its magenta
+        return 7;
     default: { // "H": columns 1 and 5 lit in rows 1..6; column 0 empty in every row
         const nnh::Vec2 at = kTextAt[i == kBottomScene ? 1 : 0];
         const auto px = [&](int column, int row) {

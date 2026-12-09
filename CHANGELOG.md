@@ -98,6 +98,8 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
   of drawn as white × its material. The 3D pass now sends the fixed white (and the fixed texture coordinates, which
   went to the wrong attribute for meshes with colours and no texture coordinates) whenever the vertex format changes
   ([devkitpro-3ds.md](docs/tech/devkitpro-3ds.md)).
+- 3DS: a mesh with vertex colours drawn with `vertex_colors = false` (and no texture coordinates) was not drawn at all.
+  The 3D pass now names the vertex bytes it skips as padding ([devkitpro-3ds.md](docs/tech/devkitpro-3ds.md)).
 
 ### Experimental
 

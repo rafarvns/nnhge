@@ -147,7 +147,12 @@ Spec 004, [rendering.md](../architecture/rendering.md). Files: `texture_3ds.cpp`
   (dark, blotchy meshes; FB-053, found on the Old 3DS). The pass therefore sends the fixed values again at every layout
   change, at the slots `ctr::fixed_attribute_slots()` derives from `layout()`'s order (`pass_cache3d.hpp`, tested on
   the PC). `layout()` compares the slots `AttrInfo_AddFixed` returns with that function and fails `video3d_init` if
-  they differ; the models check's `layouts` probe scene draws all four layouts (1 3 1 2 3 0) in one pass.
+  they differ; the models check's `layouts` probe scene draws all four layouts (1 3 1 2 3 0 1) in one pass.
+- **Vertex buffer padding**: the components given to `BufInfo_Add` must fill the stride. A mesh with colours drawn
+  with `vertex_colors = false` reads 4 bytes less than its vertex holds; with only the loaders named, the Old 3DS drew
+  nothing for it. The pass adds a padding component (`0xC` = 4 bytes … `0xF` = 16) for the skipped bytes:
+  `ctr::vertex_buffer_layout()` (`pass_cache3d.hpp`, tested on the PC). The `layouts` probe checks both padded cases on
+  the console: layout 0 (12 of 16 bytes) and the last layout 1 (16 of 20).
 - **Frame timing**: `C3D_FrameBegin(C3D_FRAME_SYNCDRAW)` (at the start of `nnh::frame()`) waits for the previous
   frame's GPU work and the GPU starts on a frame's commands only in `C3D_FrameEnd`, so a frame's CPU and GPU times add
   up; citro3d's `C3D_UpdateUniforms` scans all 96 float registers of the vertex and the geometry shader at every draw.

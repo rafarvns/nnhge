@@ -120,7 +120,8 @@ void draw_3d(const Draw3D& d) {
     const auto* mesh = reinterpret_cast<const ctr::Mesh3D*>(d.mesh);
     ctr::Shader3D& s = ctr::shader3d();
     const Material3DGpu& m = d.material;
-    // Without vertex colours the colour attribute is fixed at 255 (the loaders stop before it; the stride skips it).
+    // Without vertex colours the colour attribute is fixed at 255 (the loaders stop before it; a padding component
+    // covers its bytes: vertex_buffer_layout()).
     const std::uint8_t flags = static_cast<std::uint8_t>(mesh->flags & (m.vertex_colors ? 3 : 1));
     if (flags != g.flags) { // a new layout: its fixed values again, at its own slots (pass_cache3d.hpp, FB-053)
         C3D_SetAttrInfo(&s.attrs[flags]);
@@ -132,8 +133,8 @@ void draw_3d(const Draw3D& d) {
     if (g.cache.vertex_buffer(d.mesh, flags)) {
         C3D_BufInfo* buf = C3D_GetBufInfo();
         BufInfo_Init(buf);
-        const int loaders = 2 + ((flags & 1) != 0 ? 1 : 0) + ((flags & 2) != 0 ? 1 : 0);
-        BufInfo_Add(buf, mesh->vertices, mesh->stride, loaders, loaders == 2 ? 0x10 : (loaders == 3 ? 0x210 : 0x3210));
+        const ctr::VertexBufferLayout layout = ctr::vertex_buffer_layout(flags, mesh->stride);
+        BufInfo_Add(buf, mesh->vertices, mesh->stride, layout.count, layout.permutation);
     }
     upload_rows(s.model_view, d.model_view, 3, 4);
     upload_rows(s.normal, d.normal, 3, 3);

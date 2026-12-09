@@ -1,10 +1,14 @@
 #pragma once
-// The audio bench (spec 035 AC-12, AC-13): five cases of 600 frames (AUDIO_BENCH_FRAMES), each with three looping
+// The audio bench (spec 035 AC-12, AC-13): six cases of 600 frames (AUDIO_BENCH_FRAMES), each with three looping
 // voices: "mix" (the memory track, both ducks moving all the time), the streamed music per format ("stream ogg 32k",
-// "stream wav 32k", "stream ogg 16k"), and "memory" (the memory track, ducks still). One line per case:
+// "stream ogg 32k preloaded" — the same track read whole at play(), so decoding without reads —, "stream wav 32k",
+// "stream ogg 16k"), and "memory" (the memory track, ducks still). One line per case:
 //   audio bench: <case> avg <ms> worst <ms> missed <n>/<frames> mix <us> music <us>
 // (mix = the "audio mix" scope, music = the "audio music" scope, per frame; Development builds have the scopes), then
-// the verdict: judged in Development builds (the console's 3ds-dev, pc-dev): 60 Hz in the "mix" and "memory" cases.
+// the verdict: judged in Development builds (the console's 3ds-dev, pc-dev): 60 Hz in the "mix" and "memory" cases, and
+// (D74; targets of the streaming plan, to be confirmed by the console run) at most 1 missed frame per 600 in each
+// streamed case, with the "audio music" scope's worst frame at most 4 ms in the 32 kHz stereo ones. A case over its
+// target logs "audio target: <case> missed <n> (at most <n>), music worst <ms> ms (at most <ms>)".
 // Each case also logs where streaming's time went (docs/reviews/2026-12-09-music-streaming-cost.md, step 1):
 //   audio parts: <case> worst frame f<n> music worst <ms> (f<n>) read <avg>/<worst> decode <avg>/<worst> seek <worst> (f<n>)
 // (read, decode, seek: the "audio read", "audio decode" and "audio seek" scopes, ms; decode includes read and seek), and

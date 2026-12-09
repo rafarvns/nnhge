@@ -21,6 +21,12 @@ bool read_exact(const ByteSource& source, std::uint64_t offset, void* out, std::
 /// The page header at `offset`. @return false if there isn't a well-formed page that fits in the source.
 bool read_ogg_page(const ByteSource& source, std::uint64_t offset, OggPage& out);
 
+enum class PageParse : std::uint8_t { Ok, NeedMore, Invalid };
+/// The page header at the start of `bytes` (`n` bytes of the file from `offset`; the file has `file_size` bytes), with
+/// read_ogg_page's rules. NeedMore: `bytes` ends inside the header (the page may still be well formed).
+PageParse parse_ogg_page(const unsigned char* bytes, std::size_t n, std::uint64_t offset, std::uint64_t file_size,
+                         OggPage& out);
+
 /// Whether the page's checksum matches its bytes (read through `scratch`).
 bool ogg_page_crc_ok(const ByteSource& source, const OggPage& page, unsigned char* scratch, std::size_t scratch_size);
 

@@ -72,6 +72,7 @@ void OggDecoder::close() {
     has_loop_start_ = false;
     loop_start_ = 0;
     has_cache_ = false;
+    rewindable_ = false;
     pending_count_ = pending_at_ = 0;
 }
 
@@ -93,6 +94,7 @@ Result<void> OggDecoder::start_decoder() {
         if (vorbis_ != nullptr) {
             input_used_ = static_cast<std::size_t>(used);
             audio_start_ = static_cast<std::uint64_t>(used);
+            rewindable_ = nnh_stb_vorbis_headers_end_a_page(vorbis_) != 0;
             return {};
         }
         if (error == VORBIS_outofmem) return Error::make(ErrorCode::OutOfMemory, "Ogg Vorbis needs a bigger arena");

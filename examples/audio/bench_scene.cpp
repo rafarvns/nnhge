@@ -16,10 +16,20 @@ using nnh::AudioGroup;
 namespace audio = nnh::audio;
 namespace music = nnh::music;
 
-constexpr int kCases = 5;
-constexpr const char* kNames[kCases] = {"mix", "stream ogg 32k", "stream wav 32k", "stream ogg 16k", "memory"};
-constexpr const char* kTracks[kCases] = {nullptr, "music/calm", "bench/wav32k", "bench/ogg16k", nullptr};
+constexpr int kCases = 6;
+constexpr const char* kNames[kCases] = {"mix",           "stream ogg 32k", "stream ogg 32k preloaded", "stream wav 32k",
+                                        "stream ogg 16k", "memory"};
+constexpr const char* kTracks[kCases] = {nullptr, "music/calm", "music/calm", "bench/wav32k", "bench/ogg16k", nullptr};
+constexpr bool kPreload[kCases] = {false, false, true, false, false, false}; // decoding without reads (option F)
 constexpr std::int64_t kMissedNs = 17'500'000; // a frame took longer than one vsync
+
+/// What a case must meet in Development builds (D74; the streamed targets are the plan's, to be confirmed by the
+/// console run): missed frames per 600, and the worst frame of the "audio music" scope (0 = not judged).
+struct Target {
+    int missed_per_600;
+    double music_worst_ms;
+};
+constexpr Target kTargets[kCases] = {{0, 0}, {1, 4.0}, {1, 4.0}, {1, 4.0}, {1, 0}, {0, 0}}; // 32 kHz stereo: 4 ms
 
 double ms(std::int64_t ns) { return static_cast<double>(ns) / 1e6; }
 double us(std::int64_t ns) { return static_cast<double>(ns) / 1e3; }
@@ -80,7 +90,8 @@ void BenchScene::start_case() {
     sum_ns_ = worst_ns_ = mix_ns_ = music_ns_ = 0;
     music_part_ = read_ = decode_ = seek_ = Part{};
     worst_at_ = 0;
-    const auto played = kTracks[case_] != nullptr ? music::play(kTracks[case_]) : music::play(demo_.memory_track);
+    const auto played = kTracks[case_] != nullptr ? music::play(kTracks[case_], {.preload = kPreload[case_]})
+                                                   : music::play(demo_.memory_track);
     if (!played) {
         NNH_LOG_ERROR(demo, "audio bench: %s", played.error().message);
         failed_ = true;
@@ -96,8 +107,14 @@ void BenchScene::finish_case() {
                  "audio parts: %s worst frame f%d music worst %.2f (f%d) read %.2f/%.2f decode %.2f/%.2f seek %.2f (f%d)",
                  kNames[case_], worst_at_, ms(music_part_.worst), music_part_.at, ms(read_.sum / timed), ms(read_.worst),
                  ms(decode_.sum / timed), ms(decode_.worst), ms(seek_.worst), seek_.at);
-    const bool judged_case = case_ == 0 || case_ == kCases - 1; // streamed music is measured, not judged (FB-048)
-    if (judged_case && missed_ > 0) failed_ = true;
+    const Target& target = kTargets[case_];
+    const int allowed = target.missed_per_600 * ((frames_per_case_ + 599) / 600);
+    const bool slow_music = target.music_worst_ms > 0 && ms(music_part_.worst) > target.music_worst_ms;
+    if (missed_ > allowed || slow_music) {
+        failed_ = true;
+        NNH_LOG_WARN(demo, "audio target: %s missed %d (at most %d), music worst %.2f ms (at most %.2f)",
+                     kNames[case_], missed_, allowed, ms(music_part_.worst), target.music_worst_ms);
+    }
     if (++case_ == kCases) {
         done_ = true; // the verdict follows next frame: a script expects one line per frame
         return;

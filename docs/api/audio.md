@@ -100,7 +100,7 @@ nnh::music::stop(0.5f);                                 // fade out, no event
 
 | API | |
 |-----|-|
-| `music::play(path, options = {})` | replaces any music at once. `Options`: `loop` (default true), `loop_start`, `volume`, `fade_in` (seconds) |
+| `music::play(path, options = {})` | replaces any music at once. `Options`: `loop` (default true), `loop_start`, `volume`, `fade_in` (seconds), `preload` (*experimental*: read the whole file at the start, see below) |
 | `music::crossfade(path, seconds, options = {})` | the current track fades out while `path` fades in; without music, a fade-in |
 | `music::stop(fade_out = 0)` | stop now or fade out; no `MusicFinished` |
 | `music::set_paused(bool)`, `paused()` | also paused while `AudioGroup::Music` is paused |
@@ -116,6 +116,17 @@ nnh::music::stop(0.5f);                                 // fade out, no event
   in its first 4 KB.
 - Streaming happens in `nnh::frame()`: a frame longer than ~0.5 s (e.g. loading many files) can make the
   music stutter. Load at the start of a scene.
+- What streaming costs a frame ([D74](../architecture/decisions.md)): `play()` fills the whole queue at once (load
+  time). Then, every frame, an Ogg track decodes a little more than one frame of audio (`ceil(rate / 60 × 1.25)`
+  frames: 667 at 32 kHz) into the one buffer it has in progress, instead of a whole 4096-frame buffer every ~8 frames;
+  when the queue runs low (under 1.5 buffers) it finishes buffers whole, since a gap in the music is worse than a slow
+  frame. A WAV track reads each buffer whole in one read (its cost is the read, not the conversion). The file is read
+  in few, large reads (each read call costs milliseconds on the 3DS, whatever its size); an Ogg track finds its loop
+  point's page when it starts, and a loop to frame 0 doesn't parse the file's headers again.
+- `preload` (*experimental*): the whole file is read into memory when the track starts (one read), so nothing is read
+  while it plays. It costs the file's size on the heap (tag `audio`) until the track ends, twice during a crossfade
+  between two preloaded tracks: worth it for an Ogg track (~15 KB per second at 32 kHz stereo), rarely for a WAV. A hot
+  reload of the file preloads the new one. Decoding still happens a frame's worth at a time.
 - Fading the music with a scene transition: `music::stop(transition::seconds(transition::timing().out))` when it
   starts, `music::play(..., {.fade_in = ...in...})` from its `on_covered` ([transition.md](transition.md#music)).
 
@@ -257,26 +268,38 @@ frames × channels × 2), `seconds`, and `fits()` (`bytes` ≤ `kMaxSoundBytes`)
 ## Costs
 
 The numbers a game weighs (spec 035 AC-12, AC-13). Each comes from a bench case of the example, run with
-`nnh run audio --script examples/audio/tests/bench.nnhs` (five cases of 600 frames with three looping voices:
-`mix` = the track from memory with both ducks always moving, then streamed Ogg 32 kHz, WAV 32 kHz, Ogg 16 kHz, and
-the track from memory with still ducks). `mix` is the `"audio mix"` profile scope (ducks, fades, rules, channels) and
-`music` the `"audio music"` scope (streaming or copying), per frame. Each case also logs an `audio parts:` line (the `audio read`, `audio decode` and `audio seek` scopes, with
-the frame of each worst) and the bench starts with `audio io:`, one whole-file read of the WAV.
+`nnh run audio --script examples/audio/tests/bench.nnhs` (six cases of 600 frames with three looping voices:
+`mix` = the track from memory with both ducks always moving, then streamed Ogg 32 kHz, the same Ogg preloaded
+(decoding without reads), WAV 32 kHz, Ogg 16 kHz, and the track from memory with still ducks). `mix` is the
+`"audio mix"` profile scope (ducks, fades, rules, channels) and `music` the `"audio music"` scope (streaming or
+copying), per frame. Each case also logs an `audio parts:` line (the `audio read`, `audio decode` and `audio seek`
+scopes, with the frame of each worst) and the bench starts with `audio io:`, one whole-file read of the WAV.
+
+The bench judges every case in Development builds (D74). The streamed targets are the streaming plan's
+([review](../reviews/2026-12-09-music-streaming-cost.md)), **to be confirmed by the console run**:
+
+| Case | Missed frames (of 600) | `audio music` worst frame |
+|------|-----------------------:|---------------------------|
+| `mix`, `memory` | 0 | — |
+| `stream ogg 32k`, `stream ogg 32k preloaded`, `stream wav 32k` (32 kHz stereo) | ≤ 1 | ≤ 4 ms |
+| `stream ogg 16k` | ≤ 1 | — |
 
 | Case (bench line) | Old 3DS XL (Development, 2026-12-09) | PC simulator (Debug, 2026-12-07) |
 |-------------------|--------------------------------------|----------------------------------|
 | ducks, fades, rules (`mix`, `mix` column) | 25.4 µs (target < 0.05 ms); the case missed 1 frame of 600 | 3.2 µs |
-| streamed Ogg 32 kHz stereo (`stream ogg 32k`, `music`) | **pending** (being fixed) | 120 µs |
-| streamed WAV 32 kHz stereo (`stream wav 32k`, `music`) | **pending** (being fixed) | 22 µs |
-| streamed Ogg 16 kHz stereo (`stream ogg 16k`, `music`) | **pending** (being fixed) | 58 µs |
+| streamed Ogg 32 kHz stereo (`stream ogg 32k`, `music`) | **pending** (D74, console run owed) | 146 µs, worst frame 0.73 ms (2026-12-09, D74; was 2.13) |
+| the same Ogg preloaded (`stream ogg 32k preloaded`, `music`) | **pending** | 143 µs, worst frame 0.74 ms (2026-12-09) |
+| streamed WAV 32 kHz stereo (`stream wav 32k`, `music`) | **pending** (D74, console run owed) | 10 µs, worst frame 0.11 ms (2026-12-09; was 0.31) |
+| streamed Ogg 16 kHz stereo (`stream ogg 16k`, `music`) | **pending** (D74, console run owed) | 78 µs, worst frame 0.32 ms (2026-12-09; was 1.94, its loop seek 1.09 → 0.07) |
 | track from memory, 32 kHz stereo (`memory`, `music`) | 60.1 µs; the case missed 1 frame of 600 | 3 µs |
 
 What memory saves: a track from memory costs its decoded size (`sound_info(path).bytes`; the example's 12 s stereo
 32 kHz track takes 1,536,000 bytes) instead of an Ogg decoder's ~256 KB while it plays. The first game's evidence on
 an Old 3DS XL (spec 035, constraint II): streamed Ogg 32 kHz missed 98 vsyncs in 600 frames, WAV 32 kHz 220, Ogg
 16 kHz 93; the same stage ran at 60 Hz with its three tracks in memory. On the console the bench still
-fails: its judged `mix` and `memory` cases miss 1 frame of 600, and streamed music costs milliseconds a frame there
-and is being fixed; the streamed rows and the budgets wait for that fix and a passing bench run.
+fails: its judged `mix` and `memory` cases miss 1 frame of 600, and streamed music cost milliseconds a frame there
+(the [streaming review](../reviews/2026-12-09-music-streaming-cost.md)). D74 (fewer reads, a frame's worth of decoding
+per frame) is in; the streamed rows and the budgets wait for its console run.
 
 ## Events
 

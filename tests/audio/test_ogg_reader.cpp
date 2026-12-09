@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "audio/ogg_pages.hpp"
 #include "audio/ogg_reader.hpp"
 #include "test.hpp"
 
@@ -27,6 +28,14 @@ struct MemoryFile {
     std::size_t size = 0;
     std::size_t fail_after = static_cast<std::size_t>(-1); ///< reads at or past this offset fail
     std::size_t bytes_read = 0;
+    int reads = 0;       ///< read_at calls
+    int small_reads = 0; ///< of them, under 1 KB (a page header or segment table read alone)
+    std::uint64_t lowest = 0; ///< the lowest offset read since the counters were cleared
+    void clear_counts() {
+        bytes_read = 0;
+        reads = small_reads = 0;
+        lowest = ~std::uint64_t{0};
+    }
 };
 
 MemoryFile g_file;
@@ -49,6 +58,9 @@ std::size_t read_memory(void* context, std::uint64_t offset, void* out, std::siz
     const std::size_t count = n < available ? n : available;
     std::memcpy(out, file->bytes + offset, count);
     file->bytes_read += count;
+    ++file->reads;
+    file->small_reads += n < 1024 ? 1 : 0;
+    if (offset < file->lowest) file->lowest = offset;
     return count;
 }
 
@@ -154,7 +166,64 @@ NNH_TEST(ogg_seek_reads_from_the_page_not_from_the_start) {
     CHECK(open(decoder, "sweep_mono_22k.ogg"));
     g_file.bytes_read = 0;
     CHECK(decoder.seek(kMonoFrames - 2000).ok());
-    CHECK(g_file.bytes_read < g_file.size / 2); // page headers + the last pages only
+    // The page search reads the file once, in windows (few read calls: see the next test); decoding from the start
+    // would read it a second time.
+    CHECK(g_file.bytes_read < g_file.size + g_file.size / 2);
+}
+
+NNH_TEST(ogg_page_search_reads_whole_windows_not_page_headers) {
+    OggDecoder decoder;
+    CHECK(open(decoder, "sweep_mono_22k.ogg"));
+    g_file.clear_counts();
+    CHECK(decoder.seek(kMonoFrames - 2000).ok()); // no page known yet: searched now
+    CHECK(g_file.small_reads <= 1); // at most the file's last bytes
+    CHECK(g_file.reads <= static_cast<int>(g_file.size / OggDecoder::kInputBytes) + 3);
+}
+
+NNH_TEST(ogg_page_header_cut_by_the_window_needs_more_bytes) {
+    CHECK(load("sweep_mono_22k.ogg"));
+    nnh::detail::OggPage page;
+    using nnh::detail::PageParse;
+    using nnh::detail::parse_ogg_page;
+    const std::size_t count = g_file.bytes[26]; // the first page's segment count
+    CHECK(parse_ogg_page(g_file.bytes, 26, 0, g_file.size, page) == PageParse::NeedMore);
+    CHECK(parse_ogg_page(g_file.bytes, 27 + count - 1, 0, g_file.size, page) == PageParse::NeedMore);
+    CHECK(parse_ogg_page(g_file.bytes, 27 + count, 0, g_file.size, page) == PageParse::Ok && page.offset == 0);
+    CHECK(parse_ogg_page(g_file.bytes + 1, 64, 1, g_file.size, page) == PageParse::Invalid); // not "OggS"
+}
+
+NNH_TEST(ogg_prepared_seek_reads_no_page_header) {
+    OggDecoder linear;
+    CHECK(open(linear, "sweep_stereo_32k_loop.ogg"));
+    CHECK(decode_all(linear, g_reference, kStereoFrames, 4096) == kStereoFrames);
+    OggDecoder decoder;
+    CHECK(open(decoder, "sweep_stereo_32k_loop.ogg", g_arena2));
+    CHECK(decode_all(decoder, g_other, 1000, 1000) == 1000);
+    CHECK(decoder.prepare_seek(12345).ok()); // the page before the loop point, found now
+    CHECK(decode_all(decoder, g_other + 1000 * 2, kStereoFrames, 4096) == kStereoFrames - 1000);
+    CHECK(std::memcmp(g_other, g_reference, kStereoFrames * 2 * 2) == 0); // the decoder went on where it was
+    g_file.clear_counts();
+    CHECK(decoder.seek(12345).ok());
+    CHECK(decode_all(decoder, g_other, 500, 500) == 500);
+    CHECK(std::memcmp(g_other, g_reference + 12345 * 2, 500 * 2 * 2) == 0);
+    CHECK(g_file.small_reads == 0 && g_file.reads <= 2);
+}
+
+NNH_TEST(ogg_seek_to_the_start_reads_no_header_again) {
+    OggDecoder linear;
+    CHECK(open(linear, "sweep_mono_22k.ogg"));
+    CHECK(decode_all(linear, g_reference, kMonoFrames, 4096) == kMonoFrames);
+    OggDecoder decoder;
+    CHECK(open(decoder, "sweep_mono_22k.ogg", g_arena2));
+    for (int pass = 0; pass < 2; ++pass) { // a loop to frame 0, twice
+        CHECK(decode_all(decoder, g_other, kMonoFrames, 4096) == kMonoFrames);
+        CHECK(std::memcmp(g_other, g_reference, sizeof g_reference) == 0); // sample-exact after each rewind
+        g_file.clear_counts();
+        CHECK(decoder.seek(0).ok() && decoder.position() == 0);
+    }
+    CHECK(decode_all(decoder, g_other, 3000, 300) == 3000);
+    CHECK(std::memcmp(g_other, g_reference, 3000 * 2) == 0);
+    CHECK(g_file.lowest > 0); // the headers (at offset 0) were not read again: no new stb_vorbis setup
 }
 
 NNH_TEST(ogg_seek_past_the_end_is_refused) {

@@ -27,12 +27,16 @@ alignas(16) unsigned char g_arena[nnh::detail::OggDecoder::kDefaultArenaBytes];
 struct Mem {
     const std::uint8_t* data;
     std::size_t size;
+    int reads = 0;       ///< read_at calls
+    int small_reads = 0; ///< of them, under 1 KB: an Ogg page header or segment table read alone
 };
 Mem g_mem;
 Mem g_ogg_mem;
 
 std::size_t read_mem(void* c, std::uint64_t offset, void* out, std::size_t n) {
-    const auto* m = static_cast<const Mem*>(c);
+    auto* m = static_cast<Mem*>(c);
+    ++m->reads;
+    m->small_reads += n < 1024 ? 1 : 0;
     if (offset >= m->size) return 0;
     const std::size_t k = n < m->size - offset ? n : static_cast<std::size_t>(m->size - offset);
     std::memcpy(out, m->data + offset, k);
@@ -74,14 +78,49 @@ NNH_TEST(wav_stream_reads_any_piece_and_seeks) {
     CHECK(wav.seek(1234).ok() && wav.read(g_out, 1).value() == 1 && g_out[0] == 1234);
 }
 
-NNH_TEST(wav_stream_reads_large_pieces_in_several_reads) {
+NNH_TEST(wav_stream_reads_large_pieces) {
     static WavStream wav;
     CHECK(wav.open(stereo_wav()).ok());
-    auto r = wav.read(g_out, kFrames); // 40 KB: more than its read buffer
+    auto r = wav.read(g_out, kFrames); // 40 KB: more than its header buffer
     CHECK(r.ok() && r.value() == kFrames);
     bool same = true;
     for (std::uint32_t i = 0; i < kFrames; ++i) same = same && g_out[2 * i] == static_cast<std::int16_t>(i);
     CHECK(same);
+}
+
+NNH_TEST(wav_stream_reads_a_stream_buffer_in_one_read) {
+    static WavStream wav;
+    CHECK(wav.open(stereo_wav()).ok());
+    g_mem.reads = 0;
+    auto r = wav.read(g_out, 4096); // one platform stream buffer: 16 KB of 16-bit stereo
+    CHECK(r.ok() && r.value() == 4096 && g_mem.reads == 1);
+    CHECK(g_out[2 * 4095] == 4095 && g_out[2 * 4095 + 1] == -4095);
+}
+
+NNH_TEST(wav_stream_reads_8_bit_samples_in_one_read_too) {
+    static WavStream wav;
+    g_size = audio_test::make_wav(g_file, 2, 8, 8000, kFrames, [](std::uint32_t i) { return static_cast<int>(i % 251); });
+    g_mem = {g_file, g_size};
+    CHECK(wav.open({&g_mem, g_size, read_mem}).ok());
+    CHECK(wav.seek(100).ok());
+    g_mem.reads = 0;
+    auto r = wav.read(g_out, 4096); // 8 KB of 8-bit stereo
+    CHECK(r.ok() && r.value() == 4096 && g_mem.reads == 1);
+    bool same = true; // 8-bit samples are unsigned: v -> (v - 128) * 256
+    for (std::uint32_t i = 0; i < 2 * 4096; ++i) {
+        same = same && g_out[i] == static_cast<std::int16_t>((static_cast<int>((200 + i) % 251) - 128) * 256);
+    }
+    CHECK(same);
+}
+
+NNH_TEST(track_ogg_loop_seeks_scan_no_pages_after_open) {
+    static MusicTrack track;
+    CHECK(track.open(ogg_loop(), true, g_arena, sizeof g_arena, 0, true).ok()); // LOOPSTART=12345: its page found here
+    g_ogg_mem.reads = g_ogg_mem.small_reads = 0;
+    for (int pass = 0; pass < 3; ++pass) CHECK(track.read(g_out, 30000).ok()); // 90000 frames: three loops
+    // The file (< 16 KB) sits whole in the decoder's input after open: each loop reads once, from its page.
+    CHECK(g_ogg_mem.small_reads == 0 && g_ogg_mem.reads == 3);
+    track.close();
 }
 
 NNH_TEST(wav_stream_rejects_what_it_cannot_play) {

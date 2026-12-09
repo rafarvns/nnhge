@@ -210,7 +210,12 @@ overlapping), L/R crossfade between tracks, SELECT pauses the effects group, STA
   and assets come from the game's own build (not downloaded), which limits exposure.
 - **Main-thread streaming** — a load longer than ~0.5 s (e.g. many textures) can starve the music. The
   example loads at start; if games hit it, a later step moves feeding to a thread (ndsp callback / SDL
-  thread) behind the same contract.
+  thread) behind the same contract. *Update 2026-12-09:* measured on an Old 3DS XL, streaming cost frames even
+  without loads (each romfs read call ~6 ms, an Ogg buffer's decode ~13 ms in one frame;
+  [review](../../docs/reviews/2026-12-09-music-streaming-cost.md)). Fixed on the main thread by D74: unbuffered reads,
+  one read per WAV buffer, no page-header reads at loops, a frame's worth of Ogg decoding per frame, and the opt-in
+  `Options::preload`; the bench now judges streaming. A reading thread stays the next step only if the console run
+  still shows read spikes (the review's step 6).
 - **Volume steps once per frame on 3DS** may click on fast fades; mitigation: shorter steps via the
   ndsp callback later, or accept (fades are ≥ 0.1 s).
 - **Example OGG files** need `soundfile` once on the maintainer's machine; fallback: WAV music.

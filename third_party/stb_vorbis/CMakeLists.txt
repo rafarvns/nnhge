@@ -1,5 +1,6 @@
-# stb_vorbis (see README.md): third-party C, compiled once, warnings off, push-data API only.
-add_library(nnh_stb_vorbis OBJECT stb_vorbis.c)
+# stb_vorbis (see README.md): third-party C, compiled once, warnings off, push-data API only. stb_vorbis_unit.c (ours)
+# includes the unmodified stb_vorbis.c and adds a push-data rewind.
+add_library(nnh_stb_vorbis OBJECT stb_vorbis_unit.c)
 target_compile_definitions(nnh_stb_vorbis PRIVATE STB_VORBIS_NO_PULLDATA_API)
 if(MSVC)
     target_compile_options(nnh_stb_vorbis PRIVATE /w)

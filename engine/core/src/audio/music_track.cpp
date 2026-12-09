@@ -24,7 +24,11 @@ Result<void> MusicTrack::open(const ByteSource& source, bool ogg, void* arena, s
     auto opened = ogg ? ogg_reader_.open(source, arena, arena_size) : wav_reader_.open(source);
     if (!opened) return opened;
     if (loop_start == 0 && ogg && ogg_reader_.has_loop_start()) loop_start = ogg_reader_.loop_start();
-    return check_loop(loop_start);
+    auto checked = check_loop(loop_start);
+    if (!checked || !ogg || !loop || loop_start == 0) return checked; // a loop to 0 rewinds without a search
+    auto prepared = ogg_reader_.prepare_seek(loop_start); // load time: the loop seeks read no page headers
+    if (!prepared) close();
+    return prepared;
 }
 
 Result<void> MusicTrack::open_memory(const std::int16_t* pcm, std::uint32_t frames, int channels, std::uint32_t rate,

@@ -10,7 +10,10 @@ Ogg Vorbis decoder used by the engine's music and sound loading (spec 008).
 | License | public domain (Unlicense) or MIT, at the user's choice — NNHGE uses the public-domain option, so games ship no notice |
 | Changes | none: the file is unmodified |
 
-Built as its own object library (`CMakeLists.txt` here) with the push-data API only
+Built as its own object library (`CMakeLists.txt` here) from `stb_vorbis_unit.c`, an engine-owned file that includes
+the unmodified `stb_vorbis.c` and adds two functions that need the decoder's private fields: going back to the first
+audio packet in push-data mode without parsing the headers again (what `stb_vorbis_seek_start()` does for the pull
+API; a music loop to frame 0 uses it). It is compiled with the push-data API only
 (`STB_VORBIS_NO_PULLDATA_API`, which also removes stdio), compiler warnings off, and linked into
 `nnh::core`. Core includes it through `engine/core/src/audio/stb_vorbis_api.hpp` and gives it a fixed
 memory arena, so it never calls `malloc`. In sanitizer builds UBSan's `shift-base` check is off for this

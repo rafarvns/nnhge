@@ -43,8 +43,9 @@ Result<void> reopen_file(Slot& s, const void* context) {
     }
     s.asset_size = size.value();
     if (ogg && s.arena == nullptr) return Error::make(ErrorCode::OutOfMemory, "\"%s\": no Ogg decoder", asset);
-    const detail::ByteSource source{&s, s.asset_size, read_asset};
-    return s.track.open(source, ogg, s.arena, detail::OggDecoder::kDefaultArenaBytes, s.loop_option, loop);
+    auto source = track_source(s, asset); // a preloaded track reads the new file whole
+    if (!source) return source.error();
+    return s.track.open(source.value(), ogg, s.arena, detail::OggDecoder::kDefaultArenaBytes, s.loop_option, loop);
 }
 
 } // namespace

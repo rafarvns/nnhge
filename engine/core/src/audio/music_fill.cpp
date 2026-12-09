@@ -1,0 +1,66 @@
+// Filling a music slot's platform stream (spec 008 FR-3; decode budget D74, plan
+// docs/reviews/2026-12-09-music-streaming-cost.md step 4). The slot keeps at most one platform buffer in progress
+// (handed out by stream_buffer(), not submitted): the frame loop decodes a compressed track into it a little at a time,
+// so an Old 3DS doesn't decode a whole 128 ms buffer (~13 ms) in one frame; play() and a reopened track fill whole.
+
+#include "audio/audio_internal.hpp"
+#include "audio/music_slots.hpp"
+#include "audio/stream_budget.hpp"
+#include "log/engine_channels.hpp"
+#include "nnh/log.hpp"
+#include "nnh/profile.hpp"
+
+namespace nnh::detail::tracks {
+
+namespace {
+
+constexpr std::uint32_t kNoBudget = ~std::uint32_t{0};
+
+/// Queues the buffer in progress with the frames decoded into it (none: it's just given back).
+void submit(int i, Slot& s) {
+    if (s.filled > 0) {
+        platform::stream_submit(i, s.filled);
+        s.submitted += s.filled;
+    }
+    drop_buffer(s);
+}
+
+} // namespace
+
+void drop_buffer(Slot& s) {
+    s.buffer = nullptr;
+    s.capacity = 0;
+    s.filled = 0;
+}
+
+void fill(int i, Fill how) {
+    Slot& s = g_slots[i];
+    std::uint32_t budget = how == Fill::Budget && s.track.compressed() ? stream_frame_budget(s.track.rate()) : kNoBudget;
+    while (output() && !s.finishing) {
+        const bool low = stream_low(platform::stream_queued(i), platform::kStreamBufferFrames);
+        if (budget == 0 && !low) return;
+        if (s.buffer == nullptr) {
+            s.buffer = platform::stream_buffer(i, s.capacity);
+            if (s.buffer == nullptr) return drop_buffer(s); // every buffer is queued
+        }
+        std::uint32_t want = s.capacity - s.filled;
+        if (!low && want > budget) want = budget;
+        const auto channels = static_cast<std::size_t>(s.track.channels());
+        auto got = [&] {
+            NNH_PROFILE_SCOPE("audio decode"); // decoding or converting, its reads and loop seeks
+            return s.track.read(s.buffer + static_cast<std::size_t>(s.filled) * channels, want);
+        }();
+        if (!got) {
+            NNH_LOG_WARN(audio, "music stopped early: %s", got.error().message);
+            s.finishing = true;
+            return submit(i, s); // what was decoded before still plays
+        }
+        s.filled += got.value();
+        if (budget != kNoBudget) budget -= got.value() < budget ? got.value() : budget;
+        if (got.value() < want) s.finishing = true; // the end of a track that doesn't loop
+        if (s.filled < s.capacity && !s.finishing) return; // the budget is spent: the buffer goes on next frame
+        submit(i, s);
+    }
+}
+
+} // namespace nnh::detail::tracks

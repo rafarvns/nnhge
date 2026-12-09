@@ -58,9 +58,14 @@ public:
 
     /// The next read() starts at `frame` (<= length()). Errors: InvalidArgument, IoError, Corrupted.
     Result<void> seek(std::uint64_t frame);
+    /// Finds now (load time) the page a later seek(`frame`) resumes from, so that seek reads no page headers: a loop
+    /// point. Decoding goes on where it was. Errors: InvalidArgument (not open, past the end), IoError.
+    Result<void> prepare_seek(std::uint64_t frame);
 
 private:
     Result<void> start_decoder();
+    /// Back to frame 0 without parsing the headers again when the file allows it (else start_decoder()).
+    Result<void> rewind();
     Result<bool> fill_input();
     Result<bool> decode_packet();
     Result<void> skip_frames(std::uint64_t count);
@@ -81,6 +86,7 @@ private:
     std::uint64_t position_ = 0;  ///< next frame read() returns
     std::uint64_t file_at_ = 0;   ///< file offset of input_[input_size_]
     std::uint64_t audio_start_ = 0; ///< file offset of the first audio page
+    bool rewindable_ = false;     ///< the first audio packet starts a page: rewind() needs no new setup
     unsigned char input_[kInputBytes];
     std::size_t input_used_ = 0;  ///< bytes at the front of input_ already consumed
     std::size_t input_size_ = 0;

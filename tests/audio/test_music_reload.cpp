@@ -2,10 +2,15 @@
 // sample in the new file (the queued buffers of the old one play out first), or from the loop start when the new file is
 // shorter; a fade keeps its progress; a damaged file refuses the batch and the old track plays on.
 
+#include <cstring>
+
 #include "../reload/reload_fixture.hpp"
+#include "audio/music_slots.hpp"
+#include "audio/music_track.hpp"
 #include "audio_test_util.hpp"
 #include "nnh/audio.hpp"
 
+using nnh::detail::MusicTrack;
 using reload_test::Put;
 
 namespace {
@@ -38,6 +43,19 @@ void reload_with(const void* file, std::size_t size, std::uint16_t id = 1) {
     for (int i = 0; i < 20 && nnh::assets::reload_count() == applied && reload_test::records().refused == refused; ++i) {
         CHECK(nnh::frame());
     }
+}
+
+struct MemoryBytes {
+    const std::uint8_t* data = nullptr;
+    std::size_t size = 0;
+};
+
+std::size_t read_bytes(void* context, std::uint64_t offset, void* out, std::size_t n) {
+    const auto* m = static_cast<const MemoryBytes*>(context);
+    if (offset >= m->size) return 0;
+    const std::size_t k = n < m->size - offset ? n : static_cast<std::size_t>(m->size - offset);
+    std::memcpy(out, m->data + offset, k);
+    return k;
 }
 
 std::int16_t logged(std::uint32_t at) {
@@ -103,10 +121,66 @@ NNH_TEST(music_reload_of_an_ogg_track_keeps_its_place) {
     const std::int16_t* log = fake::stream_log(0, frames);
     const std::uint32_t decoded = frames;
     fake::consume_stream(0, 4100);
-    CHECK(nnh::frame());
-    log = fake::stream_log(0, frames);
+    for (int i = 0; i < 10 && frames <= decoded; ++i) { // a frame's worth per frame (D74): a buffer takes a few
+        CHECK(nnh::frame());
+        log = fake::stream_log(0, frames);
+    }
     CHECK(frames > decoded); // the reopened decoder refills the freed buffer
     CHECK(log != nullptr);
+    nnh::shutdown();
+}
+
+NNH_TEST(music_reload_with_a_buffer_in_progress_goes_on_sample_exact) {
+    RELOAD_DEV_ONLY();
+    static std::uint8_t ogg[16 * 1024];
+    const std::size_t size = audio_test::load_fixture("sweep_stereo_32k_loop.ogg", ogg, sizeof ogg);
+    CHECK(size > 0);
+    char index[64];
+    const Put assets[] = {Put{"music/song.ogg", ogg, size}};
+    reload_test::start(assets, 1, index, sizeof index);
+    CHECK(nnh::music::play("music/song").ok());
+    fake::consume_stream(0, 4100);
+    CHECK(nnh::frame());
+    CHECK(nnh::detail::tracks::g_slots[0].filled > 0); // decoded into a buffer not submitted yet
+    const float before = nnh::music::position();
+    const Put batch[] = {Put{"music/song.ogg", ogg, size}};
+    reload_test::send_batch(1, batch, 1);
+    for (int i = 0; i < 10 && nnh::assets::reload_count() == 0; ++i) CHECK(nnh::frame());
+    CHECK(nnh::assets::reload_count() == 1 && nnh::music::position() == before);
+    for (int i = 0; i < 40; ++i) { // past the loop point (the end, 32000), budgeted and low frames both
+        fake::consume_stream(0, 1000);
+        CHECK(nnh::frame());
+    }
+    // What the stream got equals one uninterrupted decode of the looping track.
+    static MusicTrack reference;
+    alignas(16) static unsigned char arena[nnh::detail::OggDecoder::kDefaultArenaBytes];
+    static MemoryBytes bytes;
+    bytes = {ogg, size};
+    CHECK(reference.open({&bytes, size, read_bytes}, true, arena, sizeof arena, 0, true).ok());
+    std::uint32_t frames = 0;
+    const std::int16_t* log = fake::stream_log(0, frames);
+    static std::int16_t expected[2 * 60000];
+    CHECK(frames > 32000 && frames <= 60000 && reference.read(expected, frames).ok());
+    CHECK(std::memcmp(log, expected, static_cast<std::size_t>(frames) * 2 * sizeof(std::int16_t)) == 0);
+    reference.close();
+    nnh::shutdown();
+}
+
+NNH_TEST(music_reload_of_a_preloaded_track_preloads_the_new_file) {
+    RELOAD_DEV_ONLY();
+    char index[64];
+    start_music(index, sizeof index);
+    CHECK(nnh::music::play("music/a", {.loop = false, .preload = true}).ok());
+    CHECK(fake::state().open_asset_streams == 0);
+    fake::consume_stream(0, 4096);
+    CHECK(nnh::frame());
+    const float before = nnh::music::position();
+    reload_with(g_b, g_b_size);
+    CHECK(nnh::assets::reload_count() == 1 && nnh::music::position() == before);
+    CHECK(fake::state().open_asset_streams == 0); // the new file read whole too
+    fake::consume_stream(0, 4096);
+    CHECK(nnh::frame());
+    CHECK(logged(20479) == a_value(20479) && logged(20480) == b_value(20480));
     nnh::shutdown();
 }
 

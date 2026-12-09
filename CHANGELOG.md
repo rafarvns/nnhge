@@ -118,6 +118,11 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
 
 - 3DS: streamed music read its file through newlib's small buffer, about four times slower than needed (Old 3DS: a
   WAV stream's reads fell from 12.8 to 3.2 ms a frame). The audio bench now shows where streaming's time goes.
+- Streamed music no longer spends whole frames at once: a WAV track reads each buffer in one read, an Ogg track decodes
+  a frame's worth of audio each frame instead of a whole buffer every ~8 frames, its loop point no longer reads page
+  headers one by one (found when the track starts), and a loop to the start no longer parses the file's headers again
+  ([audio.md](docs/api/audio.md#music), D74). The audio bench judges the streamed cases too (targets to be confirmed
+  on the console).
 
 - `load_sound` of an Ogg Vorbis file larger than 16 KB read its file bytes through a pointer that was no longer valid
   while decoding (it usually worked by luck); found by AddressSanitizer with spec 035's tests.
@@ -135,6 +140,8 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
 
 ### Experimental
 
+- Music: `music::Options::preload` reads a track's whole file when it starts, so nothing is read while it plays (its
+  size on the heap until it ends; [audio.md](docs/api/audio.md#music), D74).
 - 3D: meshes from code or glTF, materials, lights and a 3D camera on the top screen, mono and stereo
   ([mesh.md](docs/api/mesh.md), [gfx3d.md](docs/api/gfx3d.md); spec [026](specs/026-3d-foundation/spec.md)). The 3D
   maths (`<nnh/math3d.hpp>`) is stable. Probe pixels (`gfx3d::request_probes`) can read the bottom screen too.

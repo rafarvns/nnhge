@@ -29,6 +29,8 @@ public:
     std::uint64_t loop_start() const { return loop_start_; }
     bool loops() const { return loop_; }
     bool from_memory() const { return source_ == Source::Memory; }
+    /// True for an Ogg track: reading decodes, so streaming spreads it over frames (D74). WAV and memory read whole.
+    bool compressed() const { return source_ == Source::Ogg; }
 
     /// Up to `capacity` frames; at the end it continues from the loop point when looping.
     /// @return frames; fewer than `capacity` only at the end of a track that doesn't loop.

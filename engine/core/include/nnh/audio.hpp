@@ -215,6 +215,11 @@ struct Options {
     std::uint32_t loop_start = 0;
     float volume = 1.0f;  ///< 0..1, times the Music group and master volume
     float fade_in = 0.0f; ///< seconds
+    /// Experimental: read the whole file into memory when the track starts, so no file is read while it plays (a
+    /// track streamed from the 3DS's romfs pays milliseconds per read). Costs the file's size on the heap (tag
+    /// `audio`) until the track ends, twice during a crossfade between two preloaded tracks; worth it for Ogg
+    /// (~15 KB per second at 32 kHz stereo), rarely for WAV. Decoding still happens a frame's worth at a time.
+    bool preload = false;
 };
 
 /// Plays `path` (without extension: .wav, else .ogg, like load_sound) from the start, replacing any

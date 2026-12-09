@@ -73,6 +73,7 @@ add_library(nnh_core_objects OBJECT
     src/audio/sound_info.cpp
     src/audio/music.cpp
     src/audio/music_slots.cpp
+    src/audio/music_fill.cpp
     src/audio/music_memory.cpp
     src/audio/music_track.cpp
     src/audio/ogg_pages.cpp

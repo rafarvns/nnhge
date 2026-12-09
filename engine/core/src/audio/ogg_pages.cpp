@@ -44,20 +44,29 @@ bool read_exact(const ByteSource& source, std::uint64_t offset, void* out, std::
     return true;
 }
 
+PageParse parse_ogg_page(const unsigned char* bytes, std::size_t n, std::uint64_t offset, std::uint64_t file_size,
+                         OggPage& out) {
+    if (n < kHeaderBytes) return PageParse::NeedMore;
+    if (std::memcmp(bytes, "OggS", 4) != 0 || bytes[4] != 0) return PageParse::Invalid;
+    const std::size_t count = bytes[26];
+    if (n < kHeaderBytes + count) return PageParse::NeedMore;
+    std::size_t body = 0;
+    for (std::size_t i = 0; i < count; ++i) body += bytes[kHeaderBytes + i];
+    const std::uint64_t size = kHeaderBytes + count + body;
+    if (offset > file_size || size > file_size - offset) return PageParse::Invalid;
+    out.offset = offset;
+    out.size = static_cast<std::uint32_t>(size);
+    out.granule = static_cast<std::int64_t>(std::uint64_t(le32(bytes + 6)) | std::uint64_t(le32(bytes + 10)) << 32);
+    return PageParse::Ok;
+}
+
 bool read_ogg_page(const ByteSource& source, std::uint64_t offset, OggPage& out) {
     unsigned char header[kHeaderBytes + 255];
     if (!read_exact(source, offset, header, kHeaderBytes)) return false;
     if (std::memcmp(header, "OggS", 4) != 0 || header[4] != 0) return false;
     const std::size_t count = header[26];
     if (!read_exact(source, offset + kHeaderBytes, header + kHeaderBytes, count)) return false;
-    std::size_t body = 0;
-    for (std::size_t i = 0; i < count; ++i) body += header[kHeaderBytes + i];
-    const std::uint64_t size = kHeaderBytes + count + body;
-    if (size > source.size - offset) return false;
-    out.offset = offset;
-    out.size = static_cast<std::uint32_t>(size);
-    out.granule = static_cast<std::int64_t>(std::uint64_t(le32(header + 6)) | std::uint64_t(le32(header + 10)) << 32);
-    return true;
+    return parse_ogg_page(header, kHeaderBytes + count, offset, source.size, out) == PageParse::Ok;
 }
 
 bool ogg_page_crc_ok(const ByteSource& source, const OggPage& page, unsigned char* scratch, std::size_t scratch_size) {

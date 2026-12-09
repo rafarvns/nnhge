@@ -1,11 +1,14 @@
 // Music's track slots (music_slots.hpp): each streams its track into a platform stream. Every frame, core tops up the
-// stream's free buffers; a track that doesn't loop ends when the platform has played all it was given. Without audio
-// output, time is kept by the clock.
+// stream (music_fill.cpp: a compressed track a frame's worth at a time, D74); a track that doesn't loop ends when the
+// platform has played all it was given. Without audio output, time is kept by the clock.
 
 #include "audio/music_slots.hpp"
 
+#include <cstring>
+
 #include "assets/assets_internal.hpp"
 #include "audio/audio_internal.hpp"
+#include "audio/ogg_pages.hpp"
 #include "log/engine_channels.hpp"
 #include "nnh/assets.hpp"
 #include "nnh/build.hpp"
@@ -29,6 +32,32 @@ std::size_t read_asset(void* context, std::uint64_t offset, void* out, std::size
     return platform::asset_read_at(static_cast<Slot*>(context)->asset, offset, out, n, read) ? read : 0;
 }
 
+namespace {
+
+std::size_t read_preloaded(void* context, std::uint64_t offset, void* out, std::size_t n) {
+    const Slot& s = *static_cast<const Slot*>(context);
+    if (offset >= s.asset_size) return 0;
+    const std::size_t k = n < s.asset_size - offset ? n : static_cast<std::size_t>(s.asset_size - offset);
+    std::memcpy(out, static_cast<const std::uint8_t*>(s.file) + offset, k);
+    return k;
+}
+
+} // namespace
+
+Result<detail::ByteSource> track_source(Slot& s, const char* path) {
+    mem::free(s.file);
+    s.file = nullptr;
+    const detail::ByteSource streamed{&s, s.asset_size, read_asset};
+    if (!s.preload || s.asset_size == 0) return streamed; // an empty file: the track's open refuses it
+    const auto bytes = static_cast<std::size_t>(s.asset_size);
+    s.file = mem::alloc(MemRegion::Heap, detail::audio_memory_tag(), bytes, 16);
+    if (s.file == nullptr) return Error::make(ErrorCode::OutOfMemory, "\"%s\": no memory to preload it", path);
+    if (!detail::read_exact(streamed, 0, s.file, bytes)) return Error::make(ErrorCode::IoError, "\"%s\": can't read", path);
+    platform::asset_close(s.asset);
+    s.asset = 0;
+    return detail::ByteSource{&s, s.asset_size, read_preloaded};
+}
+
 void send_params(int i) {
     const Slot& s = g_slots[i];
     if (!output()) return;
@@ -41,40 +70,20 @@ void send_pause(int i) {
 
 void close_slot(int i) {
     Slot& s = g_slots[i];
-    if (!s.active && s.asset == 0 && s.arena == nullptr) return;
+    if (!s.active && s.asset == 0 && s.arena == nullptr && s.file == nullptr) return;
     if (s.active && output()) platform::stream_stop(i);
     s.track.close();
     if (s.asset != 0) platform::asset_close(s.asset);
     mem::free(s.arena);
-    s.active = s.current = s.stopping = s.finishing = false;
+    mem::free(s.file);
+    s.active = s.current = s.stopping = s.finishing = s.preload = false;
     s.asset = 0;
     s.arena = nullptr;
+    s.file = nullptr;
     s.submitted = 0;
+    drop_buffer(s);
     s.silent_played = 0;
     s.sound_slot = -1;
-}
-
-void fill(int i) {
-    Slot& s = g_slots[i];
-    while (output() && !s.finishing) {
-        std::uint32_t capacity = 0;
-        std::int16_t* buffer = platform::stream_buffer(i, capacity);
-        if (buffer == nullptr) return;
-        auto got = [&] {
-            NNH_PROFILE_SCOPE("audio decode"); // a whole buffer: decoding or converting, its reads and loop seeks
-            return s.track.read(buffer, capacity);
-        }();
-        if (!got) {
-            NNH_LOG_WARN(audio, "music stopped early: %s", got.error().message);
-            s.finishing = true;
-            return;
-        }
-        if (got.value() > 0) {
-            platform::stream_submit(i, got.value());
-            s.submitted += got.value();
-        }
-        if (got.value() < capacity) s.finishing = true;
-    }
 }
 
 void start_slot(int i, const music::Options& options, float fade_in) {
@@ -115,8 +124,11 @@ Result<void> open_slot(int i, const char* path, const music::Options& options, f
             return Error::make(ErrorCode::OutOfMemory, "\"%s\": no memory for the Ogg decoder", path);
         }
     }
-    const detail::ByteSource source{&s, s.asset_size, read_asset};
-    auto opened = s.track.open(source, ogg, s.arena, detail::OggDecoder::kDefaultArenaBytes, options.loop_start, options.loop);
+    s.preload = options.preload;
+    auto source = track_source(s, path);
+    auto opened = source ? s.track.open(source.value(), ogg, s.arena, detail::OggDecoder::kDefaultArenaBytes,
+                                        options.loop_start, options.loop)
+                         : Result<void>{source.error()};
     if (!opened) {
         NNH_LOG_WARN(audio, "music \"%s\": %s", path, opened.error().message);
         close_slot(i);
@@ -162,6 +174,7 @@ void take_over(int previous, int target, bool crossfade, float seconds) {
 void resume_reopened(int i, Result<void> (*reopen)(Slot& s, const void* context), const void* context, const char* what) {
     Slot& s = g_slots[i];
     if (!s.active) return;
+    s.filled = 0; // the buffer in progress starts again: the reopened track goes on at `submitted` (D74)
     const int channels = s.track.channels();
     const std::uint64_t queued = output() ? platform::stream_queued(i) : 0;
     const auto silent = static_cast<std::uint64_t>(s.silent_played);
@@ -182,6 +195,7 @@ void resume_reopened(int i, Result<void> (*reopen)(Slot& s, const void* context)
     s.submitted = queued + (heard < length ? heard : at); // position() goes on from what the player hears
     if (output() && s.track.channels() != channels) { // the queued buffers had another layout: start over
         platform::stream_stop(i);
+        drop_buffer(s);
         const auto params = audio_state().mixer.params(s.volume * s.fade.value(), 0.0f, 1.0f, s.track.rate(),
                                                        AudioGroup::Music);
         platform::stream_start(i, s.track.channels(), params);
@@ -221,7 +235,7 @@ void music_frame(Duration delta) {
         }
         send_params(i);
         if (output()) {
-            fill(i);
+            fill(i, Fill::Budget);
             if (s.finishing && platform::stream_queued(i) == 0) end_track(i);
         } else if (!effective_paused()) {
             s.silent_played += seconds * s.track.rate();

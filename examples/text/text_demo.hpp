@@ -28,7 +28,7 @@ struct HudBench {
     double compose_ms = 0;
     double record[2] = {}, submit[2] = {}; ///< sums per mode: 0 glyphs, 1 cached
     int frames[2] = {};
-    int late = 0;
+    int late[2] = {}; ///< frames over 17.5 ms while drawing glyphs, cached
     bool open = false;
 };
 

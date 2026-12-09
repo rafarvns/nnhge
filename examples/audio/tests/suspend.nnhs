@@ -1,0 +1,19 @@
+# D75: streamed music after HOME and sleep, on the console (a yes/no check; read the verdict on the screen).
+#   nnh run audio --keep-open --script examples/audio/tests/suspend.nnhs
+# The script only opens the check: a touch opens the speech page, D-Pad Down the HOME and sleep check, which streams
+# bench/wav32k (read ahead by the 3DS's thread). Then, by hand, as the bottom screen says: press HOME, wait a few
+# seconds, go back to the game and press A; close the lid, wait a few seconds, open it and press A. Each step logs
+#   audio suspend: HOME away .. s, position moved on n/120 frames, warnings 0: ok
+# and the screen ends with a big PASS (music playing, its position moving on, no warning) or FAIL. Sleep turns
+# Wi-Fi off, so the log connection may drop: the verdict on the screen is the one to read. The music must be heard
+# again after each step, without a crash or a hang.
+fail-on "] E "
+wait 30
+touch 160 120
+wait 2
+untouch
+expect "speech: memory track" 60
+wait 30
+tap Down
+expect "audio suspend: started" 20
+end

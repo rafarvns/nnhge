@@ -88,6 +88,14 @@ void fill(int i, Fill how) {
 
 void reset_stream_stats() { g_stats = {}; }
 
+void count_read_ahead(const platform::ReadAheadCounts& before, const platform::ReadAheadCounts& after, std::int64_t ns) {
+    g_stats.ahead_hits += after.hits - before.hits;
+    g_stats.ahead_waits += after.waits - before.waits;
+    if (after.misses == before.misses) return;
+    g_stats.ahead_misses += after.misses - before.misses;
+    if (ns > g_stats.slowest_miss_ns) g_stats.slowest_miss_ns = ns;
+}
+
 } // namespace nnh::detail::tracks
 
 namespace nnh::music {

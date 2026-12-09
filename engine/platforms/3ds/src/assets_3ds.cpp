@@ -1,12 +1,13 @@
 // Nintendo 3DS: the game's assets in the romfs packed into the .3dsx by the build (contract
 // nnh/platform/assets.hpp, spec 007). Core has already validated every path and checked it against the
-// index, so this file only opens and reads "romfs:/<path>".
+// index, so this file only opens and reads "romfs:/<path>". A stream core hinted reads ahead in read_ahead_3ds.cpp (D75).
 
 #include <3ds.h>
 
 #include <cstdio>
 
 #include "nnh/platform/assets.hpp"
+#include "read_ahead_3ds.hpp"
 
 namespace nnh::platform {
 namespace {
@@ -27,6 +28,7 @@ bool assets_mount() {
 }
 
 void assets_unmount() {
+    ctr::read_ahead_shutdown(); // its thread reads romfs files: joined before the romfs goes
     if (g_mounted) romfsExit();
     g_mounted = false;
 }
@@ -72,13 +74,18 @@ bool asset_open(const char* path, AssetStream& out) {
 bool asset_read_at(AssetStream stream, std::uint64_t offset, void* buffer, std::size_t size, std::size_t& read) {
     read = 0;
     auto* file = reinterpret_cast<std::FILE*>(stream);
+    bool handled = false;
+    const bool ahead = ctr::read_ahead_read(file, offset, buffer, size, read, handled);
+    if (handled) return ahead;
     if (file == nullptr || std::fseek(file, static_cast<long>(offset), SEEK_SET) != 0) return false;
     read = size > 0 ? std::fread(buffer, 1, size, file) : 0;
     return read == size || std::feof(file) != 0;
 }
 
 void asset_close(AssetStream stream) {
-    if (stream != 0) std::fclose(reinterpret_cast<std::FILE*>(stream));
+    if (stream == 0) return;
+    ctr::read_ahead_close(reinterpret_cast<std::FILE*>(stream)); // its thread lets go of the file and core's memory
+    std::fclose(reinterpret_cast<std::FILE*>(stream));
 }
 
 } // namespace nnh::platform

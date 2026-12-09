@@ -10,9 +10,9 @@
 // Development builds have the scopes), then
 // the verdict: judged in Development builds (the console's 3ds-dev, pc-dev): no slot lost in the "mix" and "memory" cases,
 // and (D74; targets from the Old 3DS XL run of 2026-12-09) in each streamed case a loop (the case fails if its track never
-// looped) and the "audio seek" scope's worst frame at most 5 ms; in the preloaded Ogg case at most 1 slot lost per 600
-// frames and the "audio music" scope's worst frame at most 8.5 ms; the cases that read the card while they play report
-// their lost slots and music worst only, pending step 6 (the read-ahead thread). A case over its target logs
+// looped), the "audio seek" scope's worst frame at most 5 ms and at most 1 slot lost per 600 frames; the "audio music"
+// scope's worst frame at most 8.5 ms in the Ogg cases (a packet's decoding) and 2 ms in the WAV case (D75: with the
+// read-ahead thread a buffer's read is a copy; to be confirmed by the console run). A case over its target logs
 //   "audio target: <case> lost <n> (at most <n>), music worst <ms> ms (at most <ms>), seek worst <ms> ms (at most <ms>), looped <yes|no|n/a>".
 // Each case also logs where streaming's time went (docs/reviews/2026-12-09-music-streaming-cost.md, step 1):
 //   audio parts: <case> worst frame f<n> music worst <ms> (f<n>) read <avg>/<worst> decode <avg>/<worst> seek <worst> (f<n>)
@@ -20,7 +20,11 @@
 //   audio fills: <case> whole <n> (f<n>) queued min <frames> decoded max <frames> (f<n>) decode-only <ms> (f<n>)
 // (music::stream_stats() over the case: buffers finished whole because the queue was low and the frame of the first,
 // the fewest frames queued when a frame topped the track up (-1: none, a WAV or memory track), the most frames decoded
-// in one frame and where; decode-only = decode - read - seek, the worst frame), and
+// in one frame and where; decode-only = decode - read - seek, the worst frame),
+//   audio ahead: <case> hits <n> waits <n> misses <n> slowest miss <ms> ms
+// (D75, music::stream_stats() over the case: reads copied from the platform's read-ahead, those of them that waited for
+// its read in flight, reads that went to the file and the slowest of those; all 0 in the simulator, which reads when
+// asked), and
 // at the start one whole-file read: audio io: <KB> KB in <ms> ms (bench/wav32k.wav through assets::load).
 
 #include <cstdint>

@@ -133,4 +133,18 @@ Result<void> OggDecoder::prepare_seek(std::uint64_t frame) {
     return {};
 }
 
+bool OggDecoder::loop_bytes(std::uint64_t frame, std::uint64_t& end, std::uint64_t& restart) const {
+    if (vorbis_ == nullptr) return false;
+    const std::uint64_t start = rewindable_ ? audio_start_ : 0; // rewind(): the first audio page, or the headers again
+    if (frame == 0) {
+        restart = start;
+    } else if (has_cache_ && cached_frame_ == frame) {
+        restart = cached_offset_ == 0 ? start : cached_offset_; // seek_later(): page 0 rewinds
+    } else {
+        return false;
+    }
+    end = source_.size;
+    return true;
+}
+
 } // namespace nnh::detail

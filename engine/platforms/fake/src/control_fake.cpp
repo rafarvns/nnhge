@@ -23,6 +23,7 @@ void reset() {
     detail::fs_reset();
     detail::remote_reset();
     detail::reload_reset();
+    detail::read_ahead_reset();
     detail::video3d_reset();
     detail::alpha_reset();
     detail::language_reset();
@@ -52,6 +53,7 @@ void replace_asset(const char* path, const void* data, std::size_t size) {
         if (std::strcmp(g_controls.assets[i].path, path) == 0) {
             g_controls.assets[i].data = data;
             g_controls.assets[i].size = size;
+            detail::read_ahead_asset_replaced(&g_controls.assets[i]);
         }
     }
 }

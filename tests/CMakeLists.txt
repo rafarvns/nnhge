@@ -1792,3 +1792,18 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/dialogue.cmake) # spec 036: dialogue lines a
 include(${CMAKE_CURRENT_SOURCE_DIR}/text_cache.cmake) # spec 039: cached text and textures that change
 include(${CMAKE_CURRENT_SOURCE_DIR}/measure.cmake) # spec 038: measuring a frame
 include(${CMAKE_CURRENT_SOURCE_DIR}/motion3d.cmake) # spec 042: 3D motion and collision
+
+# Read-ahead of asset streams (D75): the ring shared by the 3DS and fake platforms (engine/platforms/shared, compiled
+# into nnh::platform_fake), its operation-stream fuzz target (a mini-fuzz here, libFuzzer on Linux), and music on a
+# platform that reads ahead.
+target_sources(nnh_tests PRIVATE platform_shared/test_read_ahead_ring.cpp fuzz/test_fuzz_read_ahead.cpp
+                                 audio/test_music_read_ahead.cpp)
+target_include_directories(nnh_tests PRIVATE ${PROJECT_SOURCE_DIR}/engine/platforms/shared)
+target_sources(nnh_fuzz_targets PRIVATE fuzz/fuzz_read_ahead.cpp)
+target_include_directories(nnh_fuzz_targets PRIVATE ${PROJECT_SOURCE_DIR}/engine/platforms/shared)
+if(NNH_BUILD_FUZZERS)
+    add_executable(fuzz_read_ahead fuzz/libfuzzer_read_ahead.cpp)
+    target_link_libraries(fuzz_read_ahead PRIVATE nnh_fuzz_targets)
+    target_compile_options(fuzz_read_ahead PRIVATE -fsanitize=fuzzer,address)
+    target_link_options(fuzz_read_ahead PRIVATE -fsanitize=fuzzer,address)
+endif()

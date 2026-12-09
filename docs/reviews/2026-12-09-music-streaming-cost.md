@@ -267,6 +267,31 @@ Old 3DS XL, Development. Lost slots by `FrameMeter`; times in ms:
 worst reported only, pending step 6; the preloaded case at most 1 lost per 600 and music worst at most 8.5 ms; every
 streamed case's seek worst at most 5 ms and a loop), and step 6 (read-ahead thread) on its own branch later.
 
+### Step 6 (done on PC, 2026-12-09, branch `fix/music-readahead`; decision D75; console run pending)
+
+- **Contract.** An explicit hint, `asset_read_ahead(stream, memory, bytes, ReadAheadPlan{next, end, restart})`, with
+  `asset_read_ahead_bytes()` (3DS 64 KB, PC 0) and `asset_read_ahead_counts()`. It never changes what `asset_read_at()`
+  returns; only music streaming asks, right after a streamed track opens (and after a hot-reload reopen), with memory of
+  the `audio` tag freed after `asset_close()`, which stops the read-ahead first. The plan comes from the readers: a
+  WAV's next offset, data end and loop point; an Ogg's file position, file end and loop page.
+- **The ring** (`engine/platforms/shared/read_ahead_ring.*`, pure): chunks filled in file order and served as Hit, Wait
+  or Miss; a miss re-aims it by a generation, a looping plan wraps the fills. 28 unit tests, a fuzz target
+  (`fuzz_read_ahead`, mini-fuzz 2,000 runs: every read compared with the file) and 21 hand mutants: 19 killed; one
+  removed as redundant code, one an early-out with the same result (a read longer than the ring).
+- **The 3DS** (`read_ahead_3ds.cpp`): one thread, core 0, priority main − 1 (0x2F), 16 KB stack, created at the first
+  hint, joined at `assets_unmount()` and shutdown; one `LightLock` + two `CondVar`s around the rings, a per-stream lock
+  around each `FILE`, the file read outside the global lock; ≤ 4 streams; two 32 KB chunks each.
+- **Core**: `StreamStats` gains `ahead_hits/waits/misses` and `slowest_miss_ns`; the fake platform reads ahead inline
+  (`platform_fake::set_asset_read_ahead_bytes()`), and 11 music tests show the same WAV and Ogg samples with and without
+  it, looping tracks with 0 misses, the memory back to idle after stop, crossfade and shutdown. Conformance
+  `an_asset_stream_reads_the_same_bytes_with_read_ahead` runs on fake and PC.
+- **Bench.** The reading cases are judged: ≤ 1 slot lost per 600 frames, music worst ≤ 8.5 ms (Ogg: its decoding) and
+  ≤ 2 ms (WAV: a 16 KB copy), to be confirmed by the console run; an `audio ahead:` line per case. PC (pc-debug, not judged): every case 0 slots lost, worst frame
+  17.3–17.7 ms, `audio ahead:` all 0 (the PC reads synchronously); `speech.nnhs` self-check `2611094F`.
+- **Console run owed** (Development): `nnh run audio --script examples/audio/tests/bench.nnhs` (the reading cases'
+  `audio ahead:` misses ~0 and their verdicts) and `nnh run audio --keep-open --script
+  examples/audio/tests/suspend.nnhs` (HOME and sleep while streaming: PASS on the screen).
+
 ## 3. Options and trade-offs (Old 3DS: one 268 MHz app core, syscore usable only by time slice)
 
 Engine rules that constrain them: platform libraries never call core (`docs/architecture/platforms.md`); D21 puts

@@ -69,6 +69,12 @@ public:
     /// Finds now (load time) the page a later seek(`frame`) resumes from, so that seek reads no page headers: a loop
     /// point. Decoding goes on where it was. Errors: InvalidArgument (not open, past the end), IoError.
     Result<void> prepare_seek(std::uint64_t frame);
+    /// The file range a loop to `frame` reads around (D75): the file's end and where the loop's reads start (the
+    /// prepared page, the first audio page for a rewind, 0 when a rewind parses the headers again). @return false
+    /// when that isn't known yet (a loop point whose page prepare_seek() hasn't found).
+    bool loop_bytes(std::uint64_t frame, std::uint64_t& end, std::uint64_t& restart) const;
+    /// The file offset the decoder reads at when it needs more input (D75).
+    std::uint64_t next_offset() const { return file_at_; }
 
 private:
     Result<void> start_decoder();

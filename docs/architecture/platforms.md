@@ -41,6 +41,14 @@ the linker ([patterns.md](patterns.md)).
 
 Games link one target, `nnh::engine`, which is `nnh::core` + the selected platform.
 
+D75 (fix branch, console run pending): assets has a read-ahead hint for streamed music — `asset_read_ahead(stream,
+memory, bytes, plan)`, `asset_read_ahead_bytes()` (0: core doesn't ask) and `asset_read_ahead_counts()` — that never
+changes what `asset_read_at()` returns. The 3DS runs it on **a platform thread**, the engine's first of its own; the
+rule for any platform thread: it never calls core (no log, no events, no memory accounting), touches core's memory only
+between the hint and the `asset_close()` that stops it, and is joined by the platform's shutdown. The ring it runs is
+pure and shared (`engine/platforms/shared/read_ahead_ring.*`); the fake runs it inline, the PC reads synchronously.
+Conformance: `an_asset_stream_reads_the_same_bytes_with_read_ahead` (fake and PC).
+
 Spec 039 (D69, implemented): video has `texture_update` (a rectangle of an RGBA or coverage texture made by the
 platform, written when the GPU uses no submitted frame: 3DS Morton-order writes in linear memory and a data-cache
 flush of the tile rows touched, PC `SDL_UpdateTexture` and the CPU rasteriser's copy, the fake its copies) and

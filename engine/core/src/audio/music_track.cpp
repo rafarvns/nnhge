@@ -134,6 +134,22 @@ Result<std::uint32_t> MusicTrack::read(std::int16_t* out, std::uint32_t capacity
     return total;
 }
 
+platform::ReadAheadPlan MusicTrack::read_ahead_plan() const {
+    platform::ReadAheadPlan plan;
+    switch (source_) {
+    case Source::Ogg:
+        plan.next = ogg_reader_.next_offset();
+        if (loop_) (void)ogg_reader_.loop_bytes(loop_start_, plan.end, plan.restart); // unknown: no wrap
+        break;
+    case Source::Wav:
+        plan.next = wav_reader_.next_offset();
+        if (loop_) wav_reader_.loop_bytes(loop_start_, plan.end, plan.restart);
+        break;
+    default: break;
+    }
+    return plan;
+}
+
 std::uint64_t MusicTrack::position_at(std::uint64_t played) const {
     const std::uint64_t len = length();
     if (played < len) return played;

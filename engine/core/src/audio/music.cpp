@@ -45,7 +45,9 @@ Result<void> reopen_file(Slot& s, const void* context) {
     if (ogg && s.arena == nullptr) return Error::make(ErrorCode::OutOfMemory, "\"%s\": no Ogg decoder", asset);
     auto source = track_source(s, asset); // a preloaded track reads the new file whole
     if (!source) return source.error();
-    return s.track.open(source.value(), ogg, s.arena, detail::OggDecoder::kDefaultArenaBytes, s.loop_option, loop);
+    auto opened = s.track.open(source.value(), ogg, s.arena, detail::OggDecoder::kDefaultArenaBytes, s.loop_option, loop);
+    if (opened) attach_read_ahead(s); // the new file reads ahead in the same memory (the old stream let go of it)
+    return opened;
 }
 
 } // namespace

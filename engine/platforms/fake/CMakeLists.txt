@@ -14,6 +14,7 @@ add_library(nnh_platform_fake STATIC
     src/log_fake.cpp
     src/measure_fake.cpp
     src/memory_fake.cpp
+    src/read_ahead_fake.cpp
     src/reload_fake.cpp
     src/remote_fake.cpp
     src/system_fake.cpp
@@ -23,6 +24,7 @@ add_library(nnh_platform_fake STATIC
     src/video_fake.cpp
     src/video3d_fake.cpp
     ../shared/float_env_host.cpp # the host CPU's float mode (spec 037), shared with the PC platform
+    ../shared/read_ahead_ring.cpp # the read-ahead ring (D75), shared with the 3DS platform
 )
 add_library(nnh::platform_fake ALIAS nnh_platform_fake)
 target_include_directories(nnh_platform_fake PUBLIC include PRIVATE src ../shared)

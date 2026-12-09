@@ -19,6 +19,7 @@
 #include "nnh/build.hpp"
 #include "nnh/detail/target_layout.hpp"
 #include "nnh/platform/app.hpp"
+#include "read_ahead_3ds.hpp"
 #include "stdio_fs.hpp"
 
 namespace nnh::platform {
@@ -141,6 +142,7 @@ bool init(const AppConfig& config) {
 }
 
 void shutdown() {
+    ctr::read_ahead_shutdown(); // done by assets_unmount() already, unless the game had no romfs (received files)
     stop_3dslink_stdio();
     ctr::network_release_all(); // sockets the game left open
     ctr::return_if_asked();     // started by NNH Link: it starts again when we exit

@@ -106,7 +106,7 @@ nnh::music::stop(0.5f);                                 // fade out, no event
 | `music::set_paused(bool)`, `paused()` | also paused while `AudioGroup::Music` is paused |
 | `music::set_volume(x)` | the track's own volume (fades and the Music group multiply it) |
 | `music::playing()`, `position()` | a current track plays (paused counts); seconds into it |
-| `music::stream_stats()`, `reset_stream_stats()` | *experimental* (D74): what the frame loop's streaming of Ogg tracks did since the start or the reset — `whole_fills` (buffers finished whole because the queue was low), `most_in_a_frame` (the most frames one track decoded in a frame), `least_queued` (the fewest frames the platform held when a frame topped a track up; `kNoStreamQueued` before any). Every build; for benches |
+| `music::stream_stats()`, `reset_stream_stats()` | *experimental* (D74, D75): what the frame loop's streaming of Ogg tracks did since the start or the reset — `whole_fills` (buffers finished whole because the queue was low), `most_in_a_frame` (the most frames one track decoded in a frame), `least_queued` (the fewest frames the platform held when a frame topped a track up; `kNoStreamQueued` before any) — and the reads of streamed tracks on a platform that reads ahead (the 3DS): `ahead_hits` (copied from the read-ahead), `ahead_waits` (of them, those that first waited for its read in flight), `ahead_misses` (read from the file), `slowest_miss_ns`. Every build; for benches |
 
 - **Loop points**: a looping track restarts at `loop_start` (in frames: samples per channel), so an
   intro plays once. With `loop_start = 0`, an Ogg file's `LOOPSTART` comment tag is used when it has one
@@ -134,6 +134,12 @@ nnh::music::stop(0.5f);                                 // fade out, no event
   open, an Ogg track's length (its last 16 KB window, one read) and headers, a looping Ogg track's loop page search
   (the file from its first audio page to the loop point, in 16 KB windows), the whole file with `preload`, then three
   buffers (Ogg, about 13 ms each on an Old 3DS at 32 kHz stereo) or four reads (WAV).
+- **Read-ahead on the 3DS** ([D75](../architecture/decisions.md)): a streamed track's file is read ahead by a thread
+  of the 3DS platform, 32 KB at a time into 64 KB of the `audio` tag per playing track (twice during a crossfade),
+  given at `play()` and freed when the track ends. A read that goes on where the last one ended, the loop's wrap
+  included, is a copy (~0.1 ms for 16 KB) instead of a 6–10 ms read in the frame; a read elsewhere reads the file as
+  before. Nothing changes in the samples, the position or `MusicFinished`. The simulator reads when asked (no thread,
+  no memory). The thread starts at the first streamed `play()` and ends with `nnh::shutdown()`.
 - `preload` (*experimental*): the whole file is read into memory when the track starts (one read), so nothing is read
   while it plays. It costs the file's size on the heap (tag `audio`) until the track ends, twice during a crossfade
   between two preloaded tracks: worth it for an Ogg track (~15 KB per second at 32 kHz stereo), rarely for a WAV. A hot
@@ -286,22 +292,26 @@ The numbers a game weighs (spec 035 AC-12, AC-13). Each comes from a bench case 
 copying), per frame. Each case also logs an `audio parts:` line (the `audio read`, `audio decode` and `audio seek`
 scopes, with the frame of each worst) and an `audio fills:` line (`music::stream_stats()`: whole-buffer fills of a low
 queue and the first one's frame, the fewest frames queued, the most frames decoded in one frame and where, and the
-worst frame of decoding without its reads and seeks), and the bench starts with `audio io:`, one whole-file read of
-the WAV. Lost frames are spec 038's [`profile::FrameMeter`](profile.md) over the case (each frame rounded to whole
+worst frame of decoding without its reads and seeks), an `audio ahead:` line (D75, `music::stream_stats()`: reads
+copied from the read-ahead, those that waited for its read, reads that went to the file and the slowest; all 0 in
+the simulator), and the bench starts with `audio io:`, one whole-file read of the WAV. Lost frames are spec 038's [`profile::FrameMeter`](profile.md) over the case (each frame rounded to whole
 display slots: `lost` = refreshes without a new picture, `stalls` = frames of 3 slots or more); `avg` and `worst` are
 the raw frame times.
 
-The bench judges every case in Development builds (D74). The targets were set from the Old 3DS XL run of 2026-12-09
-and accepted by the maintainer ([review](../reviews/2026-12-09-music-streaming-cost.md)). A case that reads the card
-while it plays reports its lost slots and music worst only: one read call costs 6–10 ms on the 3DS, and step 6 of the
-plan (a read-ahead thread) is the fix still owed. An Ogg track's worst decode frame is one or two packets, up to ~8 ms
-at 32 kHz stereo, so the plan's 4 ms is out of reach without moving decoding off the frame:
+The bench judges every case in Development builds (D74, D75). The targets were set from the Old 3DS XL run of
+2026-12-09 and accepted by the maintainer ([review](../reviews/2026-12-09-music-streaming-cost.md)). The cases that
+read the card while they play were reported only until the read-ahead thread (D75, step 6 of the plan): one read
+call costs 6–10 ms on the 3DS. With it their reads are copies, so they are judged like the preloaded case: an Ogg
+case's music worst is its decoding (one or two packets, up to ~8 ms at 32 kHz stereo, so the plan's 4 ms is out of
+reach without moving decoding off the frame) and the WAV case's a 16 KB copy (2 ms, the plan's line between a copy
+and a read). **The reading cases' targets are to be confirmed by the console run of D75:**
 
 | Case | Slots lost (per 600 frames) | `audio music` worst frame | `audio seek` worst frame | Loops |
 |------|----------------------------:|---------------------------|--------------------------|-------|
 | `mix`, `memory` | 0 | — | — | — |
 | `stream ogg 32k preloaded` | ≤ 1 | ≤ 8.5 ms | ≤ 5 ms | yes |
-| `stream ogg 32k`, `stream wav 32k`, `stream ogg 16k` | reported only, pending step 6 | reported only, pending step 6 | ≤ 5 ms | yes |
+| `stream ogg 32k`, `stream ogg 16k` (D75: to be confirmed) | ≤ 1 | ≤ 8.5 ms | ≤ 5 ms | yes |
+| `stream wav 32k` (D75: to be confirmed) | ≤ 1 | ≤ 2 ms | ≤ 5 ms | yes |
 
 A streamed case runs on until its track has looped once (`stream ogg 32k` loops after 10.7 s, about 645 frames), at
 most three times its frame count, and fails if it never loops; its `audio bench:` line ends with the loop's frame.
@@ -315,9 +325,12 @@ most three times its frame count, and fails if it never loops; its `audio bench:
 | streamed Ogg 16 kHz stereo (`stream ogg 16k`, `music`) | 1.15 ms a frame, worst frame 11.3 ms; 2 slots lost of 598 | 78 µs, worst frame 0.32 ms (2026-12-09; was 1.94, its loop seek 1.09 → 0.07) |
 | track from memory, 32 kHz stereo (`memory`, `music`) | 62.5 µs; 0 slots lost of 598 | 3 µs |
 
-The console column is the run of 2026-12-09 (commit `0472c5d`): no case finished a buffer whole (the low-queue rule
-never fired), the fewest frames queued stayed above the 6,144 mark and no frame decoded more than its budget (667
-frames at 32 kHz).
+The console column is the run of 2026-12-09 (commit `0472c5d`, before D75's read-ahead): no case finished a buffer
+whole (the low-queue rule never fired), the fewest frames queued stayed above the 6,144 mark and no frame decoded more
+than its budget (667 frames at 32 kHz). The reading cases' worst frames there were one read each; D75's console run
+is pending. What the read-ahead costs: 64 KB of the `audio` tag per streamed track while it plays, one thread
+(16 KB stack, created once) and on the 3DS ~0.1 ms of copying per 16 KB read in the frame; the thread's own reads
+run while the main thread works or waits for the display.
 
 What memory saves: a track from memory costs its decoded size (`sound_info(path).bytes`; the example's 12 s stereo
 32 kHz track takes 1,536,000 bytes) instead of an Ogg decoder's ~256 KB while it plays. The first game's evidence on

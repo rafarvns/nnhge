@@ -7,6 +7,7 @@
 
 #include "audio/ogg_reader.hpp"
 #include "audio/wav_stream.hpp"
+#include "nnh/platform/assets.hpp"
 #include "nnh/result.hpp"
 
 namespace nnh::detail {
@@ -43,6 +44,10 @@ public:
 
     /// The track position after `played` frames from its start (loops counted).
     std::uint64_t position_at(std::uint64_t played) const;
+    /// What a file track will read (D75, the platform's read-ahead): from `next` on, and for a looping track the offset
+    /// its reads stop at (`end`) and where they go on (`restart`); no wrap (end = restart = 0) for a track that doesn't
+    /// loop or an Ogg loop point whose page isn't known. All 0 for a memory track.
+    platform::ReadAheadPlan read_ahead_plan() const;
     /// Goes to `frame` of the source (hot reload, spec 031: a reopened track goes on where the old one was).
     Result<void> seek(std::uint64_t frame) { return seek_source(frame); }
 

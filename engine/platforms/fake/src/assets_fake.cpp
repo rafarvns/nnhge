@@ -69,6 +69,7 @@ bool asset_read_at(AssetStream stream, std::uint64_t offset, void* buffer, std::
     }
     const auto* asset = reinterpret_cast<const platform_fake::detail::FakeAsset*>(stream);
     if (asset == nullptr || offset > asset->size) return false;
+    if (platform_fake::detail::read_ahead_read(asset, offset, buffer, size, read)) return true; // D75
     const std::size_t left = asset->size - static_cast<std::size_t>(offset);
     read = size < left ? size : left;
     if (read > 0) std::memcpy(buffer, static_cast<const char*>(asset->data) + offset, read);
@@ -78,6 +79,7 @@ bool asset_read_at(AssetStream stream, std::uint64_t offset, void* buffer, std::
 void asset_close(AssetStream stream) {
     if (stream == 0) return;
     --platform_fake::detail::mutable_state().open_asset_streams;
+    platform_fake::detail::read_ahead_closed(reinterpret_cast<const platform_fake::detail::FakeAsset*>(stream));
     platform_fake::detail::reload_stream_closed(reinterpret_cast<const platform_fake::detail::FakeAsset*>(stream));
 }
 

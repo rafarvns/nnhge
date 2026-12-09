@@ -46,6 +46,7 @@ struct Controls {
     std::int64_t time_step_per_read = 0;     ///< set_time_step_per_read(): ticks_ns() moves the clock after each read
     std::int64_t begin_frame_wait = 0;       ///< set_begin_frame_wait(): begin_frame() moves the clock
     int failing_asset_reads = 0;             ///< fail_next_asset_reads(): asset_read_at() calls left to fail
+    std::size_t read_ahead_bytes = 0;        ///< set_asset_read_ahead_bytes(): what asset_read_ahead_bytes() reports (D75)
 };
 
 State& mutable_state();
@@ -73,6 +74,12 @@ long long fs_copy(const char* path, unsigned char* out, std::size_t capacity);
 /// reload_fake.cpp (spec 031): asset_close() of a stream reload_stream_open() opened frees its slot.
 void reload_stream_closed(const FakeAsset* asset);
 void reload_reset();
+/// read_ahead_fake.cpp (D75): serves asset_read_at() of a stream that reads ahead (then fills its ring). @return false
+/// if `asset` doesn't read ahead (the caller reads it).
+bool read_ahead_read(const FakeAsset* asset, std::uint64_t offset, void* out, std::size_t size, std::size_t& read);
+void read_ahead_closed(const FakeAsset* asset);         ///< asset_close(): the stream stops reading ahead
+void read_ahead_asset_replaced(const FakeAsset* asset); ///< replace_asset(): the ring's bytes are old
+void read_ahead_reset();
 void float_env_reset();       // float_env_fake.cpp (spec 037)
 void float_env_frame_begun(); // float_env_fake.cpp: begin_frame() adds set_float_flags_per_begin_frame()'s flags
 

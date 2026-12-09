@@ -51,6 +51,7 @@ struct FakeVoice {
     platform::VoiceParams params{};
     int starts = 0; ///< voice_start() calls on this voice
     int stops = 0;  ///< voice_stop() calls
+    std::uint32_t position = 0; ///< what voice_position() returns (0 at voice_start(); set_voice_position())
 };
 
 /// A stream of the fake audio output (music, spec 008).
@@ -151,6 +152,8 @@ void set_sample_create_fails(bool fails);
 
 /// A non-looping voice reached its end: voice_playing() returns false from now on.
 void finish_voice(int voice);
+/// The sample frame voice_position() reports for a voice (spec 035): where the "hardware" is.
+void set_voice_position(int voice, std::uint32_t frame);
 
 /// The frames core wrote into a sample (interleaved), or nullptr for a stale handle.
 const std::int16_t* sample_frames(platform::SampleHandle sample);

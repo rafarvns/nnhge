@@ -67,6 +67,21 @@ NNH_TEST(pc_mixer_ramps_gain_changes_over_a_block) {
     CHECK(near(g_out[0], 0.0f));            // ...and holds the new one
 }
 
+NNH_TEST(pc_mixer_voice_position_follows_the_cursor_and_wraps) { // spec 035 FR-7
+    static const std::int16_t frames[] = {1, 2, 3, 4, 5, 6};
+    static const PcSample sample{frames, 6, 1};
+    g_mixer.reset();
+    CHECK(g_mixer.voice_position(2) == 0);
+    g_mixer.voice_start(2, &sample, true, VoiceParams{1.0f, 1.0f, 48000.0f});
+    CHECK(g_mixer.voice_position(2) == 0);
+    g_mixer.mix(g_out, 4);
+    CHECK(g_mixer.voice_position(2) == 4);
+    g_mixer.mix(g_out, 4); // 8 frames of a 6-frame loop
+    CHECK(g_mixer.voice_position(2) == 2);
+    g_mixer.voice_stop(2);
+    CHECK(g_mixer.voice_position(2) == 0);
+}
+
 NNH_TEST(pc_mixer_pause_keeps_the_position_and_stop_ends) {
     static const std::int16_t frames[] = {10, 20, 30, 40};
     static const PcSample sample{frames, 4, 1};

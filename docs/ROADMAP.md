@@ -431,7 +431,13 @@ spec; the order below is a proposal.
      and Linux; pending: the sums and benches on the Old 3DS XL, and a probe of how the console flushes tiny floats). The simulator's
      flush mode is asked for (`NNH_SIM_SUBNORMALS=flush`), not the default, until the maintainer has seen three unit
      tests that differ with it ([plan](../specs/037-deterministic-logic-kit/plan.md#ac-8-report)); part B later
-   - [ ] [035 Audio for speech and mixing](../specs/035-audio-speech-and-mixing/spec.md)
+   - [x] [035 Audio for speech and mixing](../specs/035-audio-speech-and-mixing/spec.md): part A implemented,
+     **console checks pending** (2026-12-07: D60; [plan](../specs/035-audio-speech-and-mixing/plan.md),
+     [tasks](../specs/035-audio-speech-and-mixing/tasks.md)): the `Interface` group, ducks by call and by rule, voice
+     fades and position, `SoundChannel`, music from memory, `audio::sound_info` (experimental parts of
+     [audio](api/audio.md)); `examples/audio` gains a speech page, a self-check (`2611094F`) and a bench; reviewed
+     ([review](reviews/2026-12-07-spec-035.md)) and checked on the PC and Linux; pending: `speech.nnhs` and `bench.nnhs` on the Old 3DS XL (the 60 Hz verdict, the costs for
+     the API page, by ear: a smooth duck, no click); part B (the build converts audio, DSP-ADPCM speech: D61) later
    - [ ] [036 Dialogue lines and cutscene presentation](../specs/036-dialogue-and-cutscenes/spec.md)
    - [ ] [040 3D presentation](../specs/040-3d-presentation/spec.md)
    - [ ] [041 Stereo comfort and depth for 2D](../specs/041-stereo-comfort/spec.md)

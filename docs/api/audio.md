@@ -1,9 +1,15 @@
 # audio — sound effects, music and the mixer
 
-Header: `<nnh/audio.hpp>` · Spec: [008](../../specs/008-audio/spec.md) · Files: [assets.md](assets.md)
+Header: `<nnh/audio.hpp>` · Specs: [008](../../specs/008-audio/spec.md), [035](../../specs/035-audio-speech-and-mixing/spec.md)
+· Files: [assets.md](assets.md)
 
 > Status: **implemented** (spec 008): PC simulator (SDL 3) and 3DS (DSP), verified on an Old 3DS XL
-> (2026-11-18). Example: [`examples/audio`](../../examples/audio/main.cpp).
+> (2026-11-18). Spec 035 part A (the `Interface` group, [ducking](#ducking), [fades and position](#fades-and-position),
+> the [SoundChannel](#one-voice-at-a-time-soundchannel), [music from memory](#music-from-memory),
+> [sound facts](#a-sounds-facts-without-loading-it)): **implemented, console checks pending**.
+> Experimental in 1.x: spec 035's additions (each section says so) may change in a minor release; every change is
+> listed in the [changelog](../../CHANGELOG.md) ([stability.md](stability.md#experimental-in-1x)). Example: [`examples/audio`](../../examples/audio/main.cpp) (the mixer
+> page and the speech page).
 
 Put WAV or Ogg Vorbis files in the game's [assets](assets.md) folder. Load each one once, then play it as
 many times as you like. Every play is a **voice** with its own volume, pan and pitch.
@@ -30,8 +36,18 @@ nnh::audio::set_pitch(engine, 1.0f + speed / 200.0f);
 - Formats: WAV (PCM 8 or 16-bit) and Ogg Vorbis, mono or stereo, 8000–48000 Hz. The **build** checks
   every `.wav`/`.ogg` in the assets folder and fails, naming the file, for anything else (24-bit,
   3 channels, 96 kHz, Opus…; [cmake.md](../tech/cmake.md#common-changes)).
-- A decoded sound is 16-bit and at most **4 MB** (about 65 s of mono at 32 kHz). Longer audio is music
-  (streamed, see [Music](#music)). On the 3DS, 32 kHz or less saves memory; the hardware plays any rate.
+- A decoded sound is 16-bit and at most **`kMaxSoundBytes` = 4,194,304 bytes** (4 MiB). Longer audio is music
+  (streamed, see [Music](#music)). On the 3DS, 32 kHz or less saves memory; the hardware plays any rate. In seconds:
+
+  | Rate | Mono | Stereo |
+  |------|------|--------|
+  | 16 kHz | 131 s | 65 s |
+  | 22.05 kHz | 95 s | 47 s |
+  | 32 kHz | 65 s | 32 s |
+  | 44.1 kHz | 47 s | 23 s |
+  | 48 kHz | 43 s | 21 s |
+
+  `audio::sound_info()` tells a file's decoded size before loading it ([below](#a-sounds-facts-without-loading-it)).
 - Memory: decoded samples live in `Linear` memory (the 3DS DSP reads them), counted under the tag `audio`
   ([memory.md](memory.md)).
 
@@ -56,8 +72,10 @@ nnh::audio::set_pitch(engine, 1.0f + speed / 200.0f);
 
 ## Groups and master volume
 
-Every voice belongs to a group (`PlayOptions::group`): `AudioGroup::Effects` (default), `Music` or
-`Dialogue`. A voice plays at its volume × its group's volume × the master volume.
+Every voice belongs to a group (`PlayOptions::group`): `AudioGroup::Effects` (default), `Music`, `Dialogue` or
+`Interface` (spec 035: menu and HUD sounds, so a pause menu can pause the effects and keep its clicks; appended, so the
+other groups keep their values; `kAudioGroupCount` is 4, it was 3). A voice plays at its volume × its group's volume ×
+its group's [duck](#ducking) × the master volume.
 
 | API | |
 |-----|-|
@@ -100,11 +118,164 @@ nnh::music::stop(0.5f);                                 // fade out, no event
 - Fading the music with a scene transition: `music::stop(transition::seconds(transition::timing().out))` when it
   starts, `music::play(..., {.fade_in = ...in...})` from its `on_covered` ([transition.md](transition.md#music)).
 
+### Music from memory
+
+*Experimental (spec 035).* When streaming costs too much (on an Old 3DS, decoding an Ogg track every frame can cost
+frames; see [Costs](#costs)), load the track once as a `Sound` and play it through the same calls:
+
+```cpp
+nnh::Sound track = std::move(nnh::load_sound("music/stage1").value()); // in a loading screen: decoded once
+nnh::music::play(track, {.fade_in = 0.5f});           // loops at its LOOPSTART tag, like the streamed track
+nnh::music::crossfade("music/boss", 2.0f);             // from memory to streamed (and back) crossfades too
+```
+
+| API | |
+|-----|-|
+| `music::play(sound, options = {})`, `music::crossfade(sound, seconds, options = {})` | every `Options` field and every query (`position()`, `playing()`, `stop(fade)`, pause, volume, the `Music` group and its duck, `MusicFinished`) as for a streamed track |
+
+- The samples are copied into the same stream buffers a streamed track fills (one `memcpy` of a buffer every ~0.13 s
+  at 32 kHz): no file is read and nothing is decoded while it plays. Loop points, crossfades and `position()` are the
+  streamed code, so both behave the same.
+- `loop_start = 0` uses the `LOOPSTART` tag the Sound's Ogg file had.
+- The game keeps the `Sound` alive. Resetting it (or destroying it) stops its music at once, with no `MusicFinished`.
+- The 4 MiB limit of `load_sound` applies: a stereo 32 kHz track up to about 32 s, a mono one about 65 s.
+- Hot reload: a reloaded `Sound` playing as music goes on at the same sample in the new samples (at the loop point when
+  they are shorter), with no event, as a reloaded streamed file does.
+- Errors: `InvalidArgument` (an invalid `Sound`, a loop point past the end), `Unsupported` before `nnh::init()`. A
+  failed call leaves the current music playing.
+
+## Ducking
+
+*Experimental (spec 035).* A **duck** lowers a whole group for a while — the music and the effects while someone
+speaks — without touching the group's volume, which belongs to the player's options screen. A voice plays at voice ×
+group × **duck** × master; `audio::volume(group)` never sees the duck.
+
+```cpp
+// Once (a level's setup): while a Dialogue voice plays, Music goes down to 0.3 and Effects to 0.5.
+nnh::audio::duck_while(nnh::AudioGroup::Dialogue, nnh::AudioGroup::Music, {.level = 0.3f});
+nnh::audio::duck_while(nnh::AudioGroup::Dialogue, nnh::AudioGroup::Effects, {.level = 0.5f});
+// Or by hand (a cutscene):
+nnh::audio::duck(nnh::AudioGroup::Music, {.level = 0.2f, .attack = 0.5f, .hold = 0.0f, .release = 1.0f});
+nnh::audio::release_duck(nnh::AudioGroup::Music);
+```
+
+| API | |
+|-----|-|
+| `audio::duck(group, Duck)` | down to `level` over `attack`, and stays there until `release_duck(group)` |
+| `audio::release_duck(group)` | after `hold`, back to 1 over `release` |
+| `audio::duck_level(group)` | the factor the group plays at now (0..1; 1 when nothing ducks it) |
+| `audio::duck_while(sounding, target, Duck)` | a rule: while any voice of `sounding` plays, duck `target`. At most `kMaxDuckRules` (4); a rule for the same pair replaces it. Errors: `LimitReached`, `InvalidArgument` (a group can't duck itself), `Unsupported` before `init()` |
+| `audio::stop_ducking(sounding, target)` | removes the pair's rule; its duck releases as the rule asked |
+
+`Duck`: `level` (0.3), `attack` (0.15 s), `hold` (0.5 s), `release` (0.5 s); out-of-range levels are clamped.
+
+- **Whole frames.** Times are seconds turned into whole 60 Hz frames when the call is made (`round(seconds × 60)`, at
+  most an hour); the duck moves once per `nnh::frame()`, landing exactly on its level on its last frame, never past
+  it. A call during frame N is seen by the step of frame N + 1: an attack of 12 frames reads its level 12 frames later.
+- **No jumps.** A new request starts from the current value. A rule whose group starts sounding again during its hold
+  or release goes back down from where it is: two lines of a conversation within `hold` never let the music rise.
+- **Holds.** After the last line, the duck stays down for `hold`, then comes back over `release`: 1 again exactly
+  hold + release frames after the frame the last voice ended.
+- **Several ducks on one group**: the lowest wins (the manual duck and every rule that targets it).
+- A rule's group *sounds* while any live, unpaused voice of it plays (its own pause or its group's): pausing the
+  speech releases the duck. Music tracks are not voices, so a rule can't have `Music` as its sounding group.
+- Music ducks too: its streams (and a track from memory) follow the Music group's duck.
+- Under the debug pause (spec 030) ducks and fades hold with the audio and go on from the same value.
+
+## Fades and position
+
+*Experimental (spec 035).* A voice's own volume can move by itself, so a looping ambience or a music-like sound fades
+out over a scene transition (while no scene updates):
+
+| API | |
+|-----|-|
+| `audio::fade(voice, volume, seconds)` | the voice's volume moves to `volume` (0..1) in whole frames, from the next `nnh::frame()`; 0 s: at once |
+| `audio::fade_out(voice, seconds)` | to 0, then the voice stops — no `SoundFinished`, like `stop()` |
+| `audio::position(voice)` | seconds of the clip it has played (a looping voice wraps); 0 for a stale handle |
+
+- Fades run once per `nnh::frame()`, **also during a scene transition**; they wait while the voice or its group is
+  paused, and under the debug pause.
+- A later `set_volume()` or `fade()` on the voice replaces a fade (and a `fade_out`'s stop). A stale handle does nothing.
+- A negative or non-finite time asserts in Debug and Development and counts as 0 in Release.
+- `position()` follows the audio output (the DSP's sample position on the 3DS, the simulator's mixer cursor; the clock
+  × pitch without output). It is for presentation (a subtitle, a meter), **not** part of the "same bits on PC and
+  3DS" promise.
+
+## One voice at a time: SoundChannel
+
+*Experimental (spec 035).* A `SoundChannel` is a small value the game owns that plays at most one voice — radio
+chatter, a narrator, an announcer: a new line replaces the one speaking.
+
+```cpp
+nnh::SoundChannel radio({.cut_fade = 0.03f});  // Dialogue group, priority 192, a 30 ms cut
+radio.play(line1);
+// ... later, line1 still speaking:
+radio.play(line2);                             // line1 fades out over 30 ms, quietly; line2 plays
+```
+
+| API | |
+|-----|-|
+| `SoundChannel(Options)` | `group` (Dialogue), `priority` (192), `cut_fade` (seconds a replaced voice fades out over; 0 cuts at once) |
+| `Voice play(sound, PlayOptions = {})` | plays with the channel's group and priority, replacing its voice; on a paused channel it starts paused; `{}` if dropped (every voice busy) |
+| `stop()`, `set_paused(bool)`, `paused()` | act on its voice; the pause also holds the next voice |
+| `playing()`, `voice()`, `position()` | its voice is live (paused counts); the voice or `{}`; `audio::position(voice())` |
+
+- A replaced voice publishes no `SoundFinished` (with a cut fade, not even if it reaches its end during the fade; its
+  handle stays live until the fade ends). On a paused channel the replaced voice is cut at once: it is silent, so
+  there is nothing to fade. `cut_fade` is a time like any other: negative or NaN asserts in Debug/Development and
+  cuts at once in Release. A voice that plays to its end publishes `SoundFinished` as usual: playing
+  lines one after the other is "on `SoundFinished` for the line's voice, play the next".
+- Destroying the channel doesn't stop its voice. ("Channel" here is never a file's mono/stereo channel count.)
+
+## A sound's facts without loading it
+
+*Experimental (spec 035).* Subtitles, budgets and loading screens need a clip's length and size before (or without)
+loading it:
+
+```cpp
+auto facts = nnh::audio::sound_info("speech/intro");          // by asset path: no audio output or sound slot needed
+if (facts && !facts.value().fits()) NNH_LOG_WARN(game, "intro: %zu bytes: play it as music", facts.value().bytes);
+auto in_a_host_test = nnh::audio::sound_info(bytes, size);    // over a file's bytes: also before nnh::init()
+```
+
+`SoundInfo`: `frames` (samples per channel), `rate` (Hz), `channels` (1 or 2), `bytes` (what `load_sound` takes:
+frames × channels × 2), `seconds`, and `fits()` (`bytes` ≤ `kMaxSoundBytes`).
+
+- It reads a bounded part of the file: a WAV's RIFF and chunk headers (at most 64 chunks), an Ogg Vorbis file's first
+  page and its last page (within 65,307 bytes of the end). Nothing is decoded, nothing is allocated (a 4 KiB static
+  buffer, linked only by games that call it).
+- A damaged file answers `Corrupted`, never a guess: a cut-off file (no end-of-stream page, a `data` chunk past the
+  end), a bad Ogg checksum. Neither WAV nor Ogg, or a format `load_sound` refuses: `Unsupported`. By path also
+  `NotFound`, `InvalidArgument`, and `Unsupported` before `nnh::init()`.
+- For every valid file the facts equal what `load_sound` reports (fuzzed: the `sound_facts` target).
+
+## Costs
+
+The numbers a game weighs (spec 035 AC-12, AC-13). Each comes from a bench case of the example, run with
+`nnh run audio --script examples/audio/tests/bench.nnhs` (five cases of 600 frames with three looping voices:
+`mix` = the track from memory with both ducks always moving, then streamed Ogg 32 kHz, WAV 32 kHz, Ogg 16 kHz, and
+the track from memory with still ducks). `mix` is the `"audio mix"` profile scope (ducks, fades, rules, channels) and
+`music` the `"audio music"` scope (streaming or copying), per frame.
+
+| Case (bench line) | Old 3DS XL | PC simulator (Debug, 2026-12-07) |
+|-------------------|-----------|----------------------------------|
+| ducks, fades, rules (`mix`, `mix` column) | **pending** (target < 0.05 ms) | 3.2 µs |
+| streamed Ogg 32 kHz stereo (`stream ogg 32k`, `music`) | **pending** | 120 µs |
+| streamed WAV 32 kHz stereo (`stream wav 32k`, `music`) | **pending** | 22 µs |
+| streamed Ogg 16 kHz stereo (`stream ogg 16k`, `music`) | **pending** | 58 µs |
+| track from memory, 32 kHz stereo (`memory`, `music`) | **pending** | 3 µs |
+
+What memory saves: a track from memory costs its decoded size (`sound_info(path).bytes`; the example's 12 s stereo
+32 kHz track takes 1,536,000 bytes) instead of an Ogg decoder's ~256 KB while it plays. The first game's evidence on
+an Old 3DS XL (spec 035, constraint II): streamed Ogg 32 kHz missed 98 vsyncs in 600 frames, WAV 32 kHz 220, Ogg
+16 kHz 93; the same stage ran at 60 Hz with its three tracks in memory. The console columns are filled by the console
+run (pending).
+
 ## Events
 
 | Event | When | Payload |
 |-------|------|---------|
-| `nnh::SoundFinished` | in `nnh::frame()`, after a voice played to its end (not after `stop()`, nor when replaced) | `Voice voice` |
+| `nnh::SoundFinished` | in `nnh::frame()`, after a voice played to its end (not after `stop()`, `fade_out()`, nor when replaced, by a full mixer or a `SoundChannel`) | `Voice voice` |
 | `nnh::MusicFinished` | in `nnh::frame()`, after a track that doesn't loop has played its last frame (not after `stop()`, `play()` replacing it, or a crossfade fading it out) | — |
 
 ```cpp
@@ -119,7 +290,8 @@ A 3DS without its DSP firmware (`sdmc:/3ds/dspfirm.cdc`, dumped once by the user
 sound device still runs the game: `init()` succeeds, the reason is logged once, `audio::available()` is
 false, and everything above keeps working **silently**. Sounds load, voices play and end on time (by the
 clock), music keeps time (its `position()` advances, loops wrap) and `SoundFinished`/`MusicFinished`
-are published as usual. Games need no special case.
+are published as usual. Ducks, rules, fades and channels advance as they would with output, `position()` follows the
+clock, and `sound_info()` reads files. Games need no special case.
 
 ## Capacities and errors
 
@@ -132,7 +304,7 @@ about 40 bytes each).
 | `InvalidArgument` | the path breaks the [asset path rules](assets.md#paths), or is null; a `loop_start` past the end |
 | `Unsupported` | another encoding, bit depth, channel count or rate; or called before `nnh::init()` |
 | `Corrupted` | the file is damaged |
-| `LimitReached` | `max_sounds` are loaded, or the decoded sound is over 4 MB |
+| `LimitReached` | `max_sounds` are loaded, or the decoded sound is over `kMaxSoundBytes` (the message gives both sizes: `4194308 B > limit 4194304 B: "sfx/huge"`) |
 | `OutOfMemory` | no memory to decode or for the samples |
 
 ## Hot reload (spec 031)
@@ -146,4 +318,6 @@ Music playing from a reloaded file goes on in the new file from the sample it ha
 ends, when the new file is shorter); what is already queued in the platform's buffers (a fraction of a second) plays out
 first; `music::position()`, the volume and a fade or crossfade go on unchanged. The new file is checked at prepare (its
 header and the track's loop point): one that isn't a valid track refuses the batch and the old track plays on. A
-crossfade's outgoing track reloads the same way. See [assets.md](assets.md#hot-reload).
+crossfade's outgoing track reloads the same way. A `Sound` playing as [music from memory](#music-from-memory) follows
+music's rule, not the voices': it goes on at the same sample in the new samples, with no event (spec 035 Q10). See
+[assets.md](assets.md#hot-reload).

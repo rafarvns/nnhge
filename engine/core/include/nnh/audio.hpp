@@ -9,16 +9,45 @@
 /// nnh::Sound sound = std::move(jump.value());
 /// nnh::audio::play(sound, {.volume = 0.8f, .pan = -0.5f});
 /// @endcode
+///
+/// Experimental in 1.x (docs/api/stability.md): spec 035's additions — the Interface group, ducks and duck rules,
+/// voice fades and position, SoundChannel, music from memory, sound_info/SoundInfo/kMaxSoundBytes. The rest is stable.
 
+#include <cstddef>
 #include <cstdint>
 
 #include "nnh/result.hpp"
 
 namespace nnh {
 
-/// Mixer groups: each sound plays in one; the final volume is voice × group × master.
-enum class AudioGroup : std::uint8_t { Effects, Music, Dialogue };
-inline constexpr int kAudioGroupCount = 3;
+/// Mixer groups: each sound plays in one; the final volume is voice × group × duck × master.
+/// Interface (spec 035, experimental) is for menu and HUD sounds: pause the effects, keep the clicks.
+enum class AudioGroup : std::uint8_t { Effects, Music, Dialogue, Interface };
+inline constexpr int kAudioGroupCount = 4; ///< 3 before spec 035 (Interface appended: old values unchanged)
+
+/// The largest sound load_sound() decodes, in bytes of 16-bit samples: 4 MiB, about 65 s mono or 32 s stereo
+/// at 32 kHz (spec 035 FR-10). Longer audio is music (streamed).
+inline constexpr std::size_t kMaxSoundBytes = 4u * 1024 * 1024;
+
+/// What a sound file holds, read without decoding it (audio::sound_info, spec 035 FR-9; experimental).
+struct SoundInfo {
+    std::uint32_t frames = 0; ///< sample frames (samples per channel)
+    std::uint32_t rate = 0;   ///< Hz
+    int channels = 0;         ///< channel count: 1 or 2
+    std::size_t bytes = 0;    ///< the memory load_sound() takes for it (16-bit: frames × channels × 2)
+    float seconds = 0.0f;     ///< frames / rate
+    bool fits() const { return bytes > 0 && bytes <= kMaxSoundBytes; }
+};
+
+/// How a group ducks (spec 035 FR-2, FR-3; experimental). Times in seconds, turned into whole 60 Hz frames when the
+/// call is made (round(seconds × 60), at most an hour).
+struct Duck {
+    float level = 0.3f;   ///< 0..1: the factor the group moves to
+    float attack = 0.15f; ///< seconds to reach `level`
+    float hold = 0.5f;    ///< seconds it stays down after the release is asked
+    float release = 0.5f; ///< seconds back to 1 after the hold
+};
+inline constexpr int kMaxDuckRules = 4;
 
 /// A sound decoded into memory (16-bit samples). Move-only; freed when destroyed or reset() — voices
 /// still playing it stop first. Harmless after nnh::shutdown() (it just becomes invalid).
@@ -47,7 +76,7 @@ private:
 /// sfx/jump.ogg. WAV: PCM 8 or 16-bit; both mono or stereo, 8000–48000 Hz (the build checks this).
 /// Load time only (decodes the whole file; use music for long tracks).
 /// Errors: NotFound, InvalidArgument (bad path), Unsupported (format), Corrupted, OutOfMemory,
-/// LimitReached (AppConfig::audio.max_sounds loaded, or longer than 4 MB decoded), Unsupported before init().
+/// LimitReached (AppConfig::audio.max_sounds loaded, or over kMaxSoundBytes decoded), Unsupported before init().
 Result<Sound> load_sound(const char* path);
 
 /// One playing instance of a sound. A value: copy it freely; once the voice ends (or was stopped or
@@ -98,7 +127,74 @@ bool paused(AudioGroup group);
 /// device): everything still works — loads, voices, events — silently. The reason is logged once.
 bool available();
 
+// --- Spec 035 (experimental): fades, position, ducking, sound facts -----------------------------------------------
+
+/// Moves a voice's own volume to `volume` (0..1) in whole frames, from the next nnh::frame(); also during a scene
+/// transition. Waits while the voice or its group is paused (and under the debug pause). A later set_volume() or
+/// fade() on the voice replaces it. A stale handle does nothing.
+void fade(Voice voice, float volume, float seconds);
+/// Fades to 0, then stops the voice (no SoundFinished, like stop()).
+void fade_out(Voice voice, float seconds);
+/// Seconds of the clip a voice has played (looping voices wrap); 0 for a stale handle. Follows the audio output:
+/// for presentation (a subtitle, a meter), not part of the "same bits everywhere" promise.
+float position(Voice voice);
+
+/// Ducks a group: down to duck.level over duck.attack, until release_duck(). The duck multiplies the group
+/// (voice × group × duck × master); set_volume(group) and volume(group) never see it. Music ducks its streams.
+void duck(AudioGroup group, const Duck& duck);
+/// After the duck's hold, back to 1 over its release.
+void release_duck(AudioGroup group);
+/// The group's current duck factor (the lowest of its ducks and rules), 0..1; 1 when nothing ducks it.
+float duck_level(AudioGroup group);
+/// While any voice of `sounding` plays (paused voices don't count), duck `target` (music tracks are not voices).
+/// A rule for the same pair is replaced. Seen from the next nnh::frame(). Errors: LimitReached (kMaxDuckRules
+/// rules), InvalidArgument (sounding == target), Unsupported before init().
+Result<void> duck_while(AudioGroup sounding, AudioGroup target, const Duck& duck);
+/// Removes the pair's rule; its duck releases as the rule asked (hold, then release).
+void stop_ducking(AudioGroup sounding, AudioGroup target);
+
+/// A sound's facts without loading it, by asset path ("speech/line1" → .wav, else .ogg): reads a bounded part of the
+/// file; needs the assets, not audio output or a sound slot. Errors: NotFound, InvalidArgument, Unsupported (format),
+/// Corrupted (never a guess), Unsupported before nnh::init().
+Result<SoundInfo> sound_info(const char* path);
+/// The same over a file's bytes (a WAV or Ogg Vorbis file): a pure function, also before nnh::init() (host tests).
+Result<SoundInfo> sound_info(const void* bytes, std::size_t size);
+
 } // namespace audio
+
+/// Plays at most one voice (spec 035 FR-6; experimental): play() on a sounding channel replaces its voice. A value
+/// the game owns; destroying it does not stop its voice. ("Channel" is never a file's channel count.)
+/// @code
+/// nnh::SoundChannel radio({.cut_fade = 0.03f});
+/// radio.play(line1);            // Dialogue group, priority 192
+/// radio.play(line2);            // line1 fades out over 30 ms, quietly; line2 plays
+/// @endcode
+class SoundChannel {
+public:
+    struct Options {
+        AudioGroup group = AudioGroup::Dialogue;
+        std::uint8_t priority = 192;
+        float cut_fade = 0.0f; ///< seconds a replaced voice fades out over before it stops (0: cut at once)
+    };
+    SoundChannel() = default;
+    explicit SoundChannel(const Options& options) : options_(options) {}
+
+    /// Plays `sound` with `options` (its group and priority are the channel's), replacing the voice it plays (no
+    /// SoundFinished for that one; with a cut fade its handle stays live until the fade ends). On a paused channel
+    /// the new voice starts paused and the replaced one is cut at once (it is silent: no fade). @return the voice, or {} if it was dropped (every voice busy).
+    Voice play(const Sound& sound, PlayOptions options = {});
+    void stop();
+    void set_paused(bool paused);
+    bool paused() const { return paused_; }
+    bool playing() const;   ///< its voice is live (a paused voice is playing)
+    Voice voice() const;    ///< {} when nothing plays
+    float position() const; ///< audio::position(voice())
+
+private:
+    Options options_{};
+    Voice voice_{};
+    bool paused_ = false;
+};
 
 /// Published in nnh::frame() when a track that doesn't loop has played to its end (not for stop(), a
 /// replaced track or the one a crossfade fades out).
@@ -138,6 +234,14 @@ void set_volume(float volume);
 bool playing();
 /// Seconds into the current track (loops wrap back to the loop point); 0 without music.
 float position();
+
+/// Music from memory (spec 035 FR-8; experimental): a Sound the game holds, with every option and query of a streamed
+/// track (loop points; loop_start 0 = the LOOPSTART tag its Ogg file had; crossfades to and from streamed tracks).
+/// No file is read while it plays. The game keeps the Sound alive; resetting it stops the music (no MusicFinished);
+/// a hot reload of its file goes on at the same sample. Errors: InvalidArgument (an invalid Sound, a loop point past
+/// the end), Unsupported before init().
+Result<void> play(const Sound& sound, const Options& options = {});
+Result<void> crossfade(const Sound& sound, float seconds, const Options& options = {});
 
 } // namespace music
 } // namespace nnh

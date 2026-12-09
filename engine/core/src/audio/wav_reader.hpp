@@ -29,4 +29,8 @@ struct WavFormat {
 /// channel count or rate), InvalidArgument (`size` > `file_size`).
 Result<WavFormat> parse_wav(const void* bytes, std::size_t size, std::size_t file_size);
 
+/// Checks a `fmt ` chunk's payload (`size` bytes at `p`) and fills the format fields of `out` (channels, bits,
+/// rate): the rules parse_wav applies, shared with the facts reader (spec 035). Errors as parse_wav's.
+Result<void> read_wav_fmt(const std::uint8_t* p, std::size_t size, WavFormat& out);
+
 } // namespace nnh::detail

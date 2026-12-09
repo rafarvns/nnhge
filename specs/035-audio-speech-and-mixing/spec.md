@@ -1,6 +1,10 @@
 # Spec 035: Audio for speech and mixing
 
-Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions: each is decided, with its reason, when this spec's plan is written)
+Status: **part A implemented, console checks pending** (2026-12-07: built, independently
+[reviewed](../../docs/reviews/2026-12-07-spec-035.md) and checked on the PC and Linux; the console runs of stage 9 wait
+for the maintainer); part B (the build side) later. Approved 2026-12-07 (the maintainer approved specs 035–042 together
+and delegated the order and the open questions); the twelve open questions decided the same day, with the
+[plan](plan.md) (D60, D61) and the [tasks](tasks.md)
 Author: NNHGE maintainers · Date: 2026-12-07
 Depends on: [spec 008](../008-audio/spec.md) (sounds, voices, groups, streamed music, the silent fallback),
 [spec 007](../007-assets-and-romfs/spec.md) (the assets folder and the build's checks),
@@ -212,36 +216,107 @@ lets **the build resample, mix down and size-check** its audio.
 
 ## Open questions
 
-- [ ] **Q1 Groups.** One or two more fixed groups (`Interface`, and perhaps one for ambience), or a small number of
+All twelve were decided on 2026-12-07: the maintainer delegated them with the approval. Each answer is the spec's
+own recommendation where it had one, else the smallest choice that satisfies the requirements. The design behind
+them is in [plan.md](plan.md) (D60, D61); the answers he may want to revisit are gathered under "For the
+maintainer" below.
+
+- [x] **Q1 Groups.** One or two more fixed groups (`Interface`, and perhaps one for ambience), or a small number of
   game-defined groups (for example 8, named by the game's own enum)? Recommendation: fixed names; simpler to
   document and to save in options. Note that the first game put its menu sounds in `Dialogue` because effects were
   paused and ducked. Two limits on the names: `Dialogue` already is the speech group, and `Voice` is the type of
   a playing instance, so a group cannot be called that. A game that sized an array by `kAudioGroupCount` gets the
   new size when it is rebuilt.
-- [ ] **Q2 One spec or two.** Part B (the build side) is separable and touches `nnh-assetc` and `nnh_add_game()`,
+  **Decided (2026-12-07, delegated by the maintainer):** fixed names, and one more group:
+  `AudioGroup::Interface`, appended after `Dialogue` (value 3), so `kAudioGroupCount` becomes 4 and the stored
+  values of the three groups do not move. Why: the recommendation, and the smallest set that satisfies FR-5 (the
+  evidence asks for an interface group; speech already has `Dialogue`). An ambience group is one more enumerator
+  later, an additive change.
+- [x] **Q2 One spec or two.** Part B (the build side) is separable and touches `nnh-assetc` and `nnh_add_game()`,
   not the mixer. Keep it here, or move it to its own spec after this one? Recommendation: one spec, two parts with
   their own console runs, as spec 026 did.
-- [ ] **Q3 Duck rules or game-driven only.** FR-3's rules ("while S sounds, duck T") or only FR-2 (the game calls
+  **Decided (2026-12-07, delegated by the maintainer):** one spec, two parts. Part A (FR-1 to FR-12 and FR-16, which
+  FR-9 serves) is built now; part B (FR-13 to FR-15) later, with its own console run. Why: the recommendation; part
+  A is the mixer the next spec (036) needs, and part B waits for Q4's console spike.
+- [x] **Q3 Duck rules or game-driven only.** FR-3's rules ("while S sounds, duck T") or only FR-2 (the game calls
   duck and release itself, for example from spec 036)? Recommendation: both; rules are what most games want, and a
   limit of 4 rules.
-- [ ] **Q4 The compressed format.** IMA ADPCM, the console's native ADPCM, or keeping Ogg and decoding at play time
+  **Decided (2026-12-07, delegated by the maintainer):** both, at most `kMaxDuckRules = 4` rules. A rule is named by
+  its pair of groups (adding a rule for a pair that has one replaces it; removing names the pair), so there is no
+  handle to keep. A rule's source counts voices only (the music tracks are not voices). Why: the recommendation;
+  naming by pair is the smallest interface that lets a rule be removed.
+- [x] **Q4 The compressed format.** IMA ADPCM, the console's native ADPCM, or keeping Ogg and decoding at play time
   on a voice? What ratio is the target (about 4:1 would bring the first game's speech from 9.6 MB to about 2.4 MB)?
   Needs a console spike before the plan.
-- [ ] **Q5 Lengths at build time.** Is FR-9 enough, or should a `SoundRef` in a data asset carry its length, or the
+  **Decided (2026-12-07, delegated by the maintainer; part B):** the console's native format, DSP-ADPCM, mono (the
+  only ADPCM layout libctru's `ndsp` plays: `NDSP_FORMAT_MONO_ADPCM`): 8 bytes per 14 sample frames, so 0.29 of the
+  16-bit size (the first game's 9.6 MB of speech would take about 2.7 MB); the target in AC-10 is "at most 0.3". A
+  compressed folder is mixed down to mono. The encoder is written for the engine (zlib) from the format's public
+  description, and core's decoder is shared by the simulator, the fake platform and FR-9. Why: the hardware decodes
+  it for free, which no other format gives the Old 3DS. **The measured fallback:** the code works either way. The
+  safe variant comes first: every platform decodes a compressed clip to 16-bit at load (correct everywhere, no
+  saving). Playing it natively on the 3DS is a switch in the 3DS platform, turned on only after the console spike
+  (`examples/audio/tests/adpcm.nnhs`: loops, pitch, pause and a long clip, judged yes or no) passes.
+- [x] **Q5 Lengths at build time.** Is FR-9 enough, or should a `SoundRef` in a data asset carry its length, or the
   build generate a table? The first game needed lengths in pure code that runs in host tests without the engine.
-- [ ] **Q6 The streaming fix.** Part of this spec (as a requirement with a console target), or a separate fix?
-- [ ] **Q7 Units of time.** Seconds as `music::Options::fade_in` uses, or frames as transitions and tweens use?
+  **Decided (2026-12-07, delegated by the maintainer):** FR-9 is enough, in two forms: `audio::sound_info(path)`
+  through the assets (no audio output or sound slot needed) and `audio::sound_info(bytes, size)`, a pure function
+  over a file's bytes that a host test calls without `nnh::init()`. No length in data assets, no generated table.
+  Why: the smallest answer to FR-16; a length stored by the build could disagree with the file a hot reload brings.
+- [x] **Q6 The streaming fix.** Part of this spec (as a requirement with a console target), or a separate fix?
+  **Decided (2026-12-07, delegated by the maintainer):** a separate fix, tracked with FB-048 (the non-goal stands).
+  This spec only measures today's cost (AC-13). Why: it needs no API, and FR-8 already gives a game the way out.
+- [x] **Q7 Units of time.** Seconds as `music::Options::fade_in` uses, or frames as transitions and tweens use?
   Recommendation: seconds in the API for consistency with music, rounded to whole frames and documented.
-- [ ] **Q8 Music from memory: the shape.** An overload that takes a `Sound`, or an option on `music::play(path)`
+  **Decided (2026-12-07, delegated by the maintainer):** seconds in the API, turned into whole 60 Hz frames when the
+  call is made (`round(seconds × 60)`, at most one hour); every duck and voice fade then moves in whole frames,
+  one step per `nnh::frame()`. The existing music fades keep their behaviour (wall-clock seconds, spec 008). Why:
+  the recommendation; whole frames make AC-1's exact frame counts and spec 036's timing deterministic.
+- [x] **Q8 Music from memory: the shape.** An overload that takes a `Sound`, or an option on `music::play(path)`
   that loads the whole track and owns it? The second is simpler for the game; the first lets it preload.
-- [ ] **Q9 When.** Before `v1.0.0` or in a 1.x minor release? Everything here is additive either way.
-- [ ] **Q10 Music from memory and hot reload.** Spec 031 stops the voices of a reloaded `Sound` (each with its
+  **Decided (2026-12-07, delegated by the maintainer):** overloads `music::play(const Sound&, options)` and
+  `music::crossfade(const Sound&, seconds, options)`; the `Sound` comes from `load_sound` (so the 4 MB limit of FR-10
+  applies) and keeps the `LOOPSTART` tag of its Ogg file. Why: preloading is the point (the first game's Ogg track
+  took 2.6 s to decode on the Old 3DS: that belongs in a loading screen), and an overload owns nothing new.
+- [x] **Q9 When.** Before `v1.0.0` or in a 1.x minor release? Everything here is additive either way.
+  **Decided (2026-12-07, delegated by the maintainer):** part A lands when it is built and checked, whether
+  `v1.0.0` is tagged first or not; part B in a later minor release. Nothing waits for the other. Why: additive and
+  born experimental, so the timing changes no promise.
+- [x] **Q10 Music from memory and hot reload.** Spec 031 stops the voices of a reloaded `Sound` (each with its
   `SoundFinished`) and lets reloaded streamed music go on at the same sample. Which of the two does a `Sound`
   playing as music (FR-8) follow when its file is reloaded?
-- [ ] **Q11 Fades and ducks under spec 030's pause.** FR-4 is written to agree with what spec 030 documents (the
+  **Decided (2026-12-07, delegated by the maintainer):** music's rule: the track goes on at the same sample in the
+  new data (at the loop point, or its end, when the new data is shorter), with no event. Why: it plays through the
+  music interface, and a game listening for `MusicFinished` must not see a reload as an end.
+- [x] **Q11 Fades and ducks under spec 030's pause.** FR-4 is written to agree with what spec 030 documents (the
   audio holds, so fades and ducks hold). The other way (they run on while the frame is held) would change spec
   030's "audio holds". Which one?
-- [ ] **Q12 The class of the build keywords.** The stability page has no experimental class for
+  **Decided (2026-12-07, delegated by the maintainer):** they hold, as FR-2 and FR-4 say. Why: spec 030 documents
+  "audio holds", and the held ticks never run the audio's frame step, so holding is also what costs nothing.
+- [x] **Q12 The class of the build keywords.** The stability page has no experimental class for
   `nnh_add_game()` keywords: are part B's keywords stable from their first release (their spelling is then final
   for 1.x), or does the page gain "experimental keywords"? The same question stands in specs 038, 041 and 042 for
   script commands, `nnh` options and data field kinds; one answer should serve all four.
+  **Decided (2026-12-07, delegated by the maintainer):** stable from the release that ships them; the stability page
+  gains no new class, and each such addition is named for review in its plan before it lands. The same answer
+  serves specs 038, 041 and 042 (spec 037 added no script command). Why: the smallest change to the promise; a class
+  for tool surfaces would need its own rules for every tool. Part A adds no keyword, script command or `nnh` option.
+
+## For the maintainer
+
+Decisions taken for you that you may want to look at again (the header's additions stay experimental, so each is
+cheap to change):
+
+1. **One new group, `Interface`** (Q1), not an ambience group too; `kAudioGroupCount` becomes 4.
+2. **Duck rules are named by their pair of groups** (Q3): `audio::duck_while(Dialogue, Music, {...})` and
+   `audio::stop_ducking(Dialogue, Music)`; at most 4.
+3. **Times in seconds, moved in whole 60 Hz frames** (Q7); music's own fades stay wall-clock as spec 008 made them.
+4. **Music from memory is an overload taking a `Sound`** (Q8), so the 4 MB limit of `load_sound` applies to it (a
+   stereo track at 32 kHz up to about 32 s, a mono one about 65 s). Raising the limit is one constant.
+5. **A reloaded `Sound` playing as music goes on** like streamed music (Q10).
+6. **Part B waits** (Q2, Q9): resampling, mix-down, the build's size report and compressed speech are not built now.
+   Its format is DSP-ADPCM mono (Q4), played natively on the 3DS only after a console spike you judge by ear.
+7. **New build keywords are stable from their first release** (Q12); the same answer is meant for specs 038, 041
+   and 042.
+8. **Pending on the console** (you only press Y): `examples/audio/tests/speech.nnhs` (the 60 Hz verdict, the ducks
+   and the channel, by ear: a smooth duck, no click) and the streamed-music costs per format for the API page.

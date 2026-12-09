@@ -1,8 +1,8 @@
 nnh_add_game(audio
-    SOURCES main.cpp
+    SOURCES main.cpp mixer_scene.cpp speech_scene.cpp check_scene.cpp bench_scene.cpp
     ASSETS assets
     TITLE "NNHGE Audio"
-    DESCRIPTION "Sound effects, streamed music and the mixer"
+    DESCRIPTION "Sound effects, streamed music, speech and the mixer"
     AUTHOR "NNHGE contributors"
     VERSION 1.0.0
     ICON icon.png                              # art from make_art.py

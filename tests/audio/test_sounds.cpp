@@ -129,6 +129,34 @@ NNH_TEST(sound_errors_are_reported) {
     CHECK(nnh::load_sound("sfx/jump").error().code == ErrorCode::Unsupported); // before init
 }
 
+NNH_TEST(an_ogg_larger_than_the_decoders_input_loads_whole) {
+    // Regression (found by ASan, 2026-12-07): decoding an Ogg file larger than the decoder's 16 KB input buffer read its
+    // byte source after the source's scope had ended. 21 KB, 16 s of mono at 22.05 kHz: decoded whole.
+    nnh::shutdown();
+    fake::reset();
+    static std::uint8_t file[32 * 1024];
+    const std::size_t size = audio_test::load_fixture("sweep_mono_22k.ogg", file, sizeof file);
+    CHECK(size > nnh::detail::OggDecoder::kInputBytes);
+    static constexpr char kOggIndex[] = "music/long.ogg\n";
+    fake::add_asset(".nnh_assets", kOggIndex, sizeof kOggIndex - 1);
+    fake::add_asset("music/long.ogg", file, size);
+    CHECK(nnh::init());
+    auto sound = nnh::load_sound("music/long");
+    CHECK(sound.ok() && sound.value().duration() > 15.9f && sound.value().duration() < 16.1f);
+    nnh::shutdown();
+}
+
+NNH_TEST(load_sound_limit_message_names_both_sizes) { // spec 035 FR-10
+    start();
+    auto huge = nnh::load_sound("sfx/huge");
+    CHECK(huge.error().code == ErrorCode::LimitReached);
+    CHECK(std::strstr(huge.error().message, "4194308") != nullptr); // 2 M + 2 frames, 16-bit mono
+    CHECK(std::strstr(huge.error().message, "4194304") != nullptr); // kMaxSoundBytes
+    auto facts = nnh::audio::sound_info("sfx/huge"); // what a loading screen asks first
+    CHECK(facts.ok() && facts.value().bytes == 4194308 && !facts.value().fits());
+    nnh::shutdown();
+}
+
 NNH_TEST(the_sound_table_has_a_limit) {
     start({.audio = {.max_sounds = 2}});
     auto a = nnh::load_sound("sfx/jump");

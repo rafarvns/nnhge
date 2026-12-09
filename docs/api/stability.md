@@ -71,7 +71,8 @@ Parts no real game used before 1.0. An experimental part says so in its header c
 (`Experimental in 1.x`); it may change in a minor release, and every such change is listed under `### Experimental` in
 the changelog's notes for that release. It becomes stable in a minor release, by a changelog entry and an edit of this
 page, never silently. Today: 3D (`<nnh/mesh.hpp>`, `<nnh/gfx3d.hpp>`), live values (`<nnh/live.hpp>`), the hot-reload
-queries of `<nnh/assets.hpp>` and the deterministic game-logic kit (`<nnh/random.hpp>`, `<nnh/checksum.hpp>`,
+queries of `<nnh/assets.hpp>`, spec 035's mixer additions to `<nnh/audio.hpp>` (ducks, fades, the channel, music from
+memory, sound facts, the Interface group) and the deterministic game-logic kit (`<nnh/random.hpp>`, `<nnh/checksum.hpp>`,
 `<nnh/smooth.hpp>`, `<nnh/step_clock.hpp>`, `<nnh/logic3d.hpp>`, `<nnh/floats.hpp>`).
 
 ## Deprecation
@@ -110,7 +111,7 @@ marker fails the check.
 | `<nnh/app.hpp>` | stable | [app.md](app.md) |  |
 | `<nnh/assert.hpp>` | stable | [assert.md](assert.md) |  |
 | `<nnh/assets.hpp>` | stable with experimental parts | [assets.md](assets.md) | the hot-reload queries `reload_count()`, `reloaded()`, `reloaded_paths()` and `AssetsReloaded` are experimental (spec 031); the rest is stable |
-| `<nnh/audio.hpp>` | stable | [audio.md](audio.md) |  |
+| `<nnh/audio.hpp>` | stable with experimental parts | [audio.md](audio.md) | spec 035's additions are experimental: `AudioGroup::Interface` (and `kAudioGroupCount` 4), `Duck`, `duck`/`release_duck`/`duck_level`/`duck_while`/`stop_ducking`, `fade`/`fade_out`/`position`, `SoundChannel`, `music::play`/`crossfade` with a `Sound`, `sound_info`/`SoundInfo`/`kMaxSoundBytes`/`kMaxDuckRules`; the rest is stable |
 | `<nnh/build.hpp>` | stable | [build.md](build.md) |  |
 | `<nnh/camera.hpp>` | stable | [camera.md](camera.md) |  |
 | `<nnh/checksum.hpp>` | experimental | [checksum.md](checksum.md) | the deterministic game-logic kit (spec 037): no game has used the public form before 1.0 |

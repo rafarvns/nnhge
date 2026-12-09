@@ -83,7 +83,18 @@ debug text uses it too ([api/text.md](docs/api/text.md)). Assets (spec 007; demo
 assets), `audio::play` voices with volume/pan/pitch/priority, groups and master, `SoundFinished`; streamed
 `music::play`/`crossfade` with loop points and fades, `MusicFinished`; Ogg via
 vendored `third_party/stb_vorbis`; PC output via SDL 3 + a software mixer, 3DS via ndsp; demo
-`examples/audio` ([api/audio.md](docs/api/audio.md)). Collision and tilemaps (spec 012, implemented; demo
+`examples/audio` ([api/audio.md](docs/api/audio.md)).
+Audio for speech and mixing (spec 035 part A, implemented, Linux checks passed, **console checks pending**; D60;
+experimental parts of `<nnh/audio.hpp>`; demo `examples/audio`'s speech page): `AudioGroup::Interface`
+(`kAudioGroupCount` 4); a duck factor per group apart from its volume (voice × group × duck × master) — `audio::duck`/
+`release_duck`/`duck_level` and rules `duck_while(sounding, target, Duck)`/`stop_ducking` (≤ `kMaxDuckRules` 4, by
+pair, lowest wins, paused voices don't sound); `Duck` times in seconds → whole 60 Hz frames (`src/audio/ramp.hpp`,
+`duck.*`), stepped by `mix_frame.cpp` (`"audio mix"` scope, registered on first use) also during transitions, held
+under the debug pause; `audio::fade`/`fade_out` (no event), `audio::position` (contract `voice_position()`);
+`SoundChannel` (one voice, quiet replacement with `cut_fade`); `music::play/crossfade(const Sound&)` (a memory source of
+`MusicTrack`, `music_memory.cpp`; reset stops it quietly, reload goes on at the same sample); `audio::sound_info(path |
+bytes)` (`sound_facts.cpp`, bounded, fuzz target `fuzz_sound_facts`); `kMaxSoundBytes` public; self-check `2611094F`.
+Collision and tilemaps (spec 012, implemented; demo
 `examples/platformer`): `<nnh/collision.hpp>` (pure, only `<nnh/math.hpp>`) — box queries, `collision::move`
 through a `Grid` the game describes (its own `Cell` array or a callback; solid and one-way cells, no tunnelling),
 `contacts`, `cells_touching` ([api/collision.md](docs/api/collision.md)); `<nnh/tilemap.hpp>` — `Tilemap::create`
@@ -375,6 +386,9 @@ build/pc-debug/tools/nnh/nnh run platformer [--pc] --script examples/platformer/
 TRANSITIONS_SHOT=iris NNH_EXIT_AFTER_FRAMES=40 NNH_SCREENSHOT=build/iris.png build/pc-debug/examples/transitions/transitions.exe   # fade|wipe|split|blinds|iris|diamond|curtain|tall|loading
 build/pc-debug/tools/nnh/nnh run prefabs [--pc] --script examples/prefabs/tests/check.nnhs  # room, touch spawns, self-check 7BB7901E, bench
 build/pc-debug/tools/nnh/nnh run hierarchy [--pc] --script examples/hierarchy/tests/check.nnhs  # yard, self-check 23DB5C36, bench
+build/pc-debug/tools/nnh/nnh run audio [--pc] --script examples/audio/tests/speech.nnhs   # speech page: ducks, channel, pause, self-check 2611094F
+build/pc-debug/tools/nnh/nnh run audio [--pc] --script examples/audio/tests/bench.nnhs    # mix, streamed formats, memory (60 Hz judged in Development)
+AUDIO_DEMO=speech NNH_EXIT_AFTER_FRAMES=60 NNH_SCREENSHOT=build/speech.png build/pc-debug/examples/audio/audio.exe   # mixer (default)|speech|check|bench
 build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/check.nnhs   # 3D: self-check A3BF4EDF, probe pixels, to_screen
 MODELS_DEMO=check NNH_EXIT_AFTER_FRAMES=70 build/pc-debug/examples/models/models.exe     # showcase (default)|check|bench|smoke
 UI_SHOT=options NNH_EXIT_AFTER_FRAMES=30 NNH_SCREENSHOT=build/ui.png build/pc-debug/examples/ui/ui.exe   # title|options|list|grid|dialog|modal|theme2

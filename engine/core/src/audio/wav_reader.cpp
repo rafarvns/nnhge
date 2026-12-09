@@ -12,8 +12,9 @@ std::uint32_t u32(const std::uint8_t* p) { return u16(p) | u16(p + 2) << 16; }
 constexpr std::uint32_t kPcm = 1;
 constexpr std::uint32_t kExtensible = 0xFFFE;
 
-/// Checks the `fmt ` payload (`size` bytes at `p`) and fills the format fields of `out`.
-Result<void> read_fmt(const std::uint8_t* p, std::size_t size, WavFormat& out) {
+} // namespace
+
+Result<void> read_wav_fmt(const std::uint8_t* p, std::size_t size, WavFormat& out) {
     if (size < 16) return Error::make(ErrorCode::Corrupted, "WAV fmt chunk too short");
     std::uint32_t format = u16(p);
     if (format == kExtensible) {
@@ -40,8 +41,6 @@ Result<void> read_fmt(const std::uint8_t* p, std::size_t size, WavFormat& out) {
     return {};
 }
 
-} // namespace
-
 Result<WavFormat> parse_wav(const void* bytes, std::size_t size, std::size_t file_size) {
     if (size > file_size) return Error::make(ErrorCode::InvalidArgument, "WAV header larger than the file");
     const auto* p = static_cast<const std::uint8_t*>(bytes);
@@ -67,7 +66,7 @@ Result<WavFormat> parse_wav(const void* bytes, std::size_t size, std::size_t fil
         }
         if (payload > size - start) return Error::make(ErrorCode::Corrupted, "WAV chunk past the end");
         if (std::memcmp(chunk, "fmt ", 4) == 0) {
-            auto fmt = read_fmt(chunk + 8, payload, out);
+            auto fmt = read_wav_fmt(chunk + 8, payload, out);
             if (!fmt) return fmt.error();
             have_fmt = true;
         }

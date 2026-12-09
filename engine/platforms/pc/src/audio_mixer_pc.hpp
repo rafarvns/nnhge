@@ -31,6 +31,8 @@ public:
     void voice_pause(int voice, bool paused);
     void voice_stop(int voice);
     bool voice_playing(int voice) const;
+    /// The sample frame the voice's cursor is at (0 when it doesn't play).
+    std::uint32_t voice_position(int voice) const;
     bool sample_in_use(const PcSample* sample) const;
 
     void stream_start(int stream, int channels, const platform::VoiceParams& params);

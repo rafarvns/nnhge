@@ -1,15 +1,10 @@
 #include "audio/music_track.hpp"
 
+#include <cstring>
+
 namespace nnh::detail {
 
-Result<void> MusicTrack::open(const ByteSource& source, bool ogg, void* arena, std::size_t arena_size,
-                              std::uint64_t loop_start, bool loop) {
-    close();
-    ogg_ = ogg;
-    loop_ = loop;
-    auto opened = ogg ? ogg_reader_.open(source, arena, arena_size) : wav_reader_.open(source);
-    if (!opened) return opened;
-    if (loop_start == 0 && ogg && ogg_reader_.has_loop_start()) loop_start = ogg_reader_.loop_start();
+Result<void> MusicTrack::check_loop(std::uint64_t loop_start) {
     if (loop_start >= length()) {
         close();
         return Error::make(ErrorCode::InvalidArgument, "loop point %llu is past the end",
@@ -19,22 +14,88 @@ Result<void> MusicTrack::open(const ByteSource& source, bool ogg, void* arena, s
     return {};
 }
 
+Result<void> MusicTrack::open(const ByteSource& source, bool ogg, void* arena, std::size_t arena_size,
+                              std::uint64_t loop_start, bool loop) {
+    close();
+    source_ = ogg ? Source::Ogg : Source::Wav;
+    loop_ = loop;
+    auto opened = ogg ? ogg_reader_.open(source, arena, arena_size) : wav_reader_.open(source);
+    if (!opened) return opened;
+    if (loop_start == 0 && ogg && ogg_reader_.has_loop_start()) loop_start = ogg_reader_.loop_start();
+    return check_loop(loop_start);
+}
+
+Result<void> MusicTrack::open_memory(const std::int16_t* pcm, std::uint32_t frames, int channels, std::uint32_t rate,
+                                     std::uint64_t loop_start, std::uint64_t tag_loop_start, bool loop) {
+    close();
+    source_ = Source::Memory;
+    loop_ = loop;
+    memory_ = Memory{pcm, frames, channels, rate, 0};
+    return check_loop(loop_start == 0 ? tag_loop_start : loop_start);
+}
+
 void MusicTrack::close() {
     ogg_reader_.close();
     wav_reader_ = WavStream{};
+    memory_ = Memory{};
     loop_start_ = 0;
 }
 
-int MusicTrack::channels() const { return ogg_ ? ogg_reader_.channels() : wav_reader_.channels(); }
-std::uint32_t MusicTrack::rate() const { return ogg_ ? ogg_reader_.rate() : wav_reader_.rate(); }
-std::uint64_t MusicTrack::length() const { return ogg_ ? ogg_reader_.length() : wav_reader_.length(); }
+int MusicTrack::channels() const {
+    switch (source_) {
+    case Source::Ogg: return ogg_reader_.channels();
+    case Source::Memory: return memory_.channels;
+    default: return wav_reader_.channels();
+    }
+}
+
+std::uint32_t MusicTrack::rate() const {
+    switch (source_) {
+    case Source::Ogg: return ogg_reader_.rate();
+    case Source::Memory: return memory_.rate;
+    default: return wav_reader_.rate();
+    }
+}
+
+std::uint64_t MusicTrack::length() const {
+    switch (source_) {
+    case Source::Ogg: return ogg_reader_.length();
+    case Source::Memory: return memory_.frames;
+    default: return wav_reader_.length();
+    }
+}
+
+std::uint32_t MusicTrack::read_memory(std::int16_t* out, std::uint32_t capacity) {
+    const std::uint32_t left = memory_.frames - memory_.cursor;
+    const std::uint32_t n = capacity < left ? capacity : left;
+    const std::size_t values = static_cast<std::size_t>(n) * static_cast<std::size_t>(memory_.channels);
+    if (memory_.pcm != nullptr) {
+        std::memcpy(out, memory_.pcm + static_cast<std::size_t>(memory_.cursor) * static_cast<std::size_t>(memory_.channels),
+                    values * sizeof(std::int16_t));
+    } else {
+        std::memset(out, 0, values * sizeof(std::int16_t));
+    }
+    memory_.cursor += n;
+    return n;
+}
 
 Result<std::uint32_t> MusicTrack::read_source(std::int16_t* out, std::uint32_t capacity) {
-    return ogg_ ? ogg_reader_.read(out, capacity) : wav_reader_.read(out, capacity);
+    switch (source_) {
+    case Source::Ogg: return ogg_reader_.read(out, capacity);
+    case Source::Memory: return read_memory(out, capacity);
+    default: return wav_reader_.read(out, capacity);
+    }
 }
 
 Result<void> MusicTrack::seek_source(std::uint64_t frame) {
-    return ogg_ ? ogg_reader_.seek(frame) : wav_reader_.seek(frame);
+    switch (source_) {
+    case Source::Ogg: return ogg_reader_.seek(frame);
+    case Source::Memory:
+        if (frame > memory_.frames) return Error::make(ErrorCode::InvalidArgument, "seek past the end");
+        memory_.cursor = static_cast<std::uint32_t>(frame);
+        return {};
+    default: return wav_reader_.seek(frame);
+    }
 }
 
 Result<std::uint32_t> MusicTrack::read(std::int16_t* out, std::uint32_t capacity) {

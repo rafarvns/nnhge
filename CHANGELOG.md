@@ -98,6 +98,9 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
 
 ### Fixed
 
+- `load_sound` of an Ogg Vorbis file larger than 16 KB read its file bytes through a pointer that was no longer valid
+  while decoding (it usually worked by luck); found by AddressSanitizer with spec 035's tests.
+
 - 3DS: after a 3D pass whose last draw was an opaque or cut-out material, the 2D drawn later on both screens (text,
   sprites with transparent pixels) lost its transparency for as long as 3D passes kept ending that way: text showed as
   solid blocks. The 3D pass now restores citro2d's blending ([devkitpro-3ds.md](docs/tech/devkitpro-3ds.md)).
@@ -126,3 +129,10 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
   [checksum.md](docs/api/checksum.md), [smooth.md](docs/api/smooth.md), [step-clock.md](docs/api/step-clock.md),
   [logic3d.md](docs/api/logic3d.md), [floats.md](docs/api/floats.md); guide
   [determinism](docs/guides/determinism.md); spec [037](specs/037-deterministic-logic-kit/spec.md)).
+- Audio for speech and mixing: an `Interface` group (`kAudioGroupCount` is now 4), ducks that lower a group apart from
+  the player's volumes (by call, or by rule while another group sounds, with attack, hold and release in whole
+  frames), voice fades that run during scene transitions, a voice's position, `SoundChannel` (one voice at a time, a
+  new line replacing the old quietly), music from memory with the streamed music's loop points and crossfades, and a
+  sound's length and size without loading it (`audio::sound_info`, also over bytes in host tests); `LimitReached` now
+  names the size and `kMaxSoundBytes` ([audio.md](docs/api/audio.md); spec
+  [035](specs/035-audio-speech-and-mixing/spec.md)).

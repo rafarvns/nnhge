@@ -30,8 +30,8 @@ struct SoundAccess {
 
 namespace detail {
 
-/// Decoded sounds are limited to this many bytes (longer audio is music, streamed).
-inline constexpr std::size_t kMaxSoundBytes = 4u * 1024 * 1024;
+/// Decoded sounds are limited to this many bytes (longer audio is music, streamed): the public constant.
+inline constexpr std::size_t kMaxSoundBytes = nnh::kMaxSoundBytes;
 /// The 3DS DSP has 24 channels; 2 are kept for music.
 inline constexpr int kMaxVoices = 22;
 
@@ -44,6 +44,8 @@ struct SoundSlot {
     std::uint32_t rate = 0;
     std::size_t bytes = 0;
     bool drop_logged = false;
+    const std::int16_t* pcm = nullptr; ///< the sample's frames (music from memory, spec 035); null without output
+    std::uint32_t loop_start = 0;      ///< the Ogg file's LOOPSTART tag (0: none)
 };
 
 /// Music's part of the frame loop (music.cpp). Registered the first time a game uses music::, so a game
@@ -52,7 +54,25 @@ struct MusicHooks {
     void (*frame)(Duration delta);
     void (*shutdown)();
     void (*mix_changed)(); ///< group volume or pause changed: re-send the streams' gains and pause
+    void (*sound_gone)(int slot);     ///< a Sound is reset: its music from memory stops (no event; spec 035)
+    void (*sound_reloaded)(int slot); ///< a Sound's samples were swapped (spec 031): its music goes on in them
 };
+
+/// The spec 035 mixer step (mix_frame.cpp): voice fades, duck rules and envelopes, re-sends. Registered the first time
+/// a game ducks, fades or uses a SoundChannel, so a game that never does links none of it (FR-12).
+struct MixHooks {
+    void (*frame)(); ///< steps 2 to 5 of audio_frame (plan 035, "Behaviour, frame by frame")
+    void (*reset)(); ///< init/shutdown: every duck and rule forgotten
+};
+
+/// Registers the mixer step (mix_frame.cpp); duck_api, voice_fade and channel call it on first use.
+void mixing_register();
+
+/// Re-sends a voice's gains and rate to the platform (voice_api.cpp).
+void send_voice_params(int index);
+
+/// Fades a voice out and ends it without SoundFinished (voice_fade.cpp; a SoundChannel's cut fade).
+void voice_fade_out_quietly(Voice voice, float seconds);
 
 struct AudioState {
     bool ready = false;
@@ -63,6 +83,7 @@ struct AudioState {
     int max_sounds = 0;
     Mixer mixer;
     const MusicHooks* music = nullptr; ///< set by music.cpp on first use
+    const MixHooks* mixing = nullptr;  ///< set by mixing_register() on first use (spec 035)
 };
 
 AudioState& audio_state();

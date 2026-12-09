@@ -1,7 +1,7 @@
 #pragma once
-// One music track (spec 008 FR-3): a WAV or Ogg Vorbis source read in pieces, looping back to its loop
-// point inside a read, and the map from "frames played since it started" to its position. Unit tested in
-// tests/audio/test_music_track.cpp.
+// One music track (spec 008 FR-3, spec 035 FR-8): a WAV or Ogg Vorbis source read in pieces, or a Sound's 16-bit samples
+// in memory, looping back to its loop point inside a read, and the map from "frames played since it started" to its
+// position. Unit tested in tests/audio/test_music_track.cpp and test_music_memory.cpp.
 
 #include <cstdint>
 
@@ -17,6 +17,10 @@ public:
     /// Errors: those of the readers; InvalidArgument if the loop point isn't inside the track.
     Result<void> open(const ByteSource& source, bool ogg, void* arena, std::size_t arena_size, std::uint64_t loop_start,
                       bool loop);
+    /// Opens `frames` frames of 16-bit samples in memory (`pcm` may be null without audio output: it reads silence).
+    /// `loop_start` 0 = `tag_loop_start` (the LOOPSTART the Sound's file had). Errors: InvalidArgument (loop point).
+    Result<void> open_memory(const std::int16_t* pcm, std::uint32_t frames, int channels, std::uint32_t rate,
+                             std::uint64_t loop_start, std::uint64_t tag_loop_start, bool loop);
     void close();
 
     int channels() const;
@@ -24,6 +28,7 @@ public:
     std::uint64_t length() const;
     std::uint64_t loop_start() const { return loop_start_; }
     bool loops() const { return loop_; }
+    bool from_memory() const { return source_ == Source::Memory; }
 
     /// Up to `capacity` frames; at the end it continues from the loop point when looping.
     /// @return frames; fewer than `capacity` only at the end of a track that doesn't loop.
@@ -35,14 +40,26 @@ public:
     Result<void> seek(std::uint64_t frame) { return seek_source(frame); }
 
 private:
+    enum class Source : std::uint8_t { Wav, Ogg, Memory };
+    struct Memory {
+        const std::int16_t* pcm = nullptr;
+        std::uint32_t frames = 0;
+        int channels = 0;
+        std::uint32_t rate = 0;
+        std::uint32_t cursor = 0;
+    };
+
     Result<std::uint32_t> read_source(std::int16_t* out, std::uint32_t capacity);
     Result<void> seek_source(std::uint64_t frame);
+    Result<void> check_loop(std::uint64_t loop_start);
+    std::uint32_t read_memory(std::int16_t* out, std::uint32_t capacity);
 
-    bool ogg_ = false;
+    Source source_ = Source::Wav;
     bool loop_ = false;
     std::uint64_t loop_start_ = 0;
     OggDecoder ogg_reader_;
     WavStream wav_reader_;
+    Memory memory_{};
 };
 
 } // namespace nnh::detail

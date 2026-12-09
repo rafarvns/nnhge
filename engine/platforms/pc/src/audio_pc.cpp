@@ -113,6 +113,12 @@ bool voice_playing(int voice) {
     return playing;
 }
 
+std::uint32_t voice_position(int voice) {
+    std::uint32_t at = 0;
+    locked([&] { at = g_mixer.voice_position(voice); });
+    return at;
+}
+
 void stream_start(int stream, int channels, const VoiceParams& params) {
     locked([&] { g_mixer.stream_start(stream, channels, params); });
 }

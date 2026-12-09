@@ -206,11 +206,12 @@ NNH_TEST(audio_either_plays_voices_or_says_why_not) {
     CHECK(!platform::voice_playing(0));
     platform::voice_start(0, info.handle, 64, 2, true, {0.0f, 0.0f, 32000.0f}); // silent, looping
     CHECK(platform::voice_playing(0));
+    CHECK(platform::voice_position(0) < 64); // inside the sample (spec 035), wherever the output is
     platform::voice_update(0, {0.0f, 0.0f, 16000.0f});
     platform::voice_pause(0, true);
     CHECK(platform::voice_playing(0)); // paused is still playing
     platform::voice_stop(0);
-    CHECK(!platform::voice_playing(0));
+    CHECK(!platform::voice_playing(0) && platform::voice_position(0) == 0);
     platform::sample_destroy(info.handle);
     // A stream: buffers to fill, queued in order, dropped by stop.
     platform::stream_start(0, 2, {0.0f, 0.0f, 32000.0f});

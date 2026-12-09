@@ -6,6 +6,13 @@ to change them:  python examples/audio/make_sounds.py   (needs: pip install --us
   assets/sfx/chime.wav                     a "dialogue" blip (Dialogue group)
   assets/music/calm.ogg, action.ogg        32 kHz stereo Ogg Vorbis: a one-bar intro, then a 4-bar loop
                                            (LOOPSTART tag = the intro's length, so the intro plays once)
+  assets/music/memory.ogg                  the same kind of track, played from memory on the speech page (spec 035)
+  assets/speech/line1-3.wav                three radio-chatter "lines" (16 kHz mono; formant babble, no words)
+  assets/ambience/wind.wav                 a 3 s wind loop (16 kHz mono)
+  assets/bench/ogg16k.ogg, wav32k.wav      6 s stereo loops for the streamed-music bench (spec 035 AC-13)
+
+A rerun writes every file again; Ogg files get new bytes each time (the encoder picks a new stream serial), so commit
+only the files you meant to change (git checkout the others).
 """
 
 import math
@@ -167,7 +174,99 @@ def write_music(name, song_and_intro):
     print(f"{name}: {song.frames} frames, LOOPSTART={intro}, {os.path.getsize(path)} bytes")
 
 
+# --- speech page and bench (spec 035) ----------------------------------------------------------------------
+
+SPEECH_RATE = 16000
+# Vowel-like formant pairs (F1, F2) in Hz: the "lines" are babble, not words.
+VOWELS = [(730, 1090), (270, 2290), (530, 1840), (570, 840), (300, 870), (660, 1700)]
+
+
+def babble(seconds, f0_start, f0_end, seed):
+    """A radio-chatter line: harmonics of a gliding pitch, shaped by formants that change every syllable."""
+    rate = SPEECH_RATE
+    n = int(seconds * rate)
+    rng = np.random.default_rng(seed)
+    t = np.arange(n) / rate
+    f0 = f0_start + (f0_end - f0_start) * t / seconds + 6 * np.sin(2 * math.pi * 5.5 * t)
+    phase = np.cumsum(f0 / rate)
+    syllable = 0.16
+    count = int(math.ceil(seconds / syllable)) + 1
+    targets = [VOWELS[i] for i in rng.integers(0, len(VOWELS), count)]
+    position = t / syllable
+    index = np.minimum(position.astype(int), count - 2)
+    mix = position - index
+    f1 = np.array([targets[i][0] for i in index]) * (1 - mix) + np.array([targets[i + 1][0] for i in index]) * mix
+    f2 = np.array([targets[i][1] for i in index]) * (1 - mix) + np.array([targets[i + 1][1] for i in index]) * mix
+    out = np.zeros(n, dtype=np.float64)
+    for k in range(1, 30):
+        freq = k * f0
+        gain = np.exp(-((freq - f1) / 120) ** 2) + 0.6 * np.exp(-((freq - f2) / 180) ** 2) + 0.02
+        out += np.where(freq < rate / 2 - 200, gain * np.sin(2 * math.pi * k * phase) / k ** 0.5, 0)
+    syllables = 0.35 + 0.65 * np.abs(np.sin(math.pi * position)) ** 0.7  # a pulse per syllable
+    out *= syllables * envelope(n, rate, attack=0.02, release=0.08)
+    return out
+
+
+def write_mono(folder, name, data, rate):
+    os.makedirs(os.path.join(HERE, "assets", folder), exist_ok=True)
+    data = 0.7 * data / max(1e-9, np.max(np.abs(data)))
+    sf.write(os.path.join(HERE, "assets", folder, name), data.astype(np.float32), rate, subtype="PCM_16")
+
+
+def speech():
+    write_mono("speech", "line1.wav", babble(1.2, 150, 120, 11), SPEECH_RATE)
+    write_mono("speech", "line2.wav", babble(0.9, 210, 190, 12), SPEECH_RATE)
+    write_mono("speech", "line3.wav", babble(1.5, 140, 170, 13), SPEECH_RATE)
+    # Ambience: wind (smoothed noise, slowly swelling), 3 s that loop without a seam (the ends crossfaded).
+    rate = SPEECH_RATE
+    n, fade = 3 * rate, rate // 4
+    rng = np.random.default_rng(21)
+    noise = np.convolve(rng.uniform(-1, 1, n + fade), np.ones(24) / 24, mode="same")
+    swell = 0.6 + 0.4 * np.sin(2 * math.pi * np.arange(n + fade) / (n / 2))
+    wind = noise * swell
+    ramp = np.linspace(0, 1, fade)
+    wind[:fade] = wind[:fade] * ramp + wind[n:n + fade] * (1 - ramp)
+    write_mono("ambience", "wind.wav", wind[:n], rate)
+
+
+def memory_track():
+    """D minor, 100 bpm: a one-bar intro, then a 4-bar loop; played from memory (a Sound) on the speech page."""
+    song = Song(100, 4 + 16)
+    for i, note in enumerate([62, 65, 69, 74]):
+        song.add(i, 0.9, lambda n, f=hz(note): triangle(f, n, MUSIC_RATE), 0.2, -0.2)
+    chords = [(50, 53, 57), (46, 50, 53), (48, 52, 55), (45, 49, 52)]  # Dm, Bb, C, A
+    for bar, chord in enumerate(chords):
+        base = 4 + bar * 4
+        for beat in range(4):
+            song.add(base + beat, 0.95, lambda n, f=hz(chord[0]): triangle(f, n, MUSIC_RATE), 0.3)
+            song.add(base + beat + 0.5, 0.4, lambda n, f=hz(chord[1 + beat % 2] + 12): square(f, n, MUSIC_RATE, 0.25),
+                     0.05, 0.4)
+    return song, 4
+
+
+def bench_tracks():
+    """6 s stereo loops for the streamed-music bench (AC-13): Ogg 16 kHz and WAV 32 kHz (calm.ogg is the Ogg 32 kHz)."""
+    global MUSIC_RATE
+    for rate, name in ((16000, "ogg16k.ogg"), (32000, "wav32k.wav")):
+        MUSIC_RATE = rate
+        song = Song(160, 16)  # 16 beats at 160 bpm: 6 s
+        for beat in range(16):
+            song.add(beat, 0.5, kick if beat % 2 == 0 else (lambda n: noise_hit(n, 0.05, beat)), 0.4)
+            song.add(beat, 0.9, lambda n, f=hz(57 + (beat // 4) * 2): square(f, n, MUSIC_RATE, 0.5), 0.1)
+        os.makedirs(os.path.join(HERE, "assets", "bench"), exist_ok=True)
+        path = os.path.join(HERE, "assets", "bench", name)
+        if name.endswith(".ogg"):
+            sf.write(path, song.stereo().astype(np.float32), rate, format="OGG", subtype="VORBIS")
+        else:
+            sf.write(path, song.stereo().astype(np.float32), rate, subtype="PCM_16")
+        print(f"{name}: {song.frames} frames, {os.path.getsize(path)} bytes")
+    MUSIC_RATE = 32000
+
+
 if __name__ == "__main__":
     effects()
     write_music("calm.ogg", calm())
     write_music("action.ogg", action())
+    speech()
+    write_music("memory.ogg", memory_track())
+    bench_tracks()

@@ -129,42 +129,43 @@ void SuspendScene::update() {
 }
 
 void SuspendScene::draw() {
+    // Every scene on the stack draws (the speech page below too): this page covers both screens on a high layer, so it
+    // is all the maintainer sees. One instruction at a time, large, on the bottom screen; the verdict large on top.
     using nnh::gfx::draw_text;
-    draw_text(Screen::Top, {200, 8}, "Read-ahead check",
-              {.color = nnh::rgb(255, 210, 80), .scale = 2, .align = nnh::TextAlign::Center, .shadow = true});
+    constexpr int kCover = 12;
+    constexpr int kText = 13;
+    const nnh::Color back = nnh::rgb(16, 20, 34);
+    nnh::gfx::fill_rect(Screen::Top, {0, 0, 400, 240}, back, {.layer = kCover});
+    nnh::gfx::fill_rect(Screen::Bottom, {0, 0, 320, 240}, back, {.layer = kCover});
+    draw_text(Screen::Top, {200, 12}, "Read-ahead check",
+              {.color = nnh::rgb(255, 210, 80), .scale = 2, .align = nnh::TextAlign::Center, .layer = kText});
     char line[112];
-    std::snprintf(line, sizeof line, "Streamed  %.2f s%s", static_cast<double>(music::position()),
-                  music::playing() ? "" : "  (stopped)");
-    draw_text(Screen::Top, {16, 48}, line);
     const music::StreamStats s = music::stream_stats();
-    std::snprintf(line, sizeof line, "ahead: %u hit %u miss %u checked %u wrong", static_cast<unsigned>(s.ahead_hits),
-                  static_cast<unsigned>(s.ahead_misses), static_cast<unsigned>(s.ahead_checked),
+    std::snprintf(line, sizeof line, "music %.2f s%s   hits %u  misses %u  wrong %u",
+                  static_cast<double>(music::position()), music::playing() ? "" : " (stopped)",
+                  static_cast<unsigned>(s.ahead_hits), static_cast<unsigned>(s.ahead_misses),
                   static_cast<unsigned>(s.ahead_mismatches));
-    draw_text(Screen::Top, {16, 64}, line, {.color = nnh::colors::gray});
+    draw_text(Screen::Top, {200, 216}, line, {.color = nnh::colors::gray, .align = nnh::TextAlign::Center, .layer = kText});
     if (step_ == Step::Done || failed_) {
-        draw_text(Screen::Top, {200, 120}, failed_ ? "FAIL" : "PASS",
-                  {.color = failed_ ? nnh::rgb(255, 90, 90) : nnh::rgb(90, 255, 120), .scale = 4,
-                   .align = nnh::TextAlign::Center, .shadow = true});
+        draw_text(Screen::Top, {200, 96}, failed_ ? "FAIL" : "PASS",
+                  {.color = failed_ ? nnh::rgb(255, 90, 90) : nnh::rgb(90, 255, 120), .scale = 6,
+                   .align = nnh::TextAlign::Center, .layer = kText});
     }
     switch (step_) {
     case Step::Verify:
     case Step::Verified:
-        std::snprintf(line, sizeof line, "Checking the read-ahead's bytes:\n%s  %d/%d frames\n\nPlease wait.",
-                      kVerifyTracks[track_], frame_, kVerifyFrames);
+        std::snprintf(line, sizeof line, "Checking.\nPlease wait.\n\n%d of %d", track_ + 1, kVerifyCount);
         break;
-    case Step::Home:
-        std::snprintf(line, sizeof line, "1. Press HOME.\n   Wait a few seconds on the\n   HOME Menu, go back to the game,\n   then press A.");
-        break;
+    case Step::Home: std::snprintf(line, sizeof line, "Press HOME.\nWait 3 s.\nCome back.\nPress A."); break;
     case Step::Sleep:
-        std::snprintf(line, sizeof line, "%d. Close the lid (%d of %d).\n   Wait a few seconds, open it,\n   then press A.",
-                      sleeps_ + 2, sleeps_ + 1, kSleeps);
+        std::snprintf(line, sizeof line, "Close the lid\n(%d of %d).\nWait 3 s.\nOpen it.\nPress A.", sleeps_ + 1,
+                      kSleeps);
         break;
     case Step::CheckHome:
     case Step::CheckSleep:
-        std::snprintf(line, sizeof line, "   Listening: does the music\n   go on?\n   %d/%d frames", frame_, kCheckFrames);
+        std::snprintf(line, sizeof line, "Listening.\nWait.\n\n%d%%", frame_ * 100 / kCheckFrames);
         break;
-    case Step::Done: std::snprintf(line, sizeof line, "Done. START: back."); break;
+    case Step::Done: std::snprintf(line, sizeof line, "Done.\nSTART: back."); break;
     }
-    draw_text(Screen::Bottom, {12, 16}, line);
-    draw_text(Screen::Bottom, {12, 220}, "START  back");
+    draw_text(Screen::Bottom, {16, 24}, line, {.scale = 2, .layer = kText});
 }

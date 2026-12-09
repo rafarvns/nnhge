@@ -1,0 +1,58 @@
+# Spec 036 AC-8: the dialogue example in the simulator and on the console (nnh: PASS).
+#   PC:      nnh run dialogue --pc --script examples/dialogue/tests/check.nnhs
+#   Console: nnh run dialogue --script examples/dialogue/tests/check.nnhs   (Homebrew Launcher open, press Y)
+# Y restarts the radio page's conversation (frame-exact from the press); its lines start on their frames (line 2 is
+# cut 40 frames in by an urgent line, which drops line 3; then a voiced and a text-only line); two taps of A end line 3 early (the first shows it whole). The pages page turns its
+# three pages by itself. The cutscene brings its bars in; two taps of A end its first line; START asks for a skip, which
+# the game does under a fade. A goes back to the radio page; SELECT runs the self-check (the console's sum must be the
+# simulator's). One expected line per frame: lines logged on the same frame as an expected one are not expected.
+# On the console, by eye and ear (yes or no): the subtitle keeps pace with the voice; the bars and the cut sound right.
+fail-on "] E "
+fail-on "dialogue: FAIL"
+
+wait 30
+tap Y                    # the conversation from its first line: its frames count from this press
+expect "radio: conversation (line 1 lasts 108 frames)" 10
+expect "radio: line 1 started" 10
+expect "radio: line 2 started" 200
+expect "radio: cut in on line 2 at frame 40" 60
+expect "radio: line 9 started" 10
+wait 20
+screenshot radio
+expect "radio: line 9 ended (finished)" 120
+expect "radio: line 3 started" 60
+wait 10
+tap A
+wait 5
+tap A
+expect "radio: line 3 ended (advanced)" 20
+expect "radio: line 4 started" 60
+expect "radio: line 4 ended (finished)" 260
+expect "pages: page (206 characters, 330 frames)" 120
+expect "pages: page 2 of 3" 120
+wait 10
+screenshot pages
+expect "pages: page 3 of 3" 120
+expect "pages: line 20 ended (finished)" 300
+expect "cutscene: started" 120   # line 30 starts on the same frame
+wait 40                           # the fade's in phase (24 frames): the scene and its mode don't update
+screenshot cutscene
+tap A
+wait 5
+tap A
+expect "cutscene: line 30 ended (advanced)" 20
+expect "cutscene: line 31 started" 60
+wait 10
+tap START
+expect "cutscene: skip requested" 10
+expect "cutscene: over (skipped)" 60
+expect "cutscene: ended" 10
+wait 50
+screenshot skipped
+tap A
+expect "radio: conversation (line 1 lasts 108 frames)" 120
+wait 40                           # the fade's in phase
+tap SELECT
+expect "dialogue: self-check started" 30
+expect "dialogue: PASS 30B775F9" 700
+end

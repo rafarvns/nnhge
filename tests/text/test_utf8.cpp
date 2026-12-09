@@ -182,3 +182,25 @@ NNH_TEST(utf8_fast_decoding_equals_next_codepoint) {
     }
     CHECK(wrong == 0);
 }
+
+/// Spec 036 (D63, FR-3, FR-11): the reveal unit (code points but CR and LF) and the timed unit (also no spaces).
+NNH_TEST(reveal_chars_skip_cr_lf) {
+    const char* t = "ab\r\ncd \xE3\x81\x82";
+    CHECK(nnh::detail::count_reveal_chars(t) == 6); // a b c d space U+3042
+    CHECK(nnh::detail::count_reveal_chars(t, t + 4) == 2);
+    CHECK(nnh::detail::count_reveal_chars("") == 0);
+    CHECK(nnh::detail::count_reveal_chars(nullptr) == 0);
+}
+
+NNH_TEST(timed_chars_skip_spaces_and_ideographic_space) {
+    CHECK(nnh::detail::count_timed_chars("a b\r\nc") == 3);
+    CHECK(nnh::detail::count_timed_chars("\xE3\x80\x80x\xE3\x81\x82") == 2); // U+3000 not counted
+    CHECK(nnh::detail::count_timed_chars("   ") == 0);
+    CHECK(nnh::detail::count_timed_chars(nullptr) == 0);
+}
+
+NNH_TEST(counts_of_invalid_utf8_as_drawn) {
+    // every bad sequence is one replacement character, as draw_text draws it
+    CHECK(nnh::detail::count_reveal_chars("\x80\x80x") == 3);
+    CHECK(nnh::detail::count_timed_chars("\xE3\x81") == 1);
+}

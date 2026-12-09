@@ -73,7 +73,9 @@ the changelog's notes for that release. It becomes stable in a minor release, by
 page, never silently. Today: 3D (`<nnh/mesh.hpp>`, `<nnh/gfx3d.hpp>`), live values (`<nnh/live.hpp>`), the hot-reload
 queries of `<nnh/assets.hpp>`, spec 035's mixer additions to `<nnh/audio.hpp>` (ducks, fades, the channel, music from
 memory, sound facts, the Interface group) and the deterministic game-logic kit (`<nnh/random.hpp>`, `<nnh/checksum.hpp>`,
-`<nnh/smooth.hpp>`, `<nnh/step_clock.hpp>`, `<nnh/logic3d.hpp>`, `<nnh/floats.hpp>`).
+`<nnh/smooth.hpp>`, `<nnh/step_clock.hpp>`, `<nnh/logic3d.hpp>`, `<nnh/floats.hpp>`) and dialogue
+(`<nnh/dialogue.hpp>`: the line queue, the cinematic mode and the ready subtitle; spec 036's text additions to
+`<nnh/gfx.hpp>` and `<nnh/ui.hpp>` are stable).
 
 ## Deprecation
 
@@ -118,13 +120,14 @@ marker fails the check.
 | `<nnh/collision.hpp>` | stable | [collision.md](collision.md) |  |
 | `<nnh/data.hpp>` | stable | [data.md](data.md) |  |
 | `<nnh/debug.hpp>` | stable | [debug.md](debug.md) |  |
+| `<nnh/dialogue.hpp>` | experimental | [dialogue.md](dialogue.md) | spec 036: the line queue, the cinematic mode and the ready subtitle; no second game has used them yet |
 | `<nnh/ease.hpp>` | stable | [tween.md](tween.md) |  |
 | `<nnh/entities.hpp>` | stable | [entities.md](entities.md) |  |
 | `<nnh/events.hpp>` | stable | [events.md](events.md) |  |
 | `<nnh/floats.hpp>` | experimental | [floats.md](floats.md) | the float mode's scope and the subnormal watch (spec 037) |
 | `<nnh/font.hpp>` | stable | [fonts.md](fonts.md) |  |
 | `<nnh/fs.hpp>` | stable | [fs.md](fs.md) |  |
-| `<nnh/gfx.hpp>` | stable | [gfx.md](gfx.md) |  |
+| `<nnh/gfx.hpp>` | stable | [gfx.md](gfx.md) | spec 036's `TextOptions::first_line`/`line_count`/`max_chars`, `TextLine` and `measure_lines` were born stable |
 | `<nnh/gfx3d.hpp>` | experimental | [gfx3d.md](gfx3d.md) | 3D (spec 026): no game has used it before 1.0 |
 | `<nnh/hierarchy.hpp>` | stable | [hierarchy.md](hierarchy.md) |  |
 | `<nnh/input.hpp>` | stable | [input.md](input.md) |  |
@@ -155,7 +158,7 @@ marker fails the check.
 | `<nnh/transform.hpp>` | stable | [transform.md](transform.md) |  |
 | `<nnh/transition.hpp>` | stable | [transition.md](transition.md) |  |
 | `<nnh/tween.hpp>` | stable | [tween.md](tween.md) |  |
-| `<nnh/ui.hpp>` | stable | [ui.md](ui.md) |  |
+| `<nnh/ui.hpp>` | stable | [ui.md](ui.md) | spec 036's `Ui::set_reveal_chars` was born stable |
 | `<nnh/version.hpp>` | stable | [version.md](version.md) | the version itself and `NNH_DEPRECATED` |
 | `<nnh/3ds/console.hpp>` | stable | [3ds-extensions.md](3ds-extensions.md) | 3DS extension header |
 | `<nnh/3ds/launch.hpp>` | stable | [3ds-extensions.md](3ds-extensions.md) | 3DS extension header |

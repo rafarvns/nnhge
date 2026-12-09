@@ -96,8 +96,9 @@ or action event is queued (not even the release of what was held when the block 
 `nnh run --script` is game input and is blocked too. `set_blocked(false)` lifts it, but **every control still held
 stays blocked until it is released** (a stick until it returns to its dead zone), so a press held through a dialog
 never reaches the game; `touch_position()` keeps the last point seen before the block. `input::blocked()` is true while
-the game or a [scene transition](transition.md#input-is-blocked) blocks: the two are separate blockers, one never lifts
-the other. Engine controls (the debug overlay's SELECT + L, the simulator's keys) read the raw buttons and are never
+the game, a [scene transition](transition.md#input-is-blocked) or a [cinematic mode](dialogue.md#the-cinematic-mode)
+(spec 036, while any mode is active) blocks: they are separate blockers, one never lifts another. A cinematic mode
+reads its advance and skip buttons below the block, from the raw buttons. Engine controls (the debug overlay's SELECT + L, the simulator's keys) read the raw buttons and are never
 blocked. `nnh::init()` lifts every block. A game that never blocks pays one pointer check per frame and links none of
 the block's code (spec 023, D38).
 

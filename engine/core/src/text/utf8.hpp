@@ -36,6 +36,12 @@ inline char32_t next_codepoint_fast(const char*& p) {
     return next_codepoint(p);
 }
 
+/// The reveal unit of spec 036 (D63): code points of [utf8, end) but '\r' and '\n' (end null: to the terminator); an
+/// invalid sequence is one character, as it is drawn. Spaces dropped at a wrap count. Null: 0.
+int count_reveal_chars(const char* utf8, const char* end = nullptr);
+/// The timed unit of spec 036 (FR-3): the reveal unit without break spaces (U+0020, U+3000). Null: 0.
+int count_timed_chars(const char* utf8);
+
 /// True when the `size` bytes at `text` are well-formed UTF-8 (no overlong forms, surrogates, code points
 /// above U+10FFFF or sequences cut by the end). NUL bytes count as valid characters. Reads only [text, text +
 /// size).

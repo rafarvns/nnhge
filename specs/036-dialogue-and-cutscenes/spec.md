@@ -1,6 +1,6 @@
 # Spec 036: Dialogue lines and cutscene presentation
 
-Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions: each is decided, with its reason, when this spec's plan is written)
+Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions); the ten open questions decided the same day, each with its reason below; [plan](plan.md) and [tasks](tasks.md) written (D62, D63); **part A implemented 2026-12-07, console checks pending** (reviewed and checked on Linux the same day: [review](../../docs/reviews/2026-12-07-spec-036.md))
 Author: NNHGE maintainers · Date: 2026-12-07
 Depends on: [spec 005](../005-text-and-builtin-font/spec.md) and
 [spec 029](../029-game-fonts-and-localization/spec.md) (text, wrapping, `measure_chars`, string keys),
@@ -60,15 +60,16 @@ blocked input and the skip and advance controls in one call. What a cutscene *do
   point of an update; their effect is visible to queries at once.
 - **FR-3 How long a line lasts.** In this order: its explicit duration; else its voice clip's length plus a
   **tail**; else a **base** time plus a time **per character** of its text (code points, spaces not counted). A
-  **breath** separates two lines. The four numbers are settings of the queue with documented defaults. Durations are
+  **breath** separates two lines. The four numbers, and a **minimum** for a time from the text (Q2), are settings of
+  the queue with documented defaults. Durations are
   whole frames on the frame clock and come from the clip's length, not from how far the audio output is: the same
   line starts and ends on the same frames on the PC and the 3DS, with or without audio output.
 - **FR-4 The reveal.** For the line being shown the queue answers how many characters are visible. By default they
   come in at a constant pace such that the whole text is visible a set time before the line ends; a fixed pace in
   characters per frame is the alternative. A line can also be shown whole from its first frame.
 - **FR-5 Advancing.** `advance` on a line not yet fully visible shows it whole; on a fully visible line it ends the
-  line (the breath still applies before the next). A setting makes it end the line in one step (which of the two
-  is the default: open question Q3).
+  line (the breath still applies before the next). A setting makes it end the line in one step (the two-step form is
+  the default: Q3).
 - **FR-6 Voice.** A line with a clip plays it on a spec 035 channel when it starts; `cut`, `advance` (ending the
   line) and `clear` stop it; pausing the queue pauses it. The group, volume and priority are settings. Ducking is
   not the queue's work: spec 035's rules do it for the group. A game whose lines have no clips needs no sound loaded.
@@ -86,8 +87,8 @@ blocked input and the skip and advance controls in one call. What a cutscene *do
 - **FR-9 Some lines of a wrapped text.** `gfx::draw_text` can draw only lines N to M of a text wrapped at
   `wrap_width`, positioned as if line N were the first, with the breaks of the whole text. How many lines a text
   wraps into and which line holds a given character can be asked: today `measure_text(utf8, options)` gives the
-  wrapped height and `measure_chars` gives each character's line (`TextCaret::line`); the plan says whether those
-  are enough or a cheaper direct query is added. The `max_lines` ellipsis is not applied inside a window (the page
+  wrapped height and `measure_chars` gives each character's line (`TextCaret::line`); the plan adds one cheaper
+  direct query, `gfx::measure_lines` (one record per line, no buffer per character). The `max_lines` ellipsis is not applied inside a window (the page
   ends at a line end). The line range is spelled the same way here and for cached text
   ([spec 039](../039-cached-text-and-dynamic-textures/spec.md) FR-9).
 - **FR-10 Only the first K characters.** `gfx::draw_text` can draw only the first K characters (code points) of a
@@ -95,23 +96,25 @@ blocked input and the skip and advance controls in one call. What a cutscene *do
   Combined with FR-9 it draws "the page that holds character K, up to K".
 - **FR-11 One layout everywhere.** For the same text, font, width and count, FR-9 and FR-10 draw the pixels spec
   028's label draws while revealing; the label can be driven by a queue (its reveal set from FR-4's count: the
-  queue's count, K and the label's reveal are one unit, code points as `measure_chars` counts them). Built-in
-  font and game fonts, Latin and CJK line breaking, all scales.
+  queue's count, K and the label's reveal are one unit). The unit is the **text's own code points but '\r' and
+  '\n'**, spaces dropped at a wrap included (they draw nothing): the queue counts it without a layout, which
+  `measure_chars`' count (drawn characters only) would need; the label gains a reveal in this unit (plan 036,
+  D63). Built-in font and game fonts, Latin and CJK line breaking, all scales.
 - **FR-12 A ready subtitle (optional helper).** One call draws a queue's current line as pages in a rectangle
   (speaker, text, a "more" mark) with a small style value, through the public gfx calls. Games that want another
-  look use FR-8 to FR-10 directly (open question Q5).
+  look use FR-8 to FR-10 directly (in the engine, linked only when called: Q5).
 
 ### Cinematic mode
 
 - **FR-13 Bars.** `begin` brings two opaque bars in from the top and bottom edges of the top screen over a number of
   frames with an easing; `end` takes them out. Height, colour, frames and whether the bottom screen is covered are
-  options. The bars are drawn above the game's 2D and 3D and below a scene transition (the layer, and where a UI
-  sits against them: open question Q6). A pure function gives the bars' rectangles for a progress value.
+  options. The bars are drawn above the game's 2D and 3D and below a scene transition (layer 13 by default, under
+  a UI on 14: Q6). A pure function gives the bars' rectangles for a progress value.
 - **FR-14 Controls.** While the mode is on, game input reads idle through the engine's blocking (held controls wait
   for their release when it ends, as `input::set_blocked` documents), with a blocker of its own that neither lifts
   nor is lifted by the game's or a transition's. The mode itself reads two controls, configurable, with defaults:
-  **advance** (calls `advance` on the queue it was given) and **skip**. Whether a control may be an input action
-  of spec 017, which the block also silences, is open question Q10.
+  **advance** (calls `advance` on the queue it was given) and **skip**. Both are buttons (Q10); a game that wants a
+  remapped action sets a control to none and calls `advance` itself.
 - **FR-15 Skip is a request.** A skip press (or a hold for N frames, with a progress query for a prompt on screen)
   sets a query and publishes one event; the game decides what skipping means. The mode offers nothing that changes
   game state. Scripted input (`.nnhs`) reaches both controls like any button.
@@ -200,29 +203,82 @@ blocked input and the skip and advance controls in one call. What a cutscene *do
 - **XI**: three independent parts; none requires the UI, transitions, input actions or localization.
 - **XII (stability)**: the queue and the cinematic mode arrive in a **new header, born experimental**. FR-9 and
   FR-10 add trailing members with defaults to `TextOptions` and new functions in `<nnh/gfx.hpp>`, a stable header:
-  additive, marked experimental (the header becomes "stable with experimental parts") unless the maintainer decides
-  they are small enough to be born stable (open question Q1).
+  additive, born stable (Q1).
 
 ## Open questions
 
-- [ ] **Q1 Headers and classes.** One new header for the queue and the cinematic mode, or two? And are the two
+- [x] **Q1 Headers and classes.** One new header for the queue and the cinematic mode, or two? And are the two
   `TextOptions` members experimental or stable from the start? Recommendation: one header `<nnh/dialogue.hpp>`,
   experimental; the text members stable (they are small and the UI label already behaves this way).
-- [ ] **Q2 Default timing.** The first game used base 1.2 s, 0.055 s per character, a tail after the voice and the
+  **Decided (2026-12-07, delegated by the maintainer):** as recommended: one header `<nnh/dialogue.hpp>` (the queue,
+  the cinematic mode and the ready subtitle, each in its own source files), experimental. The text additions are born
+  stable: three trailing `TextOptions` members (`first_line`, `line_count`, `max_chars`), `gfx::measure_lines` with
+  its `TextLine`, and the label's `Ui::set_reveal_chars`. Why: the recommendation; the text additions are plain
+  values whose meaning (the whole text's layout, cut) cannot drift, while the queue's shape still has to meet a
+  second game.
+- [x] **Q2 Default timing.** The first game used base 1.2 s, 0.055 s per character, a tail after the voice and the
   text whole "shortly before" the end. Which defaults does the engine document (and in frames or seconds)?
-- [ ] **Q3 Advance in two steps** (show whole, then end) by default, or one?
-- [ ] **Q4 Does this wait for spec 035?** Lines without voice need nothing from it. Recommendation: part A (queue,
+  **Decided (2026-12-07, delegated by the maintainer):** the first game's measured numbers
+  (`operacao-retorno/src/comms/line_time.hpp`), as `FrameTime` settings (a `Duration` or `Frames`, like tweens):
+  base 1.2 s (72 frames), 55 ms (3.3 frames) per character, a minimum of 2.5 s (150 frames) for a time from the
+  text, a tail of 0.3 s (18 frames) after a voice, a breath of 0.4 s (24 frames), and the text whole 0.7 s (42
+  frames) before the line ends, which with the tail is the game's 0.4 s before the voice ends. A line's time is
+  summed in `FrameTime` ticks and rounded once to whole frames. Why: these numbers held a whole stage of 38 lines
+  on the console; `FrameTime` keeps the fraction of 3.3 frames exact and is the frame-clock type games already use.
+- [x] **Q3 Advance in two steps** (show whole, then end) by default, or one?
+  **Decided (2026-12-07, delegated by the maintainer):** two steps by default; `advance_ends_line` makes it one. Why:
+  a reader who presses while the text comes in wants to read it, not lose it; FR-5 already reads this way.
+- [x] **Q4 Does this wait for spec 035?** Lines without voice need nothing from it. Recommendation: part A (queue,
   text, cinematic mode, no voice) can be built first; the voice hook is a small part B after 035.
-- [ ] **Q5 The ready subtitle (FR-12).** In the engine, or only in the example as code to copy?
-- [ ] **Q6 The bars' layer** (UI draws on 14, transitions on 15) and whether the bottom screen may be covered. In
+  **Decided (2026-12-07, delegated by the maintainer):** no wait and no voice part B: spec 035's part A (the
+  channel) is built on the branch this spec stacks on, so the voice is built with the queue, in its own source file.
+  Why: the reason for the split is gone; lines without a clip still need no sound loaded.
+- [x] **Q5 The ready subtitle (FR-12).** In the engine, or only in the example as code to copy?
+  **Decided (2026-12-07, delegated by the maintainer):** in the engine, as one function in its own source file
+  (`dialogue::draw_subtitle`), stateless: it draws the page that holds the last visible character, as the first
+  game did. Why: FR-12 and AC-7 ask for it; one file linked only when called costs a game that draws its own way
+  nothing.
+- [x] **Q6 The bars' layer** (UI draws on 14, transitions on 15) and whether the bottom screen may be covered. In
   stereo the bars are 2D at screen depth: if [spec 041](../041-stereo-comfort/spec.md) is built, do they take a
   depth of their own, since opaque bars over things that stand in front of the screen are what that spec is about?
-- [ ] **Q7 Voice per language.** Leave the mapping to the game, or a convention such as `voice/<language>/<key>`
+  **Decided (2026-12-07, delegated by the maintainer):** layer 13 by default (an option), with `ignore_camera`: under
+  a UI on 14 (a subtitle box over the bars stays visible) and a transition on 15. The bottom screen is covered only
+  when asked (`bottom`, default off). In stereo the bars stay at screen depth now; spec 041, built after this one,
+  gives them its 2D depth option. Why: the smallest choice that keeps the order FR-13 asks for; 041's depth is its
+  own work.
+- [x] **Q7 Voice per language.** Leave the mapping to the game, or a convention such as `voice/<language>/<key>`
   resolved with the localization module when a line is keyed?
-- [ ] **Q8 Lines from data.** Should the spec define a data-asset shape for a line (text key, voice reference,
+  **Decided (2026-12-07, delegated by the maintainer):** the game's: a line takes the clip the game chose (the
+  non-goal stands). Why: a convention would make the queue depend on localization (XI) and on a folder layout no
+  game has asked for yet.
+- [x] **Q8 Lines from data.** Should the spec define a data-asset shape for a line (text key, voice reference,
   duration, speaker), or leave it to each game's own types? Recommendation: an example type in the guide only.
-- [ ] **Q9 Skip.** Only a request (FR-15), or should the mode also offer a standard "fade to black and back" through
+  **Decided (2026-12-07, delegated by the maintainer):** as recommended: an example type in the guide only. Why: the
+  recommendation; data assets already let a game declare it in a few lines.
+- [x] **Q9 Skip.** Only a request (FR-15), or should the mode also offer a standard "fade to black and back" through
   spec 023's `cover`?
-- [ ] **Q10 Advance and skip as input actions.** Buttons only, or may a control be an action of spec 017 (so a
+  **Decided (2026-12-07, delegated by the maintainer):** only a request; the example and the guide show a skip done
+  with spec 023's `cover`. Why: the smallest choice; what skipping means is game state (FR-15), and XI forbids
+  needing spec 023.
+- [x] **Q10 Advance and skip as input actions.** Buttons only, or may a control be an action of spec 017 (so a
   remapped "confirm" also advances)? `input::set_blocked` silences action events too, so the mode would have to
   read the action below the block, and the spec must then not require spec 017 (constitution XI).
+  **Decided (2026-12-07, delegated by the maintainer):** buttons only (a mask each; 0 = none), read below the block
+  from the engine's raw buttons (scripted input included). A game with remapped controls sets a control to 0 and
+  calls `advance()` from its own action. Why: the smallest choice; reading actions below the block would reach into
+  spec 017's internals.
+
+## For the maintainer
+
+Decisions taken for you that you may want to look at again (the dialogue header is experimental, so each is cheap
+to change; the text additions are the exception):
+
+1. **The text additions are born stable** (Q1): `TextOptions::first_line`, `line_count`, `max_chars`,
+   `gfx::measure_lines`, `Ui::set_reveal_chars`. Say so if you would rather mark them experimental.
+2. **One reveal unit, the text's own code points** (FR-11): spaces dropped at a wrap count as characters that draw
+   nothing. `measure_chars` and the label's `text_cells` keep their drawn-character count; the label gains
+   `set_reveal_chars` in the new unit.
+3. **The first game's timing as defaults** (Q2), including a 2.5 s minimum the spec did not list.
+4. **A cutscene blocks the game's input, a pause menu included**: a game that opens a pause menu during a cutscene
+   reads the mode's skip request or ends the mode first (plan 036, risks).
+5. **The ready subtitle is in the engine** (Q5) and **the bars sit on layer 13** (Q6).

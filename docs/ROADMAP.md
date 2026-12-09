@@ -438,7 +438,16 @@ spec; the order below is a proposal.
      [audio](api/audio.md)); `examples/audio` gains a speech page, a self-check (`2611094F`) and a bench; reviewed
      ([review](reviews/2026-12-07-spec-035.md)) and checked on the PC and Linux; pending: `speech.nnhs` and `bench.nnhs` on the Old 3DS XL (the 60 Hz verdict, the costs for
      the API page, by ear: a smooth duck, no click); part B (the build converts audio, DSP-ADPCM speech: D61) later
-   - [ ] [036 Dialogue lines and cutscene presentation](../specs/036-dialogue-and-cutscenes/spec.md)
+   - [x] [036 Dialogue lines and cutscene presentation](../specs/036-dialogue-and-cutscenes/spec.md): implemented,
+     **console checks pending** (part A, 2026-12-07: D62, D63; [plan](../specs/036-dialogue-and-cutscenes/plan.md),
+     [tasks](../specs/036-dialogue-and-cutscenes/tasks.md)): the experimental [dialogue](api/dialogue.md) header (a line
+     queue timed in whole frames with voices on a `SoundChannel`, a cinematic mode with bars, its own input blocker,
+     advance and skip, the ready subtitle), stable text additions (a line window and `max_chars` in `TextOptions`,
+     `gfx::measure_lines`, `Ui::set_reveal_chars`), `examples/dialogue` (self-check `30B775F9`), the guide
+     [Dialogue and cutscenes](guides/dialogue-and-cutscenes.md); reviewed ([review](reviews/2026-12-07-spec-036.md)) and checked on
+     the PC and Linux; pending: `check.nnhs` and `bench.nnhs` on the Old 3DS XL (the sum, 60 Hz, the update costs, by
+     eye and ear: the subtitle keeps pace with the voice); part B (the bars' stereo depth with 041, pages from 039's
+     cache) later
    - [ ] [040 3D presentation](../specs/040-3d-presentation/spec.md)
    - [ ] [041 Stereo comfort and depth for 2D](../specs/041-stereo-comfort/spec.md)
    - [ ] [039 Cached text and textures that change](../specs/039-cached-text-and-dynamic-textures/spec.md)

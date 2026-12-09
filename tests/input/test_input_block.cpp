@@ -140,3 +140,19 @@ NNH_TEST(the_game_and_transition_blockers_are_independent) {
     block.set(InputBlocker::Transition, false);
     CHECK(!block.blocking());
 }
+
+// Spec 036 (FR-14): the cinematic mode blocks with a bit of its own; the game's, a transition's and its own never lift
+// one another.
+NNH_TEST(cinematic_blocker_independent_of_game_and_transition) {
+    InputBlock block;
+    block.set(InputBlocker::Cinematic, true);
+    block.set(InputBlocker::Game, true);
+    block.set(InputBlocker::Game, false);
+    CHECK(block.blocking());
+    block.set(InputBlocker::Transition, true);
+    block.set(InputBlocker::Cinematic, false);
+    CHECK(block.blocking());
+    block.set(InputBlocker::Transition, false);
+    CHECK(!block.blocking());
+    CHECK(static_cast<int>(InputBlocker::Cinematic) == 8);
+}

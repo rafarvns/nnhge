@@ -1768,3 +1768,4 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/consumer.cmake) # spec 032: the consumer gam
 include(${CMAKE_CURRENT_SOURCE_DIR}/version.cmake) # spec 034: the engine's version and the deprecation rules
 include(${CMAKE_CURRENT_SOURCE_DIR}/release.cmake) # spec 034: the docs tool and the release scripts
 include(${CMAKE_CURRENT_SOURCE_DIR}/audio_mixer.cmake) # spec 035: audio for speech and mixing
+include(${CMAKE_CURRENT_SOURCE_DIR}/dialogue.cmake) # spec 036: dialogue lines and cutscene presentation

@@ -7,7 +7,8 @@ Header: `<nnh/audio.hpp>` · Specs: [008](../../specs/008-audio/spec.md), [035](
 > (2026-11-18). Spec 035 part A (the `Interface` group, [ducking](#ducking), [fades and position](#fades-and-position),
 > the [SoundChannel](#one-voice-at-a-time-soundchannel), [music from memory](#music-from-memory),
 > [sound facts](#a-sounds-facts-without-loading-it)): **implemented**; on the Old 3DS XL `speech.nnhs` passed
-> (2026-12-09); the bench (`bench.nnhs`) and the streamed-music costs are **pending** ([Costs](#costs)).
+> (2026-12-09), and so did the bench (`bench.nnhs`, every case 0 slots lost) and the read-ahead checks (`verify.nnhs`,
+> `suspend.nnhs`) with D75's read-ahead the same day ([Costs](#costs)).
 > Experimental in 1.x: spec 035's additions (each section says so) may change in a minor release; every change is
 > listed in the [changelog](../../CHANGELOG.md) ([stability.md](stability.md#experimental-in-1x)). Example: [`examples/audio`](../../examples/audio/main.cpp) (the mixer
 > page and the speech page).
@@ -305,31 +306,34 @@ read the card while they play were reported only until the read-ahead thread (D7
 call costs 6–10 ms on the 3DS. With it their reads are copies, so they are judged like the preloaded case: an Ogg
 case's music worst is its decoding (one or two packets, up to ~8 ms at 32 kHz stereo, so the plan's 4 ms is out of
 reach without moving decoding off the frame) and the WAV case's a 16 KB copy (2 ms, the plan's line between a copy
-and a read). **The reading cases' targets are to be confirmed by the console run of D75:**
+and a read). The console run of 2026-12-09 (D75) confirmed them: every case 0 slots lost.
 
 | Case | Slots lost (per 600 frames) | `audio music` worst frame | `audio seek` worst frame | Loops |
 |------|----------------------------:|---------------------------|--------------------------|-------|
 | `mix`, `memory` | 0 | — | — | — |
 | `stream ogg 32k preloaded` | ≤ 1 | ≤ 8.5 ms | ≤ 5 ms | yes |
-| `stream ogg 32k`, `stream ogg 16k` (D75: to be confirmed) | ≤ 1 | ≤ 8.5 ms | ≤ 5 ms | yes |
-| `stream wav 32k` (D75: to be confirmed) | ≤ 1 | ≤ 2 ms | ≤ 5 ms | yes |
+| `stream ogg 32k`, `stream ogg 16k` | ≤ 1 | ≤ 8.5 ms | ≤ 5 ms | yes |
+| `stream wav 32k` | ≤ 1 | ≤ 2 ms | ≤ 5 ms | yes |
 
 A streamed case runs on until its track has looped once (`stream ogg 32k` loops after 10.7 s, about 645 frames), at
 most three times its frame count, and fails if it never loops; its `audio bench:` line ends with the loop's frame.
 
-| Case (bench line) | Old 3DS XL (Development, 2026-12-09) | PC simulator (Debug, 2026-12-07) |
-|-------------------|--------------------------------------|----------------------------------|
-| ducks, fades, rules (`mix`, `mix` column) | 25.6 µs (target < 0.05 ms); 0 slots lost of 598 | 3.2 µs |
-| streamed Ogg 32 kHz stereo (`stream ogg 32k`, `music`) | 2.49 ms a frame, worst frame 15.4 ms (a window read + a packet); 7 slots lost of 631; loop seek 0.01 ms (was 65–75 ms); avg frame 16.90 ms (was ~19.6) | 146 µs, worst frame 0.73 ms (2026-12-09, D74; was 2.13) |
-| the same Ogg preloaded (`stream ogg 32k preloaded`, `music`) | 2.32 ms a frame, worst frame 7.8 ms; 0 slots lost of 638 | 143 µs, worst frame 0.74 ms (2026-12-09) |
-| streamed WAV 32 kHz stereo (`stream wav 32k`, `music`) | 0.93 ms a frame, worst frame 11.5 ms (one read); 1 slot lost of 598 | 10 µs, worst frame 0.11 ms (2026-12-09; was 0.31) |
-| streamed Ogg 16 kHz stereo (`stream ogg 16k`, `music`) | 1.15 ms a frame, worst frame 11.3 ms; 2 slots lost of 598 | 78 µs, worst frame 0.32 ms (2026-12-09; was 1.94, its loop seek 1.09 → 0.07) |
-| track from memory, 32 kHz stereo (`memory`, `music`) | 62.5 µs; 0 slots lost of 598 | 3 µs |
+| Case (bench line) | Old 3DS XL (Development, 2026-12-09, D75 read-ahead) | Before D75 (same console, commit `0472c5d`) | PC simulator (Debug, 2026-12-07) |
+|-------------------|------------------------------------------------------|---------------------------------------------|----------------------------------|
+| ducks, fades, rules (`mix`, `mix` column) | 24.4 µs (target < 0.05 ms); 0 slots lost of 598 | 25.6 µs; 0 lost of 598 | 3.2 µs |
+| streamed Ogg 32 kHz stereo (`stream ogg 32k`, `music`) | 2.32 ms a frame, worst frame 7.81 ms (decoding: 7.78; reads 0.01 avg, 0.46 worst); 0 slots lost of 638; read-ahead 10 hits, 0 misses | 2.49 ms, worst 15.4 ms (a window read + a packet); 7 lost of 631 | 146 µs, worst frame 0.73 ms (2026-12-09, D74; was 2.13) |
+| the same Ogg preloaded (`stream ogg 32k preloaded`, `music`) | worst frame 7.81 ms; 0 slots lost of 637 | 2.32 ms, worst 7.8 ms; 0 lost of 638 | 143 µs, worst frame 0.74 ms (2026-12-09) |
+| streamed WAV 32 kHz stereo (`stream wav 32k`, `music`) | 74.4 µs a frame, worst frame 0.94 ms (reads 0.03 avg, 0.39 worst: copies); 0 slots lost of 598; read-ahead 79 hits, 0 misses | 0.93 ms, worst 11.5 ms (one read); 1 lost of 598 | 10 µs, worst frame 0.11 ms (2026-12-09; was 0.31) |
+| streamed Ogg 16 kHz stereo (`stream ogg 16k`, `music`) | 1.10 ms a frame, worst frame 2.81 ms (decoding 2.78); 0 slots lost of 598; read-ahead 4 hits, 0 misses | 1.15 ms, worst 11.3 ms; 2 lost of 598 | 78 µs, worst frame 0.32 ms (2026-12-09; was 1.94, its loop seek 1.09 → 0.07) |
+| track from memory, 32 kHz stereo (`memory`, `music`) | 64.7 µs; 0 slots lost of 598 | 62.5 µs; 0 lost of 598 | 3 µs |
 
-The console column is the run of 2026-12-09 (commit `0472c5d`, before D75's read-ahead): no case finished a buffer
-whole (the low-queue rule never fired), the fewest frames queued stayed above the 6,144 mark and no frame decoded more
-than its budget (667 frames at 32 kHz). The reading cases' worst frames there were one read each; D75's console run
-is pending. What the read-ahead costs: 64 KB of the `audio` tag per streamed track while it plays, one thread
+The console columns are the runs of 2026-12-09: before D75 (commit `0472c5d`) no case finished a buffer whole (the
+low-queue rule never fired), the fewest frames queued stayed above the 6,144 mark and no frame decoded more than its
+budget (667 frames at 32 kHz), and the reading cases' worst frames were one read each. With D75's read-ahead (commit
+`2ac6dd1f`) every read of those cases was a copy (0 misses, 0 waits) and every case lost 0 slots; what is left of a
+streamed Ogg case's worst frame is one or two packets of decoding. The byte check (`verify.nnhs`, run twice) compared
+every hit with the file (WAV 59 and 56, Ogg 16 kHz 3 and 3: 0 wrong), and `suspend.nnhs` passed HOME and three lid
+closes. What the read-ahead costs: 64 KB of the `audio` tag per streamed track while it plays, one thread
 (16 KB stack, created once) and on the 3DS ~0.1 ms of copying per 16 KB read in the frame; the thread's own reads
 run while the main thread works or waits for the display.
 

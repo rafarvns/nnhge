@@ -28,7 +28,7 @@ constexpr bool kPreload[kCases] = {false, false, true, false, false, false}; // 
 /// loop. The Ogg decode worst is one or two packets (up to ~8 ms at 32 kHz stereo), not the plan's 4 ms. The cases that
 /// read the card while they play are judged again since D75 (the read-ahead thread): their reads should be copies, so an
 /// Ogg case's music worst is its decoding's (the preloaded case's 8.5 ms) and the WAV case's a 16 KB copy (2 ms: the
-/// plan's line between a copy and a read); targets to be confirmed by the console run.
+/// plan's line between a copy and a read); confirmed by the console run of 2026-12-09 (every case 0 slots lost).
 struct Target {
     int lost_per_600;
     double music_worst_ms;

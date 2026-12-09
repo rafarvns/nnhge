@@ -267,7 +267,7 @@ Old 3DS XL, Development. Lost slots by `FrameMeter`; times in ms:
 worst reported only, pending step 6; the preloaded case at most 1 lost per 600 and music worst at most 8.5 ms; every
 streamed case's seek worst at most 5 ms and a loop), and step 6 (read-ahead thread) on its own branch later.
 
-### Step 6 (done on PC, 2026-12-09, branch `fix/music-readahead`; decision D75; console run pending)
+### Step 6 (2026-12-09, branch `fix/music-readahead`; decision D75; console runs passed the same day)
 
 - **Contract.** An explicit hint, `asset_read_ahead(stream, memory, bytes, ReadAheadPlan{next, end, restart})`, with
   `asset_read_ahead_bytes()` (3DS 64 KB, PC 0) and `asset_read_ahead_counts()`. It never changes what `asset_read_at()`
@@ -296,10 +296,24 @@ streamed case's seek worst at most 5 ms and a loop), and step 6 (read-ahead thre
   stream declined with their own messages; a declined hint logged once; fake controls for declined hints and failed
   or wrong fills, with tests (declined, no memory, fill error, wrong bytes found, crossfade and a reload with other
   bytes giving the same samples, a fill that ends during a miss; fuzz ops for that and for close + attach).
-- **Console run owed** (Development): `nnh run audio --script examples/audio/tests/verify.nnhs` (nnh: PASS: hits
-  checked, 0 wrong), `nnh run audio --script examples/audio/tests/bench.nnhs` (the reading cases' `audio ahead:`
-  misses ~0 and their verdicts) and `nnh run audio --keep-open --script examples/audio/tests/suspend.nnhs` (HOME
-  and three sleeps while streaming: PASS on the screen).
+- **Console results** (Old 3DS XL, 3ds-dev Development, commit `2ac6dd1f`):
+  - `verify.nnhs` PASS, run twice: `bench/wav32k` 59 and 56 hits, 0 misses, every hit checked, 0 mismatches;
+    `bench/ogg16k` 3 and 3 hits, 0 misses, 0 mismatches.
+  - `bench.nnhs` PASS: every case 0 slots lost; the reading cases' reads all copies (0 misses, 0 waits).
+  - `suspend.nnhs` with the maintainer: HOME once, the lid closed and opened three times, PASS on the screen.
+
+| Case | Before D75 (`0472c5d`): lost / music worst | With D75 (`2ac6dd1f`): lost / music worst | Read-ahead (hits / misses) |
+|------|--------------------------------------------|-------------------------------------------|----------------------------|
+| stream ogg 32k | 7 / 631, 15.4 ms | 0 / 638, 7.81 ms (decode 7.78, read 0.46) | 10 / 0 |
+| stream ogg 32k preloaded | 0 / 638, 7.8 ms | 0 / 637, 7.81 ms | — |
+| stream wav 32k | 1 / 598, 11.5 ms | 0 / 598, 0.94 ms (read 0.39) | 79 / 0 |
+| stream ogg 16k | 2 / 598, 11.3 ms | 0 / 598, 2.81 ms (decode 2.78, read 0.39) | 4 / 0 |
+| mix, memory | 0 / 598 | 0 / 598 (mix 24.4 µs, memory 64.7 µs) | — |
+
+**Conclusion:** the plan is done through step 6. No streamed case loses a display slot on an Old 3DS any more; a
+read in the frame is a copy (≤ 0.46 ms), and what is left of a streamed Ogg case's worst frame is one or two packets
+of decoding (≤ 7.8 ms at 32 kHz stereo, the same as preloaded), inside the 8.5 ms target. Step 7 (DSP-ADPCM music
+or decoding on the system core) stays a later, separate spec, only if a game needs that CPU back.
 
 ## 3. Options and trade-offs (Old 3DS: one 268 MHz app core, syscore usable only by time slice)
 

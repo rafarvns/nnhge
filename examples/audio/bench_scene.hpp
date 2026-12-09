@@ -12,7 +12,7 @@
 // and (D74; targets from the Old 3DS XL run of 2026-12-09) in each streamed case a loop (the case fails if its track never
 // looped), the "audio seek" scope's worst frame at most 5 ms and at most 1 slot lost per 600 frames; the "audio music"
 // scope's worst frame at most 8.5 ms in the Ogg cases (a packet's decoding) and 2 ms in the WAV case (D75: with the
-// read-ahead thread a buffer's read is a copy; to be confirmed by the console run). A case over its target logs
+// read-ahead thread a buffer's read is a copy; confirmed by the console run of 2026-12-09). A case over its target logs
 //   "audio target: <case> lost <n> (at most <n>), music worst <ms> ms (at most <ms>), seek worst <ms> ms (at most <ms>), looped <yes|no|n/a>".
 // Each case also logs where streaming's time went (docs/reviews/2026-12-09-music-streaming-cost.md, step 1):
 //   audio parts: <case> worst frame f<n> music worst <ms> (f<n>) read <avg>/<worst> decode <avg>/<worst> seek <worst> (f<n>)

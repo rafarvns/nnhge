@@ -275,14 +275,17 @@ running beside the main thread.
 - **HOME and sleep**: nothing to do. On the HOME Menu the application's other threads keep running while
   `aptMainLoop()` holds the main thread: the read-ahead thread fills its free chunks (two reads at most) and
   sleeps on `g_work`, since no read frees one; nothing waits for it. In sleep the system stops everything; a
-  read in flight ends after the wake-up. The main thread holds none of the locks while suspended.
+  read in flight ends after the wake-up. The main thread holds none of the locks while suspended. Verified on
+  an Old 3DS XL (2026-12-09, `suspend.nnhs`): HOME once and three lid closes while streaming, music on after
+  each, read-ahead hits growing, no wrong byte.
 - **Byte check** (Debug/Development, `music::set_read_ahead_check()` → `asset_read_ahead_check()`): a stream
   hinted while it is on gets a scratch block of the ring's size (`malloc` at the hint, freed at the close), and
   each hit's range is read again on the main thread, under the file lock, and compared (`checked`,
   `mismatches`). It doubles that stream's reads, so the bench keeps it off. Checked on the console by
   `examples/audio/tests/verify.nnhs` (scripted: two streamed tracks, hits checked, no wrong byte) and
   `suspend.nnhs` (the same, then HOME and three lid closes by hand: the music goes on, read-ahead hits grow,
-  at most 1 miss, no wrong byte, no warning).
+  at most 1 miss, no wrong byte, no warning). Both passed on an Old 3DS XL on 2026-12-09 (`verify.nnhs` twice:
+  59 and 56 WAV hits, 3 and 3 Ogg hits, every one checked, 0 wrong).
 
 ## Getting it onto the console
 

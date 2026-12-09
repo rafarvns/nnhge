@@ -126,7 +126,9 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
   from 65–75 to 0.01 ms; reading the card (6–10 ms a call) is what is left, for a later read-ahead step.
 - 3DS: a streamed music track's file is now read ahead by a thread, 32 KB at a time, so the frames that played it no
   longer wait 6–10 ms on each read of the card; looping tracks read ahead across their loop. It costs 64 KB of the
-  `audio` memory per playing track ([audio.md](docs/api/audio.md#music), D75; console run pending).
+  `audio` memory per playing track ([audio.md](docs/api/audio.md#music), D75). Old 3DS XL: no streamed case loses a
+  frame any more (before: up to 7 slots lost per ~600 frames); a streamed WAV's worst frame fell from 11.5 to 0.94 ms,
+  an Ogg 16 kHz track's from 11.3 to 2.81 ms, and an Ogg 32 kHz track's from 15.4 to 7.8 ms (its decoding).
 - `load_sound` of an Ogg Vorbis file larger than 16 KB read its file bytes through a pointer that was no longer valid
   while decoding (it usually worked by luck); found by AddressSanitizer with spec 035's tests.
 

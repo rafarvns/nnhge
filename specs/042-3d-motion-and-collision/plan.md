@@ -1,7 +1,7 @@
 # Plan 042: 3D motion and collision
 
 Status: approved 2026-12-08 (written under the maintainer's delegation of 2026-12-07; decisions D72, D73 proposed);
-**implemented, console checks pending** ([review](../../docs/reviews/2026-12-07-spec-042.md) and final Linux pass 2026-12-08)
+**implemented, console and Linux checks passed, budgets set** ([review](../../docs/reviews/2026-12-07-spec-042.md) and final Linux pass 2026-12-08; console on the Old 3DS XL 2026-12-08: `check.nnhs` passed (`394CAD74`), `bench.nnhs` failed the targets and the maintainer set budgets from it on 2026-12-09; its re-run with them passed the same day)
 Spec: [spec.md](spec.md) · Tasks: [tasks.md](tasks.md)
 
 Everything here is pure logic on plain values: a curve and a cursor that moves along it by distance, closed-form
@@ -14,7 +14,7 @@ proven starting point for the curve and the cursor; its shape tests (65 lines, s
 | Article | OK? | Note |
 |---------|-----|------|
 | I Same code everywhere | ✅ | Pure core code; no platform code at all. FR-7 asks for the same bits: every source compiled with `-ffp-contract=off`, only + − × ÷ and correctly rounded square roots, in a fixed order (spec 026's rule, D44). |
-| II 3DS constraint | ✅ | A curve's table is 4 bytes per sample (default 32 samples per segment); queries allocate nothing; costs are budgets from a pending console run (AC-11). |
+| II 3DS constraint | ✅ | A curve's table is 4 bytes per sample (default 32 samples per segment); queries allocate nothing; costs are budgets from the console run of 2026-12-08 (AC-11). |
 | III Build speed | ✅ | Two new light headers (`curve.hpp`, `collision3d.hpp`: `math3d.hpp`, `collision.hpp`, `result.hpp`); `tween.hpp` and `data.hpp` gain forward declarations only (AC-7). |
 | IV Event-driven | ✅ | No events: queries return values (the "query for state" rule); `CurveCursor::reached_end()` is a one-frame query a game may turn into its own event. |
 | V No hidden costs | ✅ | One block per curve at creation (or the game's storage); nothing per query, per frame or per tween. |
@@ -263,9 +263,10 @@ None (query for state). A game that wants one publishes its own on `reached_end(
   points at least 10⁻³ apart, radii and distances within the same range. Inside it no intermediate is subnormal;
   proved by running every golden test also under `floats::FlushScope` and comparing bits.
 
-Time budgets (targets until the console run replaces them, AC-11; each names its bench case in `examples/rail`):
-64 position-and-frame queries < 0.2 ms (`bench curve`); 1,000 sphere tests < 0.2 ms (`bench shapes`); 64 `Vec3` or
-`Quat` tweens within 25 % of 64 `Vec2` tweens (`bench tweens`); the example at 60 Hz.
+Time budgets (AC-11; each names its bench case in `examples/rail`). The targets were 64 position-and-frame queries
+< 0.2 ms (`bench curve`), 1,000 sphere tests < 0.2 ms (`bench shapes`), 64 `Vec3` or `Quat` tweens within 25 % of 64
+`Vec2` tweens (`bench tweens`), the example at 60 Hz. The console run (2026-12-08) measured 1.95 ms, 1.91 ms and
+1.37 ×; **decided by the maintainer (2026-12-09): budgets 2.5 ms, 2.4 ms and 1.7 ×**.
 
 ### Platform work
 
@@ -291,15 +292,15 @@ Time budgets (targets until the console run replaces them, AC-11; each names its
 | FR-13, FR-14 | `tests/data_assets/test_data_vec3.cpp` and `nnh-assetc` tests with fixtures `tests/data/data_assets/vec3_*`, `mesh_ref_*`: converts and loads with the expected bits; `no model 'models/dronee' ... did you mean 'models/drone'?`; an out-of-range component; the index's mesh group; `fuzz_data` and `fuzz_data_index` still clean (AC-8) |
 | FR-15 | `tests/data_assets/test_schema_check.cpp`: an oversized fixture struct's message carries size, limit and three largest members; `docs/api/data.md`'s size table gives the same size for that fixture (AC-12) |
 | FR-16 | the example's check mode with 3D drawing off (`max_draws_3d` 0) and `COUNT_NEW`: `new` calls 0 after creation; `nm` of a 2D example shows no curve, collision3d or `tween_quat` symbols |
-| AC-9, AC-10 | `examples/rail` (`RAIL_DEMO=showcase|check|bench`, `RAIL_SHOT=…`), `tests/check.nnhs` PASS in the simulator; the console run pending |
-| AC-11 | `examples/rail/tests/bench.nnhs` (judged in Development on the console; measured only in the simulator), pending |
+| AC-9, AC-10 | `examples/rail` (`RAIL_DEMO=showcase|check|bench`, `RAIL_SHOT=…`), `tests/check.nnhs` PASS in the simulator and on the console (2026-12-08) |
+| AC-11 | `examples/rail/tests/bench.nnhs` (judged in Development on the console; measured only in the simulator): failed the targets 2026-12-08; budgets set 2026-12-09; re-run PASS 2026-12-09 |
 
 ## Risks and alternatives
 
 - **The 0.1 % bound on paths unlike the test's.** The bound is proved on the spec's path (short between long) and
   two more shapes; the page states it per sample density, and `samples_per_segment` is the game's lever.
 - **Cost on the Old 3DS** (Q5): the cursor's hint avoids the binary search; if 64 frames still miss 0.2 ms, the
-  next fallback is S = 16 (accuracy re-measured on the PC). Decided by the pending console run.
+  next fallback is S = 16 (accuracy re-measured on the PC). The console run (1.95 ms) and the maintainer (2026-12-09) rejected S = 16: the Newton steps and the frame dominate; the budget is 2.5 ms.
 - **`nearest` over long curves** is O(samples): documented as a load-time query; the windowed form is the
   per-frame one.
 - **Moving `Sphere`/`Aabb3`** could break code that forward-declares them (not covered by the promise, and both

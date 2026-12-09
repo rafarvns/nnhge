@@ -29,16 +29,16 @@ void test_camera_settles() {
 The simulator can treat subnormals as zero, in every PC preset (Debug, Development and Release): it turns the mode on
 for the game's thread when the platform starts and puts the host's mode back at shutdown.
 
-**For now the mode is asked for** (`NNH_SIM_SUBNORMALS=flush`), and the watch below is what is on by default: it warns
-in either mode. The spec meant the mode to be on by default; its own measurement found three engine unit tests whose
-results change with it (they feed subnormal inputs on purpose), and by the rule decided beforehand the default stays
-"keep" until the maintainer has seen them ([plan 037, AC-8 report](../../specs/037-deterministic-logic-kit/plan.md#ac-8-report)).
-The default is one constant.
+**The mode is on by default**, and the watch below warns in either mode. The engine's own test runner uses the same
+default. `NNH_SIM_SUBNORMALS=keep` keeps the host's behaviour for one run. (The default waited while three engine unit
+tests that feed subnormal inputs on purpose changed with it; the maintainer made flush the default on 2026-12-09, and
+those tests now state the PC's facts under `FlushScope{false}`:
+[plan 037, AC-8 report](../../specs/037-deterministic-logic-kit/plan.md#ac-8-report).) The default is one constant.
 
 | Variable | Effect |
 |----------|--------|
-| `NNH_SIM_SUBNORMALS=flush` | this run treats subnormals as zero, as the 3DS does |
-| `NNH_SIM_SUBNORMALS=keep` | this run keeps the host's own behaviour: subnormals stay (the default for now) |
+| `NNH_SIM_SUBNORMALS=flush` | this run treats subnormals as zero, as the 3DS does (the default) |
+| `NNH_SIM_SUBNORMALS=keep` | this run keeps the host's own behaviour: subnormals stay |
 | `NNH_SIM_SUBNORMAL_WARN=all` | Debug/Development: warn about every frame that met a subnormal |
 | `NNH_SIM_SUBNORMAL_WARN=off` | Debug/Development: never warn, and count nothing |
 
@@ -140,8 +140,8 @@ expect-value fp/subnormals == 0
 
 | System | Mode | Watch |
 |--------|------|-------|
-| Simulator on x86 (x86-64, or 32-bit with SSE math), Debug/Development | with `NNH_SIM_SUBNORMALS=flush` | on, in either mode |
-| Simulator on x86, Release | with `NNH_SIM_SUBNORMALS=flush` | off: `subnormal_stats()` answers `{}`, `take_subnormal()` false, nothing is watched or logged |
+| Simulator on x86 (x86-64, or 32-bit with SSE math), Debug/Development | on by default (`NNH_SIM_SUBNORMALS=keep` turns it off) | on, in either mode |
+| Simulator on x86, Release | on by default (`NNH_SIM_SUBNORMALS=keep` turns it off) | off: `subnormal_stats()` answers `{}`, `take_subnormal()` false, nothing is watched or logged |
 | Simulator on other hosts (ARM64…) | none for now: `flush_supported()` is false, `FlushScope` changes nothing | off; one log line at start (below) |
 | 3DS | always flushing (libctru sets it for every thread); `flushing()` and `flush_supported()` are true | off for now (part B of the spec): `subnormal_stats()` answers `{}` and nothing is logged. `take_subnormal()` reads the console's status flags in Debug/Development (the probe saw them set on the Old 3DS, 2026-12-08) |
 

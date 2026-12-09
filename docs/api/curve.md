@@ -154,8 +154,10 @@ binary search; the answers are the same bits.
 
 ## Costs
 
-Targets until the console run (spec 042 AC-11, pending): 64 position-and-frame queries under 0.2 ms on an Old 3DS
-(`examples/rail`, `bench curve`).
+On an Old 3DS 64 position-and-frame queries take 1.95 ms a frame (worst 2.08 ms; `examples/rail` bench, Old 3DS XL, Development build, 2026-12-08, line
+`curve 64 queries`), about 30 µs a query; a rail game asks a few a frame. Budget 2.5 ms, accepted by the maintainer
+on 2026-12-09 over the spec's 0.2 ms target (spec 042 AC-11). Fewer table samples (S = 16) were considered and
+rejected: the cost is the three Newton steps and the frame, not the table search.
 
 What a query by distance does: a search of the table (a binary search, or a cursor's short walk), the segment's four
 points read once, the speed at the sample's start, then three Newton steps of two speed evaluations each, then the

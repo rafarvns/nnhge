@@ -18,10 +18,9 @@
 namespace nnh::platform {
 namespace {
 
-/// The default of every PC preset (spec 037 Q1): one constant. It is `false` ("keep") for now: the measurement the
-/// spec asked for (FR-16, plan 037 "AC-8 report") found three engine unit tests whose results change with the mode
-/// on, so the default waits for the maintainer; NNH_SIM_SUBNORMALS=flush turns the mode on for a run.
-constexpr bool kFlushByDefault = false;
+/// The default of every PC preset (spec 037 Q1): one constant. Subnormals are zero, as on the 3DS (the maintainer's
+/// decision B0, 2026-12-09, after plan 037's "AC-8 report"); NNH_SIM_SUBNORMALS=keep keeps them for a run.
+constexpr bool kFlushByDefault = true;
 
 SubnormalWarning g_policy = SubnormalWarning::Once;
 std::uint32_t g_previous_mode = 0;

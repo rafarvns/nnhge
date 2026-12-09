@@ -7,6 +7,7 @@
 #include <string>
 
 #include "fs/save_format.hpp"
+#include "nnh/floats.hpp"
 #include "saves/progress_sum.hpp"
 #include "saves/reference.hpp"
 #include "saves_fixture.hpp"
@@ -92,7 +93,10 @@ NNH_TEST(save_golden_v1_and_v2_loads_equal_the_migrations_by_hand) {
 }
 
 #if !defined(NNH_FLAVOR_RELEASE)
+// The committed text prints a stored subnormal float with its value, as a PC host with subnormals kept reads it (a 3DS
+// or the flushing default reads it as zero; the save's bytes are the same either way).
 NNH_TEST(save_golden_files_dump_to_their_committed_text) {
+    const nnh::floats::FlushScope keep{false};
     for (int version = 1; version <= 3; ++version) {
         const Bytes payload = payload_of(version);
         std::string text;

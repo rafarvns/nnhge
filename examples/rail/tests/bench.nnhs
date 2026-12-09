@@ -1,9 +1,10 @@
 # Spec 042 AC-11: the costs, judged on the console in a Development build (3ds-dev); the simulator only measures.
 #   PC:      nnh run rail --pc --script examples/rail/tests/bench.nnhs
 #   Console: NNH_PRESET=3ds-dev nnh run rail --script examples/rail/tests/bench.nnhs   (Homebrew Launcher open, press Y)
-# `bench curve`: 64 position-and-frame queries a frame (target < 0.2 ms on an Old 3DS); `bench shapes`: 1,000 ray-sphere
-# tests (< 0.2 ms); `bench tweens`: 64 Vec3 and 64 Quat tweens against 64 Vec2 tweens (within 25 %); 120 frames each.
-# The targets become budgets from the console's numbers (docs/api/curve.md, collision3d.md, tween.md name this bench).
+# Budgets on an Old 3DS (console run of 2026-12-08): `bench curve`, 64 position-and-frame queries a frame, < 2.5 ms;
+# `bench shapes`, 1,000 ray-sphere tests, < 2.4 ms; `bench tweens`, 64 Vec3 and 64 Quat tweens, at most 1.7x 64 Vec2
+# tweens; 120 frames each.
+# The budgets come from the console's numbers (docs/api/curve.md, collision3d.md, tween.md name this bench).
 fail-on "] E "
 fail-on "rail bench: FAIL"
 

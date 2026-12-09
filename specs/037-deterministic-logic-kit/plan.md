@@ -1,9 +1,11 @@
 # Plan 037: Deterministic game-logic kit
 
-Status: **implemented, console checks pending** (part A, 2026-12-07, on the PC and Linux, reviewed:
-[review](../../docs/reviews/2026-12-07-spec-037.md); results at the end; part B later). Approved 2026-12-07 (written under the maintainer's delegation with the spec's nine answers; D58 and D59
-proposed for his review). **The simulator's default is `keep`, not flush**: the AC-8 measurement found three unit tests
-that differ ([report](#ac-8-report))
+Status: **implemented, console and Linux checks passed, budgets set** (part A, 2026-12-07, on the PC and Linux, reviewed:
+[review](../../docs/reviews/2026-12-07-spec-037.md); results at the end; console: on the Old 3DS XL `probe.nnhs` passed (2026-12-09) and `check.nnhs` matched every sum and the self-check
+`56A3FAFD` (2026-12-08) but failed its bench against the 0.1 ms targets; budgets set from that run (2026-12-09), the
+re-run of `check.nnhs` with them passed with them on 2026-12-09; part B later). Approved 2026-12-07 (written under the maintainer's delegation with the spec's nine answers; D58 and D59
+proposed for his review). **The simulator's default is flush**: the AC-8 measurement found three unit tests that differ
+([report](#ac-8-report)); the maintainer decided for flush on 2026-12-09 (B0)
 Spec: [spec.md](spec.md)
 
 Branch `feat/037-deterministic-logic-kit` (worktree `nnhge-wt-gaps`), first of the chain 037 → 035 → 036 → 040 → 041
@@ -14,8 +16,8 @@ Branch `feat/037-deterministic-logic-kit` (worktree `nnhge-wt-gaps`), first of t
 - **Part B (later, listed in [tasks.md](tasks.md#part-b-later)):** the flush mode on ARM64 hosts and the `nnh doctor`
   line; the watch on the 3DS (after the console probe says whether the status flags can be read); moving the
   examples' private sums to `nnh::Checksum`, each golden shown unchanged.
-- **Console checks pending** (the maintainer is away): `check.nnhs` (AC-9, AC-10) and `probe.nnhs` (Q2's three fine
-  points). Their scripts are written in part A.
+- **Console checks:** `probe.nnhs` (Q2's fine points) passed on 2026-12-09; `check.nnhs` (AC-9, AC-10) matched every
+  sum on 2026-12-08 and failed only its bench against the targets; the re-run with the budgets set from it passed on 2026-12-09.
 
 ## Constitution Check (before design)
 
@@ -258,7 +260,9 @@ None. The report is a query (`subnormal_stats()`) and one warning line on channe
 | Heap | none | — |
 
 Time targets on the Old 3DS XL (AC-10; budgets set from the console run): 1,000 `Random::next()` < 0.1 ms, 1,000
-`smooth` < 0.1 ms, 1,000 `Checksum::add(float)` < 0.1 ms, `StepClock::advance()` not measurable. PC: reading and
+`smooth` < 0.1 ms, 1,000 `Checksum::add(float)` < 0.1 ms, `StepClock::advance()` not measurable. Measured on
+2026-12-08 (`examples/determinism` bench, Development): 0.095, 0.32, 0.40 and 0.057 ms; **budgets accepted by the
+maintainer on 2026-12-09: 0.12, 0.40, 0.50 and 0.08 ms**. PC: reading and
 clearing the flags is two instructions per frame.
 
 Program size: a game that includes nothing gets nothing in Release (`hello.3dsx` of `3ds-release` byte-identical, a
@@ -308,7 +312,7 @@ callable **before** `platform::init()` (they touch only the CPU's control word);
 | FR-16 | T0.3 and T6.1: the full `ctest` of `pc-debug` and `pc-release` and every example's check script, run with `NNH_SIM_SUBNORMALS=keep` and with the default, on Windows and on the Linux VM; the two result lists compared; differences reported below before the default is kept |
 | FR-17 | `docs_tool.py check` (links); AC-11's links present (a grep in T8.4) |
 | AC-5's compile check | `tests/compile/kit_without_3d.cpp`, built with the tests |
-| AC-9, AC-10 | `nnh run determinism --pc --script examples/determinism/tests/check.nnhs` on Windows and the VM; the console run pending |
+| AC-9, AC-10 | `nnh run determinism --pc --script examples/determinism/tests/check.nnhs` on Windows and the VM; on the console (2026-12-08) every sum matched and the bench missed the targets; the re-run with the budgets passed 2026-12-09 |
 
 ### AC-8 report
 
@@ -343,6 +347,10 @@ the bug the spec exists for is still reported without anyone asking. Recommendat
 three tests to state what holds on the console (skip subnormals in the two collision lists, or run them under
 `FlushScope{false}`; decide what the save dump should print for a subnormal), then flip the two constants and the
 test `simulator_default_keeps_for_now`.
+
+**Decided by the maintainer (2026-12-09): flush is the default (B0).** Both constants are `true`; the two collision
+tests and the save-dump test state the PC's facts under `nnh::floats::FlushScope{false}`; the conformance test is now
+`simulator_default_flushes`; `NNH_SIM_SUBNORMALS=keep` keeps subnormals for a run.
 
 **Other findings of the runs:**
 

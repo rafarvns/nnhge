@@ -1,6 +1,6 @@
 # Plan 036: Dialogue lines and cutscene presentation
 
-Status: approved 2026-12-07 (written under the maintainer's delegation of specs 035–042; decisions D62, D63); **part A implemented 2026-12-07, console checks pending** ([results](#part-a-results), [review](../../docs/reviews/2026-12-07-spec-036.md))
+Status: approved 2026-12-07 (written under the maintainer's delegation of specs 035–042; decisions D62, D63); **part A implemented 2026-12-07, console and Linux checks passed, budgets set** (console 2026-12-08) ([results](#part-a-results), [review](../../docs/reviews/2026-12-07-spec-036.md))
 Spec: [spec.md](spec.md) · Tasks: [tasks.md](tasks.md)
 
 **Part A** is the whole spec (FR-1 to FR-17) and is built now, on the PC and the Linux VM; the console checks
@@ -388,7 +388,7 @@ controls); the console checks, stage 8, wait for the maintainer:
 - **Self-check** `dialogue: PASS 30B775F9`, the same with the simulator's audio output off (ctests
   `dialogue_self_check_{dummy,none}_pc`); `check.nnhs` and `bench.nnhs` PASS with `--pc`.
 - **Costs (pc-debug, not judged):** a queue's `update()` 0.0001 ms avg (worst 0.0011), a mode's 0.0001 ms (worst
-  0.0014), `draw_subtitle` 0.016 ms avg (worst 0.093); 1 late frame of 600 on a busy PC. Old 3DS: pending.
+  0.0014), `draw_subtitle` 0.016 ms avg (worst 0.093); 1 late frame of 600 on a busy PC. Old 3DS XL (2026-12-08, `bench.nnhs`): `update()` 0.0011 ms (worst 0.0100), a mode's 0.0017 ms (worst 0.0108), `draw_subtitle` 0.1339 ms (worst 0.2750); 2 late frames of 600, 60 Hz PASS. The 0.02 ms targets stay the budgets.
 - **Size.** 3ds-release `hello` `.text` 202 116 bytes, unchanged (growth 0 ≤ 32 B); `dialogue.elf` `.text` 335 040.
   3ds-release and 3ds-dev build without a warning; `check_release_strings.sh` is clean on the `.3dsx` files.
 - **Linux (`vm_check.sh fast`, GCC 13 and clang 18 ASan/UBSan):** `nnh_tests` 4368 tests, 0 failures in both;

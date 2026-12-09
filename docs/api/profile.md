@@ -126,12 +126,14 @@ const nnh::profile::HeadroomResult r = nnh::profile::headroom_result();
 | `gpu_wait`, `idle` | the wait split by the GPU's time of the frame (`gpu`), when the system reports it |
 
 They add up to `total()`, the frame interval. `can_measure_gpu()` says whether this system reports the GPU's time: the 3DS
-does through citro3d's drawing time (whether it is usable is a console check, `examples/models/tests/parts.nnhs`); the
+does through citro3d's drawing time (usable: on an Old 3DS XL, 2026-12-09, `examples/models/tests/parts.nnhs` read a
+GPU time of 7.68 ms for its `fill` case against 1.52 ms for its `draws` case, the fill-heavy frame's GPU share the
+larger, as it should be); the
 simulator doesn't model the console's GPU, so there `gpu_measured` is false, `gpu_wait` and `idle` read 0 and `wait`
 is one part. In the simulator the display's pacing happens inside `end_frame()`, so the 60 Hz wait shows in `submit`.
 
-The engine takes four clock reads a frame for this in Debug and Development (about 0.1 µs each on a PC; the console's
-number comes from `examples/models` `parts.nnhs`, `probe: clock read`), none in Release.
+The engine takes four clock reads a frame for this in Debug and Development (about 0.1 µs each on a PC; on an Old 3DS
+XL 5.1 µs each, 20.41 µs a frame: `examples/models` `parts.nnhs`, line `probe: clock read`, 2026-12-09), none in Release.
 
 ## operator new (experimental)
 

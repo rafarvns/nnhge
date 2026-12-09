@@ -1,8 +1,8 @@
 # Spec 035: Audio for speech and mixing
 
-Status: **part A implemented, console checks pending** (2026-12-07: built, independently
-[reviewed](../../docs/reviews/2026-12-07-spec-035.md) and checked on the PC and Linux; the console runs of stage 9 wait
-for the maintainer); part B (the build side) later. Approved 2026-12-07 (the maintainer approved specs 035–042 together
+Status: **part A implemented; console: `speech.nnhs` passed on the Old 3DS XL (2026-12-09); the bench (`bench.nnhs`: AC-12's 60 Hz verdict, AC-13's streamed-music costs) pending** (2026-12-07: built, independently
+[reviewed](../../docs/reviews/2026-12-07-spec-035.md) and checked on the PC and Linux; the bench's `mix` and `memory`
+cases miss 1 frame of 600 on the console and streamed music is being fixed on its own branch); part B (the build side) later. Approved 2026-12-07 (the maintainer approved specs 035–042 together
 and delegated the order and the open questions); the twelve open questions decided the same day, with the
 [plan](plan.md) (D60, D61) and the [tasks](tasks.md)
 Author: NNHGE maintainers · Date: 2026-12-07
@@ -318,5 +318,6 @@ cheap to change):
    Its format is DSP-ADPCM mono (Q4), played natively on the 3DS only after a console spike you judge by ear.
 7. **New build keywords are stable from their first release** (Q12); the same answer is meant for specs 038, 041
    and 042.
-8. **Pending on the console** (you only press Y): `examples/audio/tests/speech.nnhs` (the 60 Hz verdict, the ducks
-   and the channel, by ear: a smooth duck, no click) and the streamed-music costs per format for the API page.
+8. **On the console:** `examples/audio/tests/speech.nnhs` passed (Old 3DS XL, 2026-12-09; by ear, a smooth duck and
+   no click, is your yes/no). **Still pending:** `bench.nnhs` (its `mix` and `memory` cases miss 1 frame of 600; the
+   `"audio mix"` scope measured 25.4 µs) and the streamed-music costs per format, after the streaming fix.

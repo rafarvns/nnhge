@@ -84,7 +84,7 @@ assets), `audio::play` voices with volume/pan/pitch/priority, groups and master,
 `music::play`/`crossfade` with loop points and fades, `MusicFinished`; Ogg via
 vendored `third_party/stb_vorbis`; PC output via SDL 3 + a software mixer, 3DS via ndsp; demo
 `examples/audio` ([api/audio.md](docs/api/audio.md)).
-Audio for speech and mixing (spec 035 part A, implemented, Linux checks passed, **console checks pending**; D60;
+Audio for speech and mixing (spec 035 part A, implemented, Linux checks passed, `speech.nnhs` passed on the console, **the console bench pending**; D60;
 experimental parts of `<nnh/audio.hpp>`; demo `examples/audio`'s speech page): `AudioGroup::Interface`
 (`kAudioGroupCount` 4); a duck factor per group apart from its volume (voice × group × duck × master) — `audio::duck`/
 `release_duck`/`duck_level` and rules `duck_while(sounding, target, Duck)`/`stop_ducking` (≤ `kMaxDuckRules` 4, by
@@ -94,8 +94,8 @@ under the debug pause; `audio::fade`/`fade_out` (no event), `audio::position` (c
 `SoundChannel` (one voice, quiet replacement with `cut_fade`); `music::play/crossfade(const Sound&)` (a memory source of
 `MusicTrack`, `music_memory.cpp`; reset stops it quietly, reload goes on at the same sample); `audio::sound_info(path |
 bytes)` (`sound_facts.cpp`, bounded, fuzz target `fuzz_sound_facts`); `kMaxSoundBytes` public; self-check `2611094F`.
-Dialogue lines and cutscenes (spec 036 part A, implemented, reviewed, PC and Linux checks passed, **console checks
-pending**; D62, D63; demo `examples/dialogue`, guide [dialogue and cutscenes](docs/guides/dialogue-and-cutscenes.md)):
+Dialogue lines and cutscenes (spec 036 part A, implemented, console and Linux checks passed, budgets
+set; D62, D63; demo `examples/dialogue`, guide [dialogue and cutscenes](docs/guides/dialogue-and-cutscenes.md)):
 `<nnh/dialogue.hpp>` (experimental) — `DialogueQueue::create(desc)` (one block, tag `dialogue`: line records + a FIFO
 text ring, `src/dialogue/text_ring.*`), `say`/`cut`/`advance` (whole, then end; `advance_ends_line`)/`clear`/
 `update` or `bind(scene)` (D30), `set_paused`, `refresh`; texts copied, borrowed or keys resolved when a line starts;
@@ -242,7 +242,7 @@ at the world layer (default 8), opaque then blended back to front, culling, `to_
 ([api/gfx3d.md](docs/api/gfx3d.md)); on by `AppConfig::gfx.max_draws_3d` (default 0: a 2D game links no 3D code); the
 simulator draws 3D with the engine's CPU rasteriser (`engine/platforms/shared/raster3d/`), the 3DS with citro3d
 (`engine/platforms/3ds/shaders/mesh3d.v.pica`).
-3D presentation (spec 040 part A, implemented, **console checks pending**; D64, experimental; demo `examples/models`
+3D presentation (spec 040 part A, implemented, console and Linux checks passed, AC-10's targets not all met; D64, experimental; demo `examples/models`
 presentation page, UP in the showcase): `gfx3d::reserve_billboards(n)` (load time: records + two dynamic meshes, 104 B heap
 + 184 B linear each) and `draw_billboard(screen, Billboard, options)` (screen/axis facing, size in world units or
 pixels, region, tint, rotation, pivot; placed with the frame's camera in `billboard_batch.cpp`, consecutive ones with
@@ -255,8 +255,8 @@ spec 026's order bit for bit without them), the eye's loop in `pass_draws.cpp`; 
 `mesh_dynamic_vertices`/`mesh_dynamic_written`; `Stats3D::submissions`/`max_billboards`; self-check `02D1A0A8`
 ([api/gfx3d.md](docs/api/gfx3d.md#presentation), guide [models](docs/guides/models.md#presentation-patterns)). Part B
 (fog, saturation, D65) after its console spikes.
-Stereo comfort and 2D at a depth (spec 041 part A, implemented, reviewed, PC and Linux checks passed, **console
-checks pending**; D66, D67, experimental; demo `examples/models` comfort page, RIGHT in the showcase): `<nnh/gfx3d.hpp>` —
+Stereo comfort and 2D at a depth (spec 041 part A, implemented, console and Linux checks passed, the readout's
+cost over target; D66, D67, experimental; demo `examples/models` comfort page, RIGHT in the showcase): `<nnh/gfx3d.hpp>` —
 `view_depth`, `parallax` (runs `make_eyes`' projections: the per-eye `to_screen` difference bit for bit),
 `depth_at_parallax`, `pixels_per_unit`, `visible_size`, `set_stereo_intent`, `comfort_depth` (`stereo_math.cpp`, pure,
 no `init()`); `StereoSettings::max_pop_out`/`max_behind`/`comfort_fade` (`comfort.cpp`: the separation capped by
@@ -274,7 +274,7 @@ anaglyph` (`stereo_pictures.cpp`, `script_runner_stereo.cpp`: `-top-anaglyph.png
 left|right|anaglyph` (`NNH_SIM_EYE` now wins over nnh run's left eye). Self-check `84ADFF09`
 ([api/stereo.md](docs/api/stereo.md), [gfx3d.md#comfort](docs/api/gfx3d.md#comfort), guide
 [models](docs/guides/models.md#comfortable-stereo)). Part B (stereo for 2D-only games) after the console run.
-Cheap static 2D (spec 039 part A, implemented, reviewed, PC and Linux checks passed, **console checks pending**; D68, D69; experimental):
+Cheap static 2D (spec 039 part A, implemented, console and Linux checks passed, budgets set; D68, D69; experimental):
 `<nnh/text_cache.hpp>` — `TextCache::create(desc)` (one block, tag `text_cache`, + `pages` coverage pages of `page_size`
 made by `texture_from_page`), `add(CacheText copy|borrow|key, shape)` lays the text out with `draw_text`'s own code
 (`src/text_cache/line_strips.hpp`) and composes each line at scale 1 into a glyph strip and an outline strip
@@ -314,7 +314,7 @@ blocker), edited by buttons and touch; pause and step in core (SELECT + Y / SELE
 `pause`/`resume`/`step`/`expect-value`, dumps saved as `build/logs/<game>-<date>-<time>-tunes.toml`, `nnh run --tunes FILE`
 / `--hold` (a held start); Ryu's `f2s` (`third_party/ryu`) prints floats; Release: every call an empty inline
 ([api/live.md](docs/api/live.md)). The platformer's movement and camera numbers are tunables.
-Deterministic game-logic kit (spec 037, implemented, reviewed, PC and Linux checks passed, **console checks pending**; D58, D59;
+Deterministic game-logic kit (spec 037, implemented, console and Linux checks passed, budgets set; D58, D59;
 experimental; demo `examples/determinism`, guide [determinism](docs/guides/determinism.md)): six small headers, each
 standing alone — `<nnh/random.hpp>`: `nnh::Random` (PCG32, 16 bytes, `next`/`below`/`range`/`unit`/`chance`/`sign`,
 public `state`/`inc` to save) and the stateless `nnh::hash(seed, a, b, c)`/`hash_unit` ([api/random.md](docs/api/random.md));
@@ -329,11 +329,10 @@ and `Stepped<T>` to draw between two steps ([api/step-clock.md](docs/api/step-cl
 ([api/floats.md](docs/api/floats.md)). The float environment is a contract area (`nnh/platform/float_env.hpp`, callable
 before `init()`; x86 `MXCSR` in `engine/platforms/shared/float_env_host.cpp`): Debug/Development simulators warn once,
 with the frame number, when a frame's game code met a subnormal (`NNH_SIM_SUBNORMAL_WARN=all|off`), and
-`NNH_SIM_SUBNORMALS=flush` makes a run (and the engine's test runner) treat subnormals as zero, as the 3DS does. The
-mode is **asked for, for now**: the spec's measurement found three unit tests whose results change with it, so the
-default (`kFlushByDefault`, one constant in `float_env_pc.cpp` and one in `tests/framework/float_mode.cpp`) waits for
-the maintainer. Self-check golden `56A3FAFD`.
-Measuring a frame (spec 038 part A, implemented, **console checks pending**; D70, D71; experimental parts of the stable
+a run (and the engine's test runner) treats subnormals as zero, as the 3DS does, **by default** (`kFlushByDefault`, one
+constant in `float_env_pc.cpp` and one in `tests/framework/float_mode.cpp`; the maintainer's decision B0, 2026-12-09);
+`NNH_SIM_SUBNORMALS=keep` keeps them for a run, and tests stating a PC fact use `nnh::floats::FlushScope{false}`. Self-check golden `56A3FAFD`.
+Measuring a frame (spec 038 part A, implemented, console and Linux checks passed; D70, D71; experimental parts of the stable
 `<nnh/profile.hpp>` and `<nnh/memory.hpp>`; demos `examples/foundation` instruments + news check, `examples/models` frame
 probe page (LEFT, `MODELS_DEMO=probe`)): `profile::FrameMeter` (a value; `update()` reads `last_frame_interval()`, the time
 between two *present points* — right after the platform's wait, in game frames and paused ticks — `add()` any build;
@@ -356,10 +355,9 @@ VRAM targets 1 036 800 bytes 2D, 1 996 800 with 3D, the PC the same) in `region_
 (`tools/assetc/src/mesh_report.*`). The platformer's door, replay and gate runs use the engine's meter (its own copy is
 gone). Release: the meter's arithmetic only, no stamp ([api/profile.md](docs/api/profile.md),
 [memory.md](docs/api/memory.md#what-each-region-s-stats-count), guide
-[testing on the console](docs/guides/testing-on-the-console.md#holding-60-hz)). Part B (the measured "Costs") after
-the console run.
-3D motion and collision (spec 042 part A, implemented, reviewed, PC and Linux checks passed, **console checks
-pending**; D72, D73; experimental; demo `examples/rail`, guide [models](docs/guides/models.md#moving-things-in-3d)):
+[testing on the console](docs/guides/testing-on-the-console.md#holding-60-hz)). Part B (the measured "Costs") next.
+3D motion and collision (spec 042 part A, implemented, console and Linux checks passed, budgets
+set; D72, D73; experimental; demo `examples/rail`, guide [models](docs/guides/models.md#moving-things-in-3d)):
 `<nnh/curve.hpp>` — `Curve3::create(CurveDesc{points, count 4..1024, closed, up, samples_per_segment 8..64})` (one
 block, tag `curve`; `bytes_for` + `create_in` over the game's storage allocates nothing; refusals name the point:
 "point 3 repeats point 2"), a centripetal Catmull-Rom (`src/curve/curve_segment.cpp`: Barry-Goldman pyramid in
@@ -525,9 +523,9 @@ PIXELS_DEMO=check NNH_EXIT_AFTER_FRAMES=40 NNH_SCREENSHOT=build/pixels.png build
 build/pc-debug/tools/nnh/nnh run live [--pc] --script examples/live/tests/check.nnhs   # live values: sets, expect-value, pause/step, self-check 7A849F13, bench
 LIVE_SHOT=tunables NNH_EXIT_AFTER_FRAMES=30 NNH_SCREENSHOT=build/live.png build/pc-debug/examples/live/live.exe   # stats|tunables|watches|colour|paused; LIVE_DEMO=check|bench
 build/pc-debug/tools/nnh/nnh run live [--pc] --tunes build/logs/<game>-<date>-<time>-tunes.toml   # start held with a dump's values
-NNH_SIM_SUBNORMALS=flush build/pc-debug/tools/nnh/nnh run determinism [--pc] --script examples/determinism/tests/check.nnhs   # the kit: frame sums, self-check 56A3FAFD, bench (also probe.nnhs; subnormals.nnhs is PC only)
+build/pc-debug/tools/nnh/nnh run determinism [--pc] --script examples/determinism/tests/check.nnhs   # the kit: frame sums, self-check 56A3FAFD, bench (also probe.nnhs; subnormals.nnhs is PC only)
 DETERMINISM_SHOT=slow NNH_EXIT_AFTER_FRAMES=60 NNH_SCREENSHOT=build/slow.png build/pc-debug/examples/determinism/determinism.exe   # stars|slow|hold; DETERMINISM_DEMO=check|bench|probe|walk
-NNH_SIM_SUBNORMALS=flush build/pc-debug/tests/nnh_tests.exe   # the unit tests with the console's float mode (three known differences: plan 037)
+NNH_SIM_SUBNORMALS=keep build/pc-debug/tests/nnh_tests.exe   # the unit tests with the PC's own float mode (flush, as the 3DS, is the default)
 build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/probe.nnhs   # spec 038: seven probes (empty twice, a 2 ms load, the ship running and held), then probe/judge: PASS (AC-4)
 build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/parts.nnhs   # the frame's parts, fill vs draws, the Frame page (Q1 spike on the console)
 build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/vram.nnhs    # VRAM: the render targets (1996800 with 3D)

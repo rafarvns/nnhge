@@ -1,5 +1,5 @@
 // The test run's float mode (spec 037 FR-16, Q1): with NNH_SIM_SUBNORMALS=flush the tests run with subnormal floats
-// treated as zero, as the 3DS does; with =keep, or without the variable for now (kFlushByDefault), they stay. Listed
+// treated as zero, as the 3DS does, and without the variable too (kFlushByDefault); with =keep they stay. Listed
 // in the test executables that link a platform library (the mode is set through the contract); the runner prints the
 // mode at the end of its summary line.
 
@@ -11,9 +11,9 @@
 
 namespace {
 
-/// The same default as the simulator's (engine/platforms/pc/src/float_env_pc.cpp): `false` until the maintainer has
-/// seen the three tests whose results change with the mode on (plan 037, "AC-8 report").
-constexpr bool kFlushByDefault = false;
+/// The same default as the simulator's (engine/platforms/pc/src/float_env_pc.cpp): flush, as the 3DS does (decision
+/// B0, 2026-12-09). Tests that state a fact of the PC's floats run under nnh::floats::FlushScope{false}.
+constexpr bool kFlushByDefault = true;
 
 const char* apply_float_mode() {
     const char* value = std::getenv("NNH_SIM_SUBNORMALS");

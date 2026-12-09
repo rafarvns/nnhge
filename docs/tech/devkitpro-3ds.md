@@ -112,8 +112,8 @@ Spec 004, [rendering.md](../architecture/rendering.md). Files: `texture_3ds.cpp`
 - **Changing pixels** (spec 039, `texture_update_3ds.cpp`): the same layout written in place for a rectangle of an
   RGBA8 or LA4 texture (`0xF0 | coverage / 17`), then `GSPGPU_FlushDataCache` of the rows of tiles touched (one
   contiguous run); `texture_read_alpha` reads the LA4 nibble back × 17. Core calls it only when the GPU draws no
-  submitted frame (D69). Its cost per pixel and the flush's are measured by `examples/pixels` `bench.nnhs` (console run
-  pending).
+  submitted frame (D69). Its cost per pixel and the flush's are measured by `examples/pixels` `bench.nnhs` (Old 3DS XL, 2026-12-08: 94.1 ns a pixel,
+  [texture-pixels.md](../api/texture-pixels.md)).
 
 ## 3D drawing (spec 026, what our backend does)
 
@@ -196,7 +196,7 @@ Spec 004, [rendering.md](../architecture/rendering.md). Files: `texture_3ds.cpp`
   Checked on the Old 3DS XL (spec 026, plan "Stage 13 results"): the off-axis projection (`P[0][2] ≠ 0`), the right
   eye's clear and depth and `gfxSet3D` with the slider moving all pass; two eyes cost about 1.8 times one in the
   draw-bound case.
-- **Presentation (spec 040 part A, D64; console checks pending)**: the mesh shader has a fourth per-draw uniform,
+- **Presentation (spec 040 part A, D64; console checks passed 2026-12-08)**: the mesh shader has a fourth per-draw uniform,
   `fade` (two `{k, c}` pairs after `colorScale`): the vertex colour's alpha × `clamp01(z·k₀ + c₀) × clamp01(z·k₁ + c₁)`
   of the view z (seven instructions; `{0, 1, 0, 1}` multiplies by exactly 1), so the pass cache's constants run is 12
   floats (`kPassConstants`). Blending gains additive (`SRC_ALPHA, ONE` for colour, the destination alpha kept) and the
@@ -348,6 +348,7 @@ library's disassembly; plan 037). So a float result too small to be normal is ze
 and every NaN an operation makes is `7FC00000`. The platform's float area (`float_env_3ds.cpp`) therefore sets
 nothing: the mode is always on. It reads and clears FPSCR's cumulative bits UFC (bit 3) and IDC (bit 7) for
 `nnh::floats::take_subnormal()` in Debug and Development, but the per-frame watch stays off there until the console
-probe (`examples/determinism/tests/probe.nnhs`) has confirmed how those bits behave under flush-to-zero (**console
-checks pending**; part B of spec 037). What the simulator copies and what stays outside the promise:
+probe (`examples/determinism/tests/probe.nnhs`) has confirmed how those bits behave under flush-to-zero; the probe's
+console run (Old 3DS XL, 2026-12-09) saw them set (`probe: flags seen 1`), and turning the watch on is part B of spec
+037. What the simulator copies and what stays outside the promise:
 [floats.md](../api/floats.md#what-the-promise-covers), guide [Determinism](../guides/determinism.md).

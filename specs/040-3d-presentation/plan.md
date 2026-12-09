@@ -1,12 +1,12 @@
 # Plan 040: 3D presentation: billboards, overlays, fades and blend modes
 
-Status: approved 2026-12-07 (written under the maintainer's delegation of specs 035–042; decisions D64, D65)
+Status: approved 2026-12-07 (written under the maintainer's delegation of specs 035–042; decisions D64, D65); **part A implemented, console and Linux checks passed** (console 2026-12-08; AC-10's targets not all met, the measured numbers accepted as budgets by the maintainer, 2026-12-09; the part B spikes pending)
 Spec: [spec.md](spec.md) · Tasks: [tasks.md](tasks.md)
 
 **Part A** (spec Q9) is built now, on the PC, the Linux VM and in the 3DS code: billboards and `make_quad` (FR-1 –
 FR-5), additive blending (FR-6), draws over everything (FR-7), fades by distance and near the camera (FR-9, FR-10)
 and background draws (FR-12), with FR-13 – FR-16 for them. Its console run (probes, the maintainer's yes/no and the
-costs) is pending. **Part B** is fog (FR-8) and saturation (FR-11): fixed-function GPU state whose path a console
+costs) was done on 2026-12-08 (the yes/no answers are the maintainer's). **Part B** is fog (FR-8) and saturation (FR-11): fixed-function GPU state whose path a console
 spike picks first; it is planned here in full and built after the spike.
 
 ## Constitution Check (before design)
@@ -275,7 +275,7 @@ None (draw options; spec IV: query for state).
   3DS, tag `meshes`). 256 billboards: 12.8 KB heap + 46 KB linear. Accounted in `Stats3D::mesh_bytes`.
 - Two dynamic meshes: the 3DS's `C3D_FrameBegin(C3D_FRAME_SYNCDRAW)` waits for the previous frame's GPU work, so one
   would do today; two keep the write safe if that sync changes (D47) and cost 23 KB at 256.
-- Time (targets, AC-10, console pending): 64 billboards of one texture < 0.5 ms in stereo; the CPU side is one
+- Time (targets, AC-10; measured 2026-12-08, see gfx3d.md "Costs"): 64 billboards of one texture < 0.5 ms in stereo; the CPU side is one
   corner computation and 4 vertex writes per billboard. With no billboard and no option: one branch per record.
 
 ### Platform work
@@ -320,10 +320,10 @@ None (draw options; spec IV: query for state).
 | FR-7 | `test_presentation_pixels.cpp`: a marker inside a sphere visible as overlay, hidden without; two overlays, the later on top whichever nearer; stereo eye pictures differ by the parallax of its depth; `test_draw_groups.cpp`: order (AC-4) |
 | FR-9, FR-10 | `test_fades.cpp`: `{k, c}` values, bite tests on spheres; pixels: a blended streak invisible past its end, a subdivided plane crossing the near range transparent at its near edge and solid at its far edge; an opaque draw with a fade that cannot bite stays in the opaque group (AC-5, part A half) |
 | FR-12 | `test_background.cpp`: `to_screen` of a background point unchanged when the camera moves without turning; spheres of radius 1 and 10 000 inside the planes after scaling; per-eye difference = the parallax of infinity; pixels: an object 50 units away, beyond the radius-1 sphere, drawn over it (AC-7) |
-| FR-13 | `examples/models` presentation page + `tests/presentation.nnhs` probes in the simulator (PASS) and on the console (pending) (AC-8, AC-9) |
+| FR-13 | `examples/models` presentation page + `tests/presentation.nnhs` probes in the simulator (PASS) and on the console (PASS, 2026-12-08) (AC-8, AC-9) |
 | FR-14 | `test_draw_groups.cpp`: an order without the options equals today's; the models check `A3BF4EDF` and stereo `B3550D40` unchanged; the existing raster golden tests unchanged (AC-8) |
 | FR-15 | `test_draw_options_check.cpp`: each invalid value asserts and records nothing; the allocation counter reads 0 over a frame using every option (AC-12) |
-| FR-16 | `examples/models` bench cases, `tests/bench.nnhs` lines; the console numbers into `gfx3d.md` "Costs" with the case and date (AC-10, console pending) |
+| FR-16 | `examples/models` bench cases, `tests/bench.nnhs` lines; the console numbers into `gfx3d.md` "Costs" with the case and date (AC-10, measured 2026-12-08) |
 | FR-8, FR-11 (part B) | `test_fog_table.cpp`, pixel tests of AC-5's fog half and AC-6; the spikes' probes on the console |
 
 ## Risks and alternatives
@@ -392,7 +392,7 @@ kept as `build/logs/040-models-before.png`.
 
 ## Part A results
 
-Built 2026-12-07 on the PC, reviewed and checked on Linux; the console checks (stage 8) wait for the maintainer:
+Built 2026-12-07 on the PC, reviewed and checked on Linux; the console checks (stage 8) ran on 2026-12-08 (below the list):
 
 - **Tests.** 80 new unit tests (options and their checks, groups and the order, fades, the background view, the
   rasteriser's additive/depth/fade, the pass, fake-platform pixels in mono and stereo, `make_quad`, the billboard

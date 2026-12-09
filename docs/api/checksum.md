@@ -132,8 +132,9 @@ What belongs in the sum is the **logic's state**: positions, velocities, timers,
 
 ## Cost
 
-4 bytes; four multiplies per 32-bit value. Target on the Old 3DS: 1,000 `Checksum::add(float)` in less than 0.1 ms.
-**Console checks pending**: a target, not a measurement yet.
+4 bytes; four multiplies per 32-bit value. On the Old 3DS 1,000 `Checksum::add(float)` take 0.40 ms
+on average (worst 0.48 ms; `examples/determinism` bench, Old 3DS XL, Development build, 2026-12-08, line `checksum1000`); budget 0.50 ms, accepted by the maintainer
+on 2026-12-09 over the spec's 0.1 ms target.
 
 ## Example
 

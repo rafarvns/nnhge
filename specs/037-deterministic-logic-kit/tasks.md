@@ -1,8 +1,8 @@
 # Tasks 037: Deterministic game-logic kit
 
-Status: **implemented, console checks pending**: part A (stages 0–8) done 2026-12-07 on the PC and Linux, with the
-independent review and the `final` Linux pass ([review](../../docs/reviews/2026-12-07-spec-037.md)); stage 9 (console)
-pending; part B later. Approved 2026-12-07 (with plan.md, under
+Status: **implemented, console and Linux checks passed, budgets set**: part A (stages 0–8) done 2026-12-07 on the PC and Linux,
+with the independent review and the `final` Linux pass ([review](../../docs/reviews/2026-12-07-spec-037.md)); stage 9:
+T9.1 and T9.2 done; B0 done 2026-12-09; the rest of part B later. Approved 2026-12-07 (with plan.md, under
 the maintainer's delegation)
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
@@ -169,25 +169,31 @@ self-check `A3BF4EDF` and stereo `B3550D40`, the saves and localization goldens,
 - [x] **T8.8** `docs/ROADMAP.md`: the item checked as "implemented on the PC and Linux; **console checks
   pending**"; `specs/README.md`; spec, plan and tasks status → implemented (console checks pending)
 
-## Stage 9 — console checks (pending, with the maintainer)
+## Stage 9 — console checks (done)
 
 Each is one press of Y in the Homebrew Launcher; the verdict comes back to the PC.
 
-- [ ] **T9.1** `nnh run determinism --script examples/determinism/tests/check.nnhs` on the Old 3DS XL (a `3ds-dev`
+- [x] **T9.1** `nnh run determinism --script examples/determinism/tests/check.nnhs` on the Old 3DS XL (a `3ds-dev`
   build): the sums equal the PC's (`A8298A1B`, `88874A74`, `3FA0352A`, `5114D01C`, self-check `56A3FAFD`), `nnh: PASS`; the bench lines against the targets (1,000 numbers < 0.1 ms, 1,000 `smooth`
-  < 0.1 ms); budgets set from the run — covers AC-9, AC-10
-- [ ] **T9.2** `nnh run determinism --script examples/determinism/tests/probe.nnhs`: the eight probe lines against
+  < 0.1 ms); budgets set from the run — covers AC-9, AC-10. **2026-12-08:** every sum and `56A3FAFD` matched; the
+  bench failed the targets (`smooth1000` 0.32 ms, `checksum1000` 0.40 ms); budgets 0.12 / 0.40 / 0.50 / 0.08 ms
+  accepted by the maintainer on 2026-12-09. **2026-12-09:** the run again with them: every sum, `56A3FAFD` and the four bench lines PASS (0.0962, 0.3205,
+  0.3989, 0.0571 ms)
+- [x] **T9.2** `nnh run determinism --script examples/determinism/tests/probe.nnhs`: the eight probe lines against
   the PC's. A line that differs goes into the guide's "outside the promise" list and plan.md's table; the script
-  reports each line, pass or not — covers Q2
-- [ ] **T9.3** After T9.1 and T9.2: statuses → "verified on 3DS", ROADMAP wording, the budgets on the API pages
+  reports each line, pass or not — covers Q2 (done: PASS on 2026-12-09, after the 12-08 run showed the console's +0
+  for a negative flushed result and the script was fixed to accept it)
+- [x] **T9.3** After T9.1 and T9.2: statuses → "verified on 3DS", ROADMAP wording, the budgets on the API pages
 
 ## Part B (later)
 
 Not built now; each needs something this night does not have.
 
-- [ ] **B0** Make flush the simulator's and the test runner's default (Q1): after the maintainer has seen the three
+- [x] **B0** Make flush the simulator's and the test runner's default (Q1): after the maintainer has seen the three
   unit tests that differ with the mode on (plan.md, "AC-8 report"); fix those tests, flip `kFlushByDefault` in
-  `float_env_pc.cpp` and `tests/framework/float_mode.cpp`, the test `simulator_default_keeps_for_now` and the docs
+  `float_env_pc.cpp` and `tests/framework/float_mode.cpp`, the test `simulator_default_keeps_for_now` and the docs —
+  done 2026-12-09, decided by the maintainer (the three tests under `nnh::floats::FlushScope{false}`, the test now
+  `simulator_default_flushes`)
 - [ ] **B5** Look into the subnormal `examples/hierarchy`'s bench meets in its reparenting phase (frame 1544 of its
   check script), and into `nnh` not exiting after an early script failure (plan.md, "Other findings")
 - [ ] **B1** The flush mode on ARM64 hosts (`FPCR.FZ`) and a `nnh doctor` line for hosts without it — needs an

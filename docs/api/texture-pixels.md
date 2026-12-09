@@ -48,9 +48,10 @@ pitch). It never allocates.
   (only textures made in code change; to edit a loaded image, make a texture from its pixels), an empty or stale
   handle, a null `rgba`, a `pitch` below `rect.w × 4` — asserts in Debug and Development and does nothing in Release.
 - **Cost.** One write per pixel into the texture's memory in the GPU's tiled order, then a flush of the rows of 8 × 8
-  tiles it touched (on the 3DS). Measured on the Old 3DS XL: **pending the console run** (`examples/pixels`
-  `tests/bench.nnhs`: an 8 × 8 update every frame, a 64 × 64 one, cost per pixel). Until then, keep per-frame updates
-  small (a few thousand pixels).
+  tiles it touched (on the 3DS). Measured on the Old 3DS XL (Development build, 2026-12-08, `examples/pixels`
+  `tests/bench.nnhs`, 600 frames with an 8 × 8 and a 64 × 64 update each): an 8 × 8 update 0.0983 ms (worst 0.2122),
+  a 64 × 64 one 0.3854 ms (worst 0.5712), **94.1 ns a pixel**, at 60 Hz. So a few thousand pixels a frame cost a few
+  tenths of a millisecond.
 
 `texture_pixel_stats()` returns the updates, the pixels and the GPU waits since the program started.
 

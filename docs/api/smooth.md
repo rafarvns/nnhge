@@ -118,8 +118,9 @@ Nothing here asserts or logs.
 
 ## Cost
 
-A subtraction, a multiply, an addition and two comparisons per `smooth`. Target on the Old 3DS: 1,000 `smooth` in less
-than 0.1 ms. **Console checks pending**: a target, not a measurement yet.
+A subtraction, a multiply, an addition and two comparisons per `smooth`. On the Old 3DS 1,000 `smooth` take 0.32 ms on
+average (worst 0.40 ms; `examples/determinism` bench, Old 3DS XL, Development build, 2026-12-08, line `smooth1000`); budget 0.40 ms, accepted by the
+maintainer on 2026-12-09 over the spec's 0.1 ms target.
 
 ## Example
 

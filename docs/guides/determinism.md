@@ -54,13 +54,13 @@ review did.
 
 Two things came of it:
 
-1. **The simulator says when it happens, and can do as the console does.** In Debug and Development it warns, once
+1. **The simulator says when it happens, and does as the console does.** In Debug and Development it warns, once
    per run, with the frame number, whenever a frame's game code produced or read a subnormal:
    `frame 384: a float was too small for the 3DS, which reads it as 0 (a subnormal; see docs/guides/determinism.md)`.
-   With `NNH_SIM_SUBNORMALS=flush` the run also treats subnormals as zero, as the console does, so the bits are the
-   console's (the warning then reads `... a float result was too small for the 3DS and became 0 ...`). The mode is
-   asked for, for now ([simulator.md](../api/simulator.md#subnormal-floats), [floats.md](../api/floats.md)): **run
-   your checksum scripts with it** before you trust them on the console.
+   By default the run also treats subnormals as zero, as the console does, so the bits are the console's (the warning
+   then reads `... a float result was too small for the 3DS and became 0 ...`); `NNH_SIM_SUBNORMALS=keep` keeps them
+   for a run ([simulator.md](../api/simulator.md#subnormal-floats), [floats.md](../api/floats.md)). Don't use `keep`
+   for the checksum scripts you compare with the console.
 2. **`nnh::smooth` and `nnh::approach` land.** They answer exactly the target after a bounded number of frames and
    never pass through a subnormal ([smooth.md](../api/smooth.md)): `x = nnh::smooth(x, target, 0.2f);`.
 
@@ -175,7 +175,7 @@ Then:
 
 1. Write a `.nnhs` script that plays the game with fixed inputs
    ([testing on the console](testing-on-the-console.md)).
-2. Run it in the simulator, with the console's float mode: `NNH_SIM_SUBNORMALS=flush nnh run <game> --pc --script
+2. Run it in the simulator (it uses the console's float mode by default): `nnh run <game> --pc --script
    tests/replay.nnhs`. Copy the sum lines from the log into
    `expect` lines: `expect "frame 60 sum 6056F862" 120`.
 3. Run the same script on the console: `nnh run <game> --script tests/replay.nnhs`. The first line that differs names

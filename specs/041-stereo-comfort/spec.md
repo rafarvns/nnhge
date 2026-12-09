@@ -1,6 +1,6 @@
 # Spec 041: Stereo comfort and depth for 2D
 
-Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions); the thirteen open questions decided under that delegation when the plan was written (2026-12-08): [plan](plan.md), [tasks](tasks.md), decisions D66 and D67; part A implemented, console checks pending (built 2026-12-08;
+Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions); the thirteen open questions decided under that delegation when the plan was written (2026-12-08): [plan](plan.md), [tasks](tasks.md), decisions D66 and D67; **part A implemented, console and Linux checks passed** (built 2026-12-08; console on the Old 3DS XL 2026-12-08 and 2026-12-09, self-check `84ADFF09`; AC-9's readout cost over its target, the measured numbers accepted as budgets by the maintainer, 2026-12-09;
 [reviewed](../../docs/reviews/2026-12-08-spec-041.md) and checked on Linux the same day)
 Author: NNHGE maintainers · Date: 2026-12-07
 Depends on: [spec 026](../026-3d-foundation/spec.md) part b (stereo: the slider, per-eye drawing, `StereoSettings`,
@@ -133,7 +133,10 @@ moved a halo and its reticle from 2D into 3D only to give them a depth (FB-016).
   are the whole pixels the documented rule gives. The 2D stats count the layer's draws, tiles and particles once
   for the frame, and the debug overlay's draws are at the same place in both eyes.
 - **AC-3** (FR-6) A test draws a sprite at a world point's pixel with that point's depth: in each eye the sprite's
-  position is within one pixel of that eye's `to_screen` of the point.
+  position is within 1.25 px of that eye's `to_screen` of the point (½ px from snapping the position to a whole pixel,
+  ¾ px from the odd pixel Q3 gives the right eye), and the separation of the two eyes' sprites is within ½ px of the
+  separation of the two eyes' `to_screen`. *Decided by the maintainer (2026-12-09)*, after
+  [review](../../docs/reviews/2026-12-08-spec-041.md) nit N3: the words before said "within one pixel".
 - **AC-4** (FR-9, FR-10) With a limit of 8 px, a sphere moved towards the camera in steps: FR-12 never reports a
   pop-out beyond 8 px at slider 1 or 0.5, and simulator pixel probes show nothing of it nearer than the limit's
   depth; at slider 0 every frame equals the frame without a limit. The queried depth at which the limit starts to
@@ -318,3 +321,9 @@ change):
    the limit.
 6. **Stereo for 2D-only games is part B** (Q4): in part A, offsets act only in frames that draw 3D.
 7. **Anaglyph pictures only on request** (Q7): `screenshot NAME anaglyph`; `eyes` writes what it writes today.
+8. **AC-3's wording.** Decided by the maintainer (2026-12-09): each eye within 1.25 px of its `to_screen`, the
+   separation within ½ px (review nit N3), as the tests already check.
+9. **AC-9 on the console (2026-12-08, `comfort_bench.nnhs`)**: 2D at a depth adds no submission (16 both ways) and no
+   frame time (16.71 ms a frame both ways), but about 0.46 ms of submit time for 256 items (4.835 → 5.293 ms); the
+   readout over 64 draws costs 0.1191 ms, over the 0.05 ms target. **Your call**: a budget from these numbers, or a
+   cheaper readout first. The six yes/no answers of T8.2 are yours to record.

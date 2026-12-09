@@ -117,8 +117,9 @@ Nothing here asserts or logs.
 ## Cost
 
 `Random` is 16 bytes in the game's own memory; `hash` keeps nothing. A draw is one 64-bit multiply and a few shifts.
-Target on the Old 3DS: 1,000 `Random::next()` in less than 0.1 ms. **Console checks pending**: this is a target, not
-a measurement yet (`DETERMINISM_DEMO=bench` in the example measures it).
+On the Old 3DS 1,000 `Random::next()` take 0.095 ms on average (worst 0.174 ms; `examples/determinism` bench, Old 3DS XL, Development build, 2026-12-08, line
+`random1000`); budget 0.12 ms, accepted by the maintainer on 2026-12-09 (`DETERMINISM_DEMO=bench` in the example
+measures it).
 
 ## Example
 

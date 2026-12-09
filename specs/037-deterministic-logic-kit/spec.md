@@ -1,9 +1,11 @@
 # Spec 037: Deterministic game-logic kit
 
-Status: **implemented, console checks pending** (part A, 2026-12-07: built, reviewed
-([review](../../docs/reviews/2026-12-07-spec-037.md)) and checked on the PC and Linux; the console runs and part B
-later, see [tasks](tasks.md)). **Q1's measured fallback applied: the simulator's default is `keep`** (three unit tests differ with
-the mode on: [plan, AC-8 report](plan.md#ac-8-report)). Approved 2026-12-07 (the maintainer approved specs 035–042
+Status: **implemented, console and Linux checks passed, budgets set** (part A, 2026-12-07: built, reviewed
+([review](../../docs/reviews/2026-12-07-spec-037.md)) and checked on the PC and Linux; console: on the Old 3DS XL `probe.nnhs` passed (2026-12-09) and `check.nnhs` matched every sum and the self-check
+`56A3FAFD` (2026-12-08) but failed its bench against the 0.1 ms targets; budgets set from that run (2026-12-09), the
+re-run of `check.nnhs` with them passed with them on 2026-12-09; part B later, see
+[tasks](tasks.md)). **The simulator's default is flush** (the maintainer's decision B0, 2026-12-09, after the
+[plan's AC-8 report](plan.md#ac-8-report)). Approved 2026-12-07 (the maintainer approved specs 035–042
 together and delegated the order and the open questions; the nine are decided below, each with its reason); [plan](plan.md) and [tasks](tasks.md) written the same
 day (D58, D59; part A is built first, part B and the console checks are listed there)
 Author: NNHGE maintainers · Date: 2026-12-07
@@ -205,6 +207,8 @@ in [plan.md](plan.md); the answers he may want to revisit are gathered under "Fo
   that only a console shows is the bug this spec exists for, and before `v1.0.0` the change is free (XII). The
   measured fallback: AC-8 runs everything both ways first; if a golden or a test differs, the list goes into the
   plan's report and the default stays `keep` (one constant) until the maintainer has seen it.
+  **Decided by the maintainer (2026-12-09): flush by default** (B0), the three tests changed to state the PC's facts
+  under `nnh::floats::FlushScope{false}`.
 - [x] **Q2 What exactly the 3DS does.** The docs say the console flushes subnormals; the plan must confirm the
   exact floating-point mode homebrew runs in (flush-to-zero, default NaN) and that every thread has it, and the
   simulator copies that and nothing more.
@@ -271,11 +275,12 @@ in [plan.md](plan.md); the answers he may want to revisit are gathered under "Fo
 Decisions taken for you that you may want to look at again (each is cheap to change while the headers are
 experimental):
 
-1. **The simulator was to flush subnormals by default, in Release too** (Q1). **It does not yet**: AC-8's measurement
-   found three engine unit tests whose results change with the mode on (they feed subnormal values on purpose; no
-   example golden moves), so by Q1's own rule the default is `keep` and the mode is asked for with
-   `NNH_SIM_SUBNORMALS=flush`. The warning (Q6) is on by default either way. **Your call**: the list and a
-   recommendation are in the [plan's AC-8 report](plan.md#ac-8-report); flipping it is two constants and three tests.
+1. **The simulator was to flush subnormals by default, in Release too** (Q1). AC-8's measurement found three engine
+   unit tests whose results change with the mode on (they feed subnormal values on purpose; no example golden
+   moves), so by Q1's own rule the default stayed `keep` ([plan's AC-8 report](plan.md#ac-8-report)).
+   **Decided by the maintainer (2026-12-09): flush by default** (B0): `kFlushByDefault = true` for the simulator and
+   the test runner, the three tests under `nnh::floats::FlushScope{false}`, the conformance test
+   `simulator_default_flushes`; `NNH_SIM_SUBNORMALS=keep` keeps subnormals for a run.
 2. **No `.nnhs` command for subnormals** (Q6): scripts use `expect-value` on a watch. Say so if you want
    `fail-on-subnormal` after all; its spelling is then final for 1.x.
 3. **PCG32** as the generator and **FNV-1a 32** as the checksum (Q4, Q5).
@@ -286,8 +291,11 @@ experimental):
    (one square root, exact on every system).
 6. **ARM64 hosts (Apple silicon) get no flush mode yet** (Q8), only a log line; part B.
 7. **Six new headers** instead of additions to `math.hpp` and `time.hpp` (Q3); `time::FixedStep` unchanged (Q9).
-8. **Pending on the console** (you only press Y): `check.nnhs` (the sums equal the PC's, the two benches of AC-10)
-   and `probe.nnhs` (the three fine points of Q2).
+8. **On the console:** `probe.nnhs` passed (2026-12-09; a flushed result is +0, a result rounding up to 2⁻¹²⁶ is 0,
+   NaNs are `7FC00000`, the status flags are seen). `check.nnhs` (2026-12-08) matched every sum and the self-check, and
+   its bench missed the 0.1 ms targets: 1,000 calls of `random` 0.095 ms, `smooth` 0.32 ms, `checksum` 0.40 ms,
+   `StepClock` 0.057 ms. **Decided by the maintainer (2026-12-09): budgets 0.12 / 0.40 / 0.50 / 0.08 ms**
+   (`examples/determinism/bench.cpp`). Pending: `check.nnhs` again with the budgets.
 9. **Added while building** (each in the plan's "Refinements"): `Random::range` takes `int` (on the 3DS
    `std::int32_t` is `long`, which made `range(1, 6)` ambiguous); the 3DS reads its status flags for
    `take_subnormal()` already, unverified until the probe runs; the watch counts the game's code only (the engine's

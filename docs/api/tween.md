@@ -196,8 +196,9 @@ tweens_.by(&turret_.rotation, nnh::quat_axis_angle({1, 0, 0}, 0.5f), nnh::Frames
   (an eased `nlerp`); the end is written normalised exactly. `by(&q, delta, …)` ends at `delta × start` (the delta
   applied after the start rotation). A zero or broken value is written as the identity.
 - Cost: a `Vec3` tween costs what a `Vec2` one does plus one component; a `Quat` tween adds one square root per write.
-  Targets (spec 042 AC-11): 64 of either within 25 % of 64 `Vec2` tweens on an Old 3DS (`examples/rail`, `bench
-  tweens`); the console run is pending. The `Quat` rules are linked only when a `Quat` tween is started.
+  On an Old 3DS (`examples/rail` bench, Old 3DS XL, Development build, 2026-12-08, line `tweens 64`): 64 `Vec2` tweens 0.200 ms, 64 `Vec3`
+  0.213 ms, 64 `Quat` 0.273 ms (1.37 × `Vec2`). Budget: either within 1.7 × the `Vec2` cost, accepted by the
+  maintainer on 2026-12-09 over spec 042 AC-11's 1.25 ×. The `Quat` rules are linked only when a `Quat` tween is started.
 
 ## Costs and limits
 

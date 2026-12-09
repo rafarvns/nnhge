@@ -6,7 +6,8 @@ Header: `<nnh/audio.hpp>` · Specs: [008](../../specs/008-audio/spec.md), [035](
 > Status: **implemented** (spec 008): PC simulator (SDL 3) and 3DS (DSP), verified on an Old 3DS XL
 > (2026-11-18). Spec 035 part A (the `Interface` group, [ducking](#ducking), [fades and position](#fades-and-position),
 > the [SoundChannel](#one-voice-at-a-time-soundchannel), [music from memory](#music-from-memory),
-> [sound facts](#a-sounds-facts-without-loading-it)): **implemented, console checks pending**.
+> [sound facts](#a-sounds-facts-without-loading-it)): **implemented**; on the Old 3DS XL `speech.nnhs` passed
+> (2026-12-09); the bench (`bench.nnhs`) and the streamed-music costs are **pending** ([Costs](#costs)).
 > Experimental in 1.x: spec 035's additions (each section says so) may change in a minor release; every change is
 > listed in the [changelog](../../CHANGELOG.md) ([stability.md](stability.md#experimental-in-1x)). Example: [`examples/audio`](../../examples/audio/main.cpp) (the mixer
 > page and the speech page).
@@ -261,19 +262,20 @@ The numbers a game weighs (spec 035 AC-12, AC-13). Each comes from a bench case 
 the track from memory with still ducks). `mix` is the `"audio mix"` profile scope (ducks, fades, rules, channels) and
 `music` the `"audio music"` scope (streaming or copying), per frame.
 
-| Case (bench line) | Old 3DS XL | PC simulator (Debug, 2026-12-07) |
-|-------------------|-----------|----------------------------------|
-| ducks, fades, rules (`mix`, `mix` column) | **pending** (target < 0.05 ms) | 3.2 µs |
-| streamed Ogg 32 kHz stereo (`stream ogg 32k`, `music`) | **pending** | 120 µs |
-| streamed WAV 32 kHz stereo (`stream wav 32k`, `music`) | **pending** | 22 µs |
-| streamed Ogg 16 kHz stereo (`stream ogg 16k`, `music`) | **pending** | 58 µs |
-| track from memory, 32 kHz stereo (`memory`, `music`) | **pending** | 3 µs |
+| Case (bench line) | Old 3DS XL (Development, 2026-12-09) | PC simulator (Debug, 2026-12-07) |
+|-------------------|--------------------------------------|----------------------------------|
+| ducks, fades, rules (`mix`, `mix` column) | 25.4 µs (target < 0.05 ms); the case missed 1 frame of 600 | 3.2 µs |
+| streamed Ogg 32 kHz stereo (`stream ogg 32k`, `music`) | **pending** (being fixed) | 120 µs |
+| streamed WAV 32 kHz stereo (`stream wav 32k`, `music`) | **pending** (being fixed) | 22 µs |
+| streamed Ogg 16 kHz stereo (`stream ogg 16k`, `music`) | **pending** (being fixed) | 58 µs |
+| track from memory, 32 kHz stereo (`memory`, `music`) | 60.1 µs; the case missed 1 frame of 600 | 3 µs |
 
 What memory saves: a track from memory costs its decoded size (`sound_info(path).bytes`; the example's 12 s stereo
 32 kHz track takes 1,536,000 bytes) instead of an Ogg decoder's ~256 KB while it plays. The first game's evidence on
 an Old 3DS XL (spec 035, constraint II): streamed Ogg 32 kHz missed 98 vsyncs in 600 frames, WAV 32 kHz 220, Ogg
-16 kHz 93; the same stage ran at 60 Hz with its three tracks in memory. The console columns are filled by the console
-run (pending).
+16 kHz 93; the same stage ran at 60 Hz with its three tracks in memory. On the console the bench still
+fails: its judged `mix` and `memory` cases miss 1 frame of 600, and streamed music costs milliseconds a frame there
+and is being fixed; the streamed rows and the budgets wait for that fix and a passing bench run.
 
 ## Events
 

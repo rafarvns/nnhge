@@ -1,12 +1,12 @@
 # Plan 041: Stereo comfort and depth for 2D
 
-Status: approved 2026-12-08 (written under the maintainer's delegation of specs 035–042; decisions D66, D67); part A implemented 2026-12-08 (results at the end), review, Linux pass and console checks pending
+Status: approved 2026-12-08 (written under the maintainer's delegation of specs 035–042; decisions D66, D67); **part A implemented 2026-12-08, console and Linux checks passed** (results at the end; reviewed and checked on Linux 2026-12-08; console 2026-12-08/09; AC-9's readout cost over its target, the measured numbers accepted as budgets by the maintainer, 2026-12-09)
 Spec: [spec.md](spec.md) · Tasks: [tasks.md](tasks.md)
 
 **Part A** is built now, on the PC, the Linux VM and in the 3DS code: the numbers of stereo (FR-1 – FR-4), 2D at a
 depth in frames that draw 3D (FR-5 – FR-8), the comfort limits (FR-9 – FR-11), the readout and HUD zones (FR-12 –
 FR-14), anaglyph and side-by-side pictures and `nnh run --eye` (FR-15, FR-16) and FR-17 for all of them. Its console
-run (the maintainer's yes/no at two slider positions, the costs) is pending. **Part B** is spec Q4: a frame with 2D
+run (the costs; the maintainer's yes/no at two slider positions) was done on 2026-12-08/09. **Part B** is spec Q4: a frame with 2D
 parallaxes and no 3D draws shows two pictures, without linking 3D code; it is planned here and built after part A's
 console run, with its own.
 
@@ -258,7 +258,7 @@ None (settings and queries; IV: query for state).
   Nothing per draw.
 - Time: no parallax → one flag test per frame; with parallaxes, one add per item per eye and per tile quad. Limits:
   two divisions per frame, one branch per record. Readout (Development): two parallaxes (two divisions) per visible
-  record, four rectangle tests with zones. Targets (AC-9, console pending): 2D at a depth adds no submission and no
+  record, four rectangle tests with zones. Targets (AC-9; measured 2026-12-08, gfx3d.md "Costs"): 2D at a depth adds no submission and no
   measurable frame time; readout < 0.05 ms for 64 draws.
 
 ### Platform work
@@ -284,7 +284,7 @@ eye with the same shifts. The slider alone scales the pixel form (no camera: no 
 | FR-1 | `test_stereo_math.cpp`: over a grid (fov 40/60/90°, focal 2/5/12, strength 0/0.3, slider 0/0.25/0.5/1, depths 0.5…1000) `parallax` equals `to_screen(…, Right) − to_screen(…, Left)` bit for bit on the view axis; 0 at the focal plane; one picture → 0; infinity at the defaults and 60° = the exact tested number (≈ 10.39 px) (AC-1) |
 | FR-2 | `test_stereo_math.cpp`: round trip `depth_at_parallax(parallax(d)) ≈ d` (relative 1e-5); a parallax ≥ infinity's, slider 0 and orthographic answer false and leave the output (AC-1) |
 | FR-3 | `test_stereo_math.cpp`: `pixels_per_unit` and `visible_size` against `to_screen` of points at the visible area's edges (within 1/64 px); `view_depth` = `to_screen().depth`; `set_stereo_intent(6, 8)` → parallax(6) = 0, parallax(1e6) ≤ 8 (AC-1) |
-| FR-4 | the tests above run in `nnh_tests` without `nnh::init()`; the comfort self-check's sum equal on PC, Linux (32-bit too) and the console (pending) |
+| FR-4 | the tests above run in `nnh_tests` without `nnh::init()`; the comfort self-check's sum equal on PC, Linux (32-bit too) and the console (`84ADFF09`, 2026-12-09) |
 | FR-5 | `test_stereo_layers.cpp`: a layer at −6 px, slider 1, fake platform: the left and right logs place its sprite, text, rectangle and tile quads 6 px apart (−3/+3 … per the rule) and other layers identically; `set_layer_depth` gives the layer the parallax of that depth (AC-2) |
 | FR-6 | `test_stereo_layers.cpp`: a sprite drawn in a `ParallaxScope` of `parallax(cam, to_screen(p).depth, 1)` at `to_screen(p).pixel` is within one pixel of each eye's `to_screen(cam, p, eye, s)` at s = 1 and 0.5; scopes nest and restore (AC-3) |
 | FR-7 | `test_stereo_layers.cpp`: slider 0.5 → 3 px; slider 0, stereo off, orthographic, a frame without 3D → one list equal to the list without parallaxes (AC-2) |
@@ -294,11 +294,11 @@ eye with the same shifts. The slider alone scales the pixel form (no camera: no 
 | FR-11 | the models `stereo.nnhs` `B3550D40` and every existing gfx3d test unchanged (AC-7) |
 | FR-12 | `test_stereo_readout.cpp`: three spheres at known depths → extremes and draw indices; background at infinity; a sphere through the cut reported at the cut (AC-5) |
 | FR-13 | `test_stereo_readout.cpp`: a zone over the nearest object → `zone_nearest` equals its pop-out, none without overlap; 100 frames with 7 past the threshold → `frames_over` 7, `frames` 100 (AC-5) |
-| FR-14 | the overlay line (`test_stereo_readout.cpp` formats it); the comfort page logs `comfort: …` lines that `comfort.nnhs` expects in the simulator (PASS) and on the console (pending) (AC-8) |
+| FR-14 | the overlay line (`test_stereo_readout.cpp` formats it); the comfort page logs `comfort: …` lines that `comfort.nnhs` expects in the simulator and on the console (PASS, 2026-12-09) (AC-8) |
 | FR-15 | `tools/nnh/tests/test_stereo_pictures.cpp`: anaglyph channels, side-by-side size and halves; parser accepts `anaglyph`, refuses others; `comfort.nnhs` in the simulator writes the five PNGs (AC-6) |
 | FR-16 | `test_cli.cpp`: `--eye` parsed, refused without `--pc` and with a bad value; a captured window screenshot under `nnh run --pc --eye right` and `anaglyph` (AC-6, by hand once, attached to the tasks) |
 | FR-17 | the Release presets build the comfort page with readout calls and zones (reads zeros: a line the page logs in Release); the allocation counter reads 0 over a frame using every option; all goldens unchanged (AC-5, AC-7) |
-| AC-9 | `comfort.nnhs` and `comfort_bench.nnhs` on the Old 3DS XL (pending): six yes/no answers, the readout's cost, frame time with and without 2D parallaxes, numbers into the docs with the bench case and date |
+| AC-9 | `comfort.nnhs` and `comfort_bench.nnhs` on the Old 3DS XL (both PASS, 2026-12-08/09; the readout 0.1191 ms for 64 draws, over target): six yes/no answers, the readout's cost, frame time with and without 2D parallaxes, numbers into the docs with the bench case and date |
 
 ## Risks and alternatives
 
@@ -376,7 +376,7 @@ PASS `B3550D40` and `presentation.nnhs` PASS `02D1A0A8` in the simulator (pc-deb
   `nearest -8.00#1 hud -8.00 over 1/1` at 1 and 0.5, five PNGs per screenshot (read back: the HUD 6 px apart in the
   side-by-side pair at −3 px, the mono anaglyph without fringes).
 - `comfort_bench.nnhs` (pc-dev, 120 frames, PC numbers only): 2D flat 256 `sub 4.14 ms`, 2D at depth 256 `sub 3.99 ms`,
-  both 16 submissions (no extra submission); readout over 64 draws 0.0038 ms. The console's numbers (AC-9) are pending.
+  both 16 submissions (no extra submission); readout over 64 draws 0.0038 ms. The console's numbers (AC-9, 2026-12-08): 2D flat `sub 4.835 ms`, at depth `sub 5.293 ms`, both 16 submissions; readout over 64 draws 0.1191 ms.
 - `nnh run models --pc --eye right` / `--eye anaglyph`: window pictures `build/logs/s041-nnh-run-eye-right.png` and
   `-anaglyph.png`, identical to the direct runs with `NNH_SIM_EYE` (read back).
 - 3ds-release and 3ds-dev build without a warning; `.text` `models` 357 872 B (+14 068: the comfort page and the

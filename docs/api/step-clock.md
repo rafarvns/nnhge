@@ -182,8 +182,9 @@ down with the frame rate and replays exactly. Use a `StepClock` for anything a c
 ## Cost
 
 16 bytes per clock, `2 × sizeof(T)` per `Stepped<T>`. `advance()` is an addition, a division and a comparison of
-integers: not measurable. **Console checks pending** for the kit's other targets ([random.md](random.md#cost),
-[smooth.md](smooth.md#cost), [checksum.md](checksum.md#cost)).
+integers: 1,000 calls take 0.057 ms on an Old 3DS (worst 0.135 ms; `examples/determinism` bench, Old 3DS XL, Development build, 2026-12-08, line
+`clock1000`; budget 0.08 ms). The kit's other costs: [random.md](random.md#cost), [smooth.md](smooth.md#cost),
+[checksum.md](checksum.md#cost).
 
 ## Example
 

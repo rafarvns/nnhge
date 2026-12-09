@@ -67,18 +67,18 @@ NNH_TEST(simulator_keeps_when_asked) {
     platform::float_flush_restore(outer);
 }
 
-NNH_TEST(simulator_default_keeps_for_now) {
-    // The default of every PC preset is one constant in float_env_pc.cpp. It is "keep" until the maintainer has seen
-    // the tests whose results change with the mode on (plan 037, "AC-8 report"); this test changes with it.
+NNH_TEST(simulator_default_flushes) {
+    // The default of every PC preset is one constant in float_env_pc.cpp: flush, as the 3DS does (decision B0,
+    // 2026-12-09, after plan 037's "AC-8 report").
     if (!platform::float_flush_supported()) return;
-    const std::uint32_t outer = platform::float_flush_set(true);
+    const std::uint32_t outer = platform::float_flush_set(false);
     nnh::AppConfig config;
     config.title = "conformance";
     set_env("NNH_SIM_SUBNORMALS", "");
     CHECK(platform::init(config));
-    CHECK(!platform::float_flushing());
+    CHECK(platform::float_flushing());
     CHECK(platform::float_subnormal_warning() == platform::SubnormalWarning::Once); // the watch is on either way
     platform::shutdown();
-    CHECK(platform::float_flushing());
+    CHECK(!platform::float_flushing()); // restored: the caller's own mode
     platform::float_flush_restore(outer);
 }

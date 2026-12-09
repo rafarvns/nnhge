@@ -1,6 +1,6 @@
 # Spec 036: Dialogue lines and cutscene presentation
 
-Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions); the ten open questions decided the same day, each with its reason below; [plan](plan.md) and [tasks](tasks.md) written (D62, D63); **part A implemented 2026-12-07, console checks pending** (reviewed and checked on Linux the same day: [review](../../docs/reviews/2026-12-07-spec-036.md))
+Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions); the ten open questions decided the same day, each with its reason below; [plan](plan.md) and [tasks](tasks.md) written (D62, D63); **part A implemented 2026-12-07, console and Linux checks passed, budgets set** (console 2026-12-08; reviewed and checked on Linux the same day: [review](../../docs/reviews/2026-12-07-spec-036.md))
 Author: NNHGE maintainers · Date: 2026-12-07
 Depends on: [spec 005](../005-text-and-builtin-font/spec.md) and
 [spec 029](../029-game-fonts-and-localization/spec.md) (text, wrapping, `measure_chars`, string keys),

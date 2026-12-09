@@ -1,6 +1,6 @@
 # Tasks 036: Dialogue lines and cutscene presentation
 
-Status: approved 2026-12-07 (with plan.md, under the maintainer's delegation); **part A implemented 2026-12-07, console checks pending** (stages 0–7 done: reviewed, checked on the PC and Linux; stage 8, the console checks, waits for the maintainer)
+Status: approved 2026-12-07 (with plan.md, under the maintainer's delegation); **part A implemented 2026-12-07, console and Linux checks passed, budgets set** (stages 0–7 done: reviewed, checked on the PC and Linux; stage 8 done on the Old 3DS XL 2026-12-08)
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
 Each task is one or a few TDD loops (test first, then code). `[P]` = can be done in parallel with the previous task.
@@ -135,13 +135,15 @@ C5EF1A84`, `camera: PASS 5201E6CF`, `queries: PASS 4ACAA177`, `prefabs: PASS 7BB
   ("Part A results") — covers X, the guards; the self-check golden equal on Linux (AC-7)
 - [x] **T7.3** Status: spec, plan and tasks → "part A implemented, console checks pending" (done 2026-12-07, with the [review](../../docs/reviews/2026-12-07-spec-036.md): a 32-bit alignment blocker and the live panel's controls fixed, `queue_block_is_aligned_for_its_type`, `dev_panel_controls_do_not_reach_mode`)
 
-## Stage 8 — console checks (pending, with the maintainer)
+## Stage 8 — console checks (done 2026-12-08)
 
-- [ ] **T8.1** `nnh run dialogue --script examples/dialogue/tests/check.nnhs` on the Old 3DS XL (Development): `nnh:
-  PASS`, the self-check sum equal to the PC's — covers AC-7, AC-8
-- [ ] **T8.2** `nnh run dialogue --script examples/dialogue/tests/bench.nnhs`: 60 Hz; `update` costs (< 0.02 ms
+- [x] **T8.1** `nnh run dialogue --script examples/dialogue/tests/check.nnhs` on the Old 3DS XL (Development): `nnh:
+  PASS`, the self-check sum equal to the PC's — covers AC-7, AC-8 (done: `dialogue: PASS 30B775F9`)
+- [x] **T8.2** `nnh run dialogue --script examples/dialogue/tests/bench.nnhs`: 60 Hz; `update` costs (< 0.02 ms
   targets, budgets set from the run, written into `docs/api/dialogue.md`); by eye and ear, yes or no: the subtitle
-  keeps pace with the voice, the bars and the cut between lines look and sound right — covers AC-9
+  keeps pace with the voice, the bars and the cut between lines look and sound right — covers AC-9 (done: 60 Hz PASS,
+  2 late frames of 600; queue 0.0011 ms, cinematic 0.0017 ms, under the 0.02 ms targets kept as budgets; the yes/no by
+  eye and ear is the maintainer's)
 
 ## Part B (later)
 

@@ -19,7 +19,7 @@ The services every other module relies on. Each is its own small module with one
 Each module's system-specific part (clock source, file APIs, log sinks, crash hooks) is a function of the
 platform contract, implemented by each platform library ([platforms.md](platforms.md)). The float environment is one
 more such part (spec 037, D59; contract area `nnh/platform/float_env.hpp`): the simulator can treat subnormal floats as
-zero, as the 3DS does (`NNH_SIM_SUBNORMALS=flush`), core counts the game frames whose arithmetic met one (Debug/Development), and games reach the
+zero, as the 3DS does (by default; `NNH_SIM_SUBNORMALS=keep` keeps them), core counts the game frames whose arithmetic met one (Debug/Development), and games reach the
 mode through `<nnh/floats.hpp>` ([api/floats.md](../api/floats.md), guide [Determinism](../guides/determinism.md)).
 
 Dependency order (lower first): time → log → assert/result → memory → fs → debug overlay/profiler.

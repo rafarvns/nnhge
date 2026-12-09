@@ -32,6 +32,27 @@ constexpr FixedSlots fixed_attribute_slots(std::uint8_t flags) {
     return s;
 }
 
+/// The vertex buffer's components for BufInfo_Add: the layout's loaders in slot order (position, normal, [uv],
+/// [colour]: 12, 16 or 20 bytes), then padding for the bytes of the vertex it doesn't read (a mesh with colours drawn
+/// with vertex_colors = false skips its last 4). On the PICA200 the components must fill the stride: without the
+/// padding component (0xC = 4 bytes ... 0xF = 16) the Old 3DS drew nothing (models probe "layouts", layout 0).
+struct VertexBufferLayout {
+    int count = 0;              ///< components, padding included
+    std::uint64_t permutation = 0; ///< one nibble per component, first in the lowest
+};
+
+constexpr VertexBufferLayout vertex_buffer_layout(std::uint8_t flags, int stride) {
+    VertexBufferLayout l;
+    l.count = 2 + ((flags & 1) != 0 ? 1 : 0) + ((flags & 2) != 0 ? 1 : 0);
+    for (int i = 0; i < l.count; ++i) l.permutation |= static_cast<std::uint64_t>(i) << (4 * i);
+    const int read = 12 + 4 * (l.count - 2); // position 8, normal 4, uv 4, colour 4
+    for (int pad = stride - read; pad > 0; pad -= 16) {
+        const int bytes = pad < 16 ? pad : 16; // multiples of 4: the vertex format keeps every attribute 4-aligned
+        l.permutation |= static_cast<std::uint64_t>(0xB + bytes / 4) << (4 * l.count++);
+    }
+    return l;
+}
+
 class PassCache3D {
 public:
     /// Forgets everything: the next request of each kind is sent.

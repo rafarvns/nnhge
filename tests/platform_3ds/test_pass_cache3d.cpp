@@ -61,6 +61,31 @@ NNH_TEST(pass_fixed_slots_follow_the_loaders_of_each_layout) {
     CHECK(both.colour == -1);
 }
 
+// A layout that reads fewer bytes than the mesh's vertex holds (the colours of a mesh drawn with vertex_colors =
+// false) names the rest as padding: without it the Old 3DS drew nothing (models probe "layouts", layout 0 of a mesh
+// with colours and no uv).
+NNH_TEST(pass_vertex_buffer_layout_pads_the_bytes_a_layout_skips) {
+    using nnh::platform::ctr::vertex_buffer_layout;
+    const auto plain = vertex_buffer_layout(0, 12); // position, normal
+    CHECK(plain.count == 2);
+    CHECK(plain.permutation == 0x10u);
+    const auto skips_colour = vertex_buffer_layout(0, 16); // a colour mesh, colours off: 4 bytes of padding
+    CHECK(skips_colour.count == 3);
+    CHECK(skips_colour.permutation == 0xC10u);
+    const auto uv = vertex_buffer_layout(1, 16);
+    CHECK(uv.count == 3);
+    CHECK(uv.permutation == 0x210u);
+    const auto uv_skips_colour = vertex_buffer_layout(1, 20);
+    CHECK(uv_skips_colour.count == 4);
+    CHECK(uv_skips_colour.permutation == 0xC210u);
+    const auto colour = vertex_buffer_layout(2, 16); // the colour loader is slot 2 here
+    CHECK(colour.count == 3);
+    CHECK(colour.permutation == 0x210u);
+    const auto both = vertex_buffer_layout(3, 20);
+    CHECK(both.count == 4);
+    CHECK(both.permutation == 0x3210u);
+}
+
 NNH_TEST(pass_cache_uploads_the_first_constants_then_skips_identical_ones) {
     PassCache3D c;
     const float v[8] = {1, 1, 0, 0, 0.9f, 0.5f, 0.1f, 1};

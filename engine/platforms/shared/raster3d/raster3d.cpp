@@ -13,15 +13,18 @@ struct DrawContext {
     const platform::Material3DGpu* material;
     const TextureView* texture;
     bool has_colors;
+    bool tested;  ///< spec 040: depth mode 0 (tested, written by opaque and cut-out); mode 1 neither
+    bool fading;  ///< spec 040: the draw's fade isn't {0, 1, 0, 1}: alpha × the interpolated factor
 };
 
 void pixel(void* ctx, int x, int y, float z, const float* attr) {
     const DrawContext& c = *static_cast<const DrawContext*>(ctx);
     const std::size_t i = static_cast<std::size_t>(y) * static_cast<std::size_t>(c.target->width) + x;
     float* depth = c.target->depth + i;
-    if (!(z < *depth)) return;
+    if (c.tested && !(z < *depth)) return;
     float rgba[4];
     shade(*c.pass, *c.tables, *c.material, c.has_colors, *c.texture, attr, rgba);
+    if (c.fading) rgba[3] = rgba[3] * attr[12];
     std::uint8_t* dst = c.target->rgba + i * 4;
     const std::uint8_t a = to_byte(rgba[3]);
     if (c.material->alpha == 1 && a < c.material->cutoff) return; // cut-out
@@ -32,9 +35,16 @@ void pixel(void* ctx, int x, int y, float z, const float* attr) {
         }
         return;
     }
+    if (c.material->alpha == 3) { // spec 040 add: colour × alpha added, clamped; no depth write
+        for (int k = 0; k < 3; ++k) {
+            const unsigned s = (to_byte(rgba[k]) * static_cast<unsigned>(a) + 127u) / 255u + dst[k];
+            dst[k] = static_cast<std::uint8_t>(s > 255u ? 255u : s);
+        }
+        return;
+    }
     for (int k = 0; k < 3; ++k) dst[k] = to_byte(rgba[k]);
     dst[3] = 255;
-    *depth = z;
+    if (c.tested) *depth = z;
 }
 
 } // namespace
@@ -54,7 +64,8 @@ void clear_depth(const Target& t) {
 
 void draw(const Target& target, const platform::Pass3D& pass, const LightTables& tables, const platform::Draw3D& d,
           const MeshView& mesh, const TextureView& texture) {
-    DrawContext ctx{&target, &pass, &tables, &d.material, &texture, (mesh.flags & 2) != 0};
+    const bool fading = !(d.fade[0] == 0.0f && d.fade[1] == 1.0f && d.fade[2] == 0.0f && d.fade[3] == 1.0f);
+    DrawContext ctx{&target, &pass, &tables, &d.material, &texture, (mesh.flags & 2) != 0, d.depth == 0, fading};
     const TextureView none{};
     if (d.material.texture == 0) ctx.texture = &none;
     const PixelSink sink{&pixel, &ctx};

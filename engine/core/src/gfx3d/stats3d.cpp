@@ -11,7 +11,7 @@ Stats3D gfx3d::stats() {
     detail::gfx3d_link();
     Stats3D s = detail::state3d().last;
     s.meshes = detail::mesh_count();
-    s.mesh_bytes = detail::mesh_bytes();
+    s.mesh_bytes = detail::mesh_bytes() + detail::state3d().dynamic_bytes; // spec 040: billboards' quads
     return s;
 }
 

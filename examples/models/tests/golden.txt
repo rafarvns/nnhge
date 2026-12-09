@@ -11,3 +11,9 @@ check       60      -                           a2df321a0835b27eb29c84db384771c6
 smoke       60      -                           982c37ddbb0bf6a2d27c84eaf10ccf7a2e0bae09158ab5423cdfeaa94e1af108
 showcase    30      slider=1 eye=left           f0e2244b2a293ee439d7f93be674d69a5e7df0e823201364713d2a4e0735ee7a
 showcase    30      slider=1 eye=right          5a09200e7fe0ece23268be423a81a438c5a97de8ec73578738a6088b47b1d26c
+# Spec 040 part A: the presentation pages (MODELS_SHOT=<page>, which starts the presentation scene on that page).
+billboards  40      shot=billboards             be1d34a204a1700f85a53301253ab41bf8d2a509bca0c2d81f970290e65f5bba
+additive    40      shot=additive               7cf03a2e87e6c655999874016edde449e5574ddfbb6e4fbe2202e52d382fb733
+overlay     40      shot=overlay                ecf0997112535cfc837053a0e4efb0953aaf68558f1899b3325623b0148e64ea
+nearfade    40      shot=nearfade               5d76ca0a4e4f5b8fb90de99e6e2319c4a4506de380d185d174dd742af188dff2
+sky         40      shot=sky                    bfd84c1883f47a3a17ee65f8eaf093b12fafd14bcc1271c0ac169df966e39682

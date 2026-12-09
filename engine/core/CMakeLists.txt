@@ -451,6 +451,7 @@ endif()
 set(_nnh_mesh_sources
     src/mesh/create_mesh.cpp
     src/mesh/load_mesh.cpp
+    src/mesh/make_quad.cpp
     src/mesh/mesh_reload.cpp
     src/mesh/mesh.cpp
     src/mesh/mesh_build.cpp
@@ -461,6 +462,7 @@ set(_nnh_mesh_sources
     src/mesh/mesh_table.cpp
     src/mesh/mesh_validate.cpp
     src/mesh/primitives.cpp
+    src/mesh/region_uv.cpp
 )
 target_sources(nnh_core_objects PRIVATE ${_nnh_mesh_sources})
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
@@ -471,15 +473,24 @@ endif()
 set(_nnh_gfx3d_sources
     src/gfx/gfx3d_hook.cpp
     src/gfx/world_split.cpp
+    src/gfx3d/background.cpp
+    src/gfx3d/billboard_batch.cpp
+    src/gfx3d/billboard_geometry.cpp
+    src/gfx3d/billboard_record.cpp
+    src/gfx3d/billboard_reserve.cpp
+    src/gfx3d/billboard_write.cpp
     src/gfx3d/camera3d.cpp
-    src/gfx3d/eye_setup.cpp
     src/gfx3d/cull.cpp
     src/gfx3d/debug_draw3d.cpp
+    src/gfx3d/draw_options_check.cpp
+    src/gfx3d/eye_setup.cpp
+    src/gfx3d/fades.cpp
     src/gfx3d/gfx3d_init.cpp
     src/gfx3d/gfx3d_ops.cpp
     src/gfx3d/lighting.cpp
     src/gfx3d/material_check.cpp
     src/gfx3d/order.cpp
+    src/gfx3d/pass_draws.cpp
     src/gfx3d/probe.cpp
     src/gfx3d/record.cpp
     src/gfx3d/screen_pass.cpp

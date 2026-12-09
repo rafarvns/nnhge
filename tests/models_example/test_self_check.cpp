@@ -3,6 +3,7 @@
 
 #include <cstdio>
 
+#include "models/presentation_self_check.hpp"
 #include "models/self_check.hpp"
 #include "test.hpp"
 
@@ -32,4 +33,10 @@ NNH_TEST(models_self_check_is_independent_of_the_slice_size) {
     }
     CHECK(a.sum() == b.sum());
     for (int k = 1; k <= 5; ++k) CHECK(a.checkpoint(k) == b.checkpoint(k));
+}
+
+NNH_TEST(models_presentation_self_check_matches_its_golden) { // spec 040 FR-13
+    const std::uint32_t sum = models::presentation_sum();
+    std::printf("    presentation: %08X\n", static_cast<unsigned>(sum));
+    CHECK(sum == models::kPresentationGolden && sum == models::presentation_sum());
 }

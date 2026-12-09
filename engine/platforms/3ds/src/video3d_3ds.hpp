@@ -20,6 +20,7 @@ struct Shader3D {
     DVLB_s* dvlb = nullptr;
     shaderProgram_s program{};
     int projection = -1, model_view = -1, normal = -1, uv_decode = -1, color_scale = -1; ///< uniform locations
+    int fade = -1; ///< spec 040: the fade pairs (after colorScale)
     C3D_AttrInfo attrs[4];         ///< by mesh flags (uv = 1, colour = 2)
 };
 

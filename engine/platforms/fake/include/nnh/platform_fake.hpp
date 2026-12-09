@@ -319,6 +319,11 @@ struct Fake3D {
     Color right_clear{};            ///< the colour the right eye was cleared to this frame
     int right_clears = 0;           ///< right-eye clears this frame (at most 1: at its first selection)
     int last_frame_right_clears = 0; ///< the same for the frame that ended last
+    // Dynamic meshes (spec 040)
+    int dynamic_meshes = 0;              ///< mesh_create_dynamic() successes since reset()
+    int dynamic_writes = 0;              ///< mesh_dynamic_written() calls since reset()
+    platform::MeshHandle last_dynamic_mesh = 0; ///< the mesh of the last mesh_dynamic_written()
+    std::uint32_t last_dynamic_count = 0;       ///< and its vertex count
 };
 
 const Fake3D& pass3d_log();

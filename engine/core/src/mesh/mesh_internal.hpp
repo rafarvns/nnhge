@@ -95,6 +95,11 @@ Result<Mesh> mesh_publish(MeshRecord* record, const char* what);
 /// The `Unsupported` error (and log line) of a mesh call with 3D off.
 Error mesh_3d_off(const char* what);
 
+/// region_uv.cpp (spec 040): a region's texture coordinates over a `width` × `height` texture: u0, v0, u1, v1 (v = 0
+/// at the image's top). An empty region, or no texture (a size of 0), gives the whole 0..1. Used by make_quad and by
+/// the 3D module's billboards.
+void region_uv(Region region, int width, int height, float out[4]);
+
 /// Referenced by every mesh and 3D entry point so that linking them links gfx3d/gfx3d_ops.cpp, whose registrar sets
 /// the 3D hook (plan P14).
 void gfx3d_link();

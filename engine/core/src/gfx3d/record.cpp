@@ -4,6 +4,7 @@
 #include <bit>
 
 #include "gfx/gfx_state.hpp"
+#include "gfx3d/draw_options_check.hpp"
 #include "gfx3d/gfx3d_state.hpp"
 #include "mesh/mesh_internal.hpp"
 #include "nnh/assert.hpp"
@@ -64,6 +65,11 @@ void draw(Screen screen, const Mesh& mesh, const Mat4& model, const DrawOptions3
         NNH_ASSERT(false, "gfx3d::draw(): the model matrix isn't finite and affine");
         return;
     }
+    if (const char* problem = detail::draw_options_problem(options)) { // spec 040 FR-15
+        NNH_ASSERT(false, "gfx3d::draw(): %s", problem);
+        static_cast<void>(problem); // Release: the assert compiles away
+        return;
+    }
     if (g.count >= g.max_draws) {
         ++g.dropped;
         NNH_ASSERT(false, "more than %d 3D draws in a frame: raise AppConfig::gfx.max_draws_3d", g.max_draws);
@@ -85,6 +91,10 @@ void draw(Screen screen, const Mesh& mesh, const Mat4& model, const DrawOptions3
     d.tint = options.tint;
     d.call = static_cast<std::uint16_t>(g.count);
     d.reserved = 0;
+    d.flags = static_cast<std::uint8_t>(d.flags | (static_cast<unsigned>(options.group) << detail::kRecordGroupShift));
+    d.near_fade = options.near_fade;
+    d.fade_start = options.fade_start;
+    d.fade_end = options.fade_end;
     g.spheres[g.count] = world_sphere(model, r->sphere);
     ++g.count;
 }

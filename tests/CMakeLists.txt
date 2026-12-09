@@ -1498,7 +1498,16 @@ target_compile_definitions(nnh_tests PRIVATE NNH_TEST_SPRITES_DIR="${_ase_out}")
 # 3D foundation (spec 026): math, meshes, the 3D pass, the CPU rasteriser, the example's self-check.
 target_sources(nnh_tests PRIVATE
     gfx3d/test_eyes.cpp
+    gfx3d/test_background.cpp
+    gfx3d/test_billboard_batch.cpp
+    gfx3d/test_billboard_geometry.cpp
+    gfx3d/test_billboard_record.cpp
+    gfx3d/test_draw_groups.cpp
+    gfx3d/test_draw_options_check.cpp
+    gfx3d/test_fades.cpp
     gfx3d/test_pixels_fake.cpp
+    gfx3d/test_presentation_pass.cpp
+    gfx3d/test_presentation_pixels.cpp
     gfx3d/test_probe.cpp
     gfx3d/test_record.cpp
     gfx3d/test_screen_pass.cpp
@@ -1514,6 +1523,7 @@ target_sources(nnh_tests PRIVATE
     math3d/test_vec3.cpp
     mesh/test_create_mesh.cpp
     mesh/test_load_mesh.cpp
+    mesh/test_make_quad.cpp
     mesh/test_mesh_build.cpp
     mesh/test_mesh_validate.cpp
     mesh/test_primitives.cpp
@@ -1521,10 +1531,12 @@ target_sources(nnh_tests PRIVATE
     raster3d/test_raster.cpp
     ${PROJECT_SOURCE_DIR}/examples/models/self_check.cpp
     ${PROJECT_SOURCE_DIR}/examples/models/self_check_stereo.cpp
+    ${PROJECT_SOURCE_DIR}/examples/models/presentation_self_check.cpp
 )
 target_link_libraries(nnh_tests PRIVATE nnh::raster3d)
 set_source_files_properties(${PROJECT_SOURCE_DIR}/examples/models/self_check.cpp
-                            ${PROJECT_SOURCE_DIR}/examples/models/self_check_stereo.cpp PROPERTIES
+                            ${PROJECT_SOURCE_DIR}/examples/models/self_check_stereo.cpp
+                            ${PROJECT_SOURCE_DIR}/examples/models/presentation_self_check.cpp PROPERTIES
                             COMPILE_OPTIONS -ffp-contract=off)
 
 # libFuzzer executables (clang only): cmake --preset pc-debug -DNNH_BUILD_FUZZERS=ON -DCMAKE_CXX_COMPILER=clang++

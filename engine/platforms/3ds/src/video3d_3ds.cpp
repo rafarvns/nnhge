@@ -74,6 +74,7 @@ bool video3d_init(const Video3DConfig&) {
     s.normal = shaderInstanceGetUniformLocation(s.program.vertexShader, "normalMtx");
     s.uv_decode = shaderInstanceGetUniformLocation(s.program.vertexShader, "uvDecode");
     s.color_scale = shaderInstanceGetUniformLocation(s.program.vertexShader, "colorScale");
+    s.fade = shaderInstanceGetUniformLocation(s.program.vertexShader, "fade");
     for (std::uint8_t f = 0; f < 4; ++f) {
         if (!layout(s.attrs[f], f)) {
             ctr::set_error("3D attribute layout: fixed slots differ from fixed_attribute_slots()");

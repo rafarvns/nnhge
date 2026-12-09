@@ -37,6 +37,11 @@ ClipVertex vertex_stage(const platform::Pass3D& pass, const platform::Draw3D& d,
     } else {
         v.attr[8] = v.attr[9] = v.attr[10] = v.attr[11] = 1.0f;
     }
+    // Spec 040: the fade factor from the view z, as the console's shader computes it (clamped per vertex).
+    const float z = v.attr[2];
+    const float near_f = z * d.fade[0] + d.fade[1], far_f = z * d.fade[2] + d.fade[3];
+    v.attr[12] = (near_f < 0.0f ? 0.0f : (near_f > 1.0f ? 1.0f : near_f)) *
+                 (far_f < 0.0f ? 0.0f : (far_f > 1.0f ? 1.0f : far_f));
     const float* P = pass.projection; // column-major
     for (int r = 0; r < 4; ++r)
         v.clip[r] = ((P[r] * v.attr[0] + P[4 + r] * v.attr[1]) + P[8 + r] * v.attr[2]) + P[12 + r];

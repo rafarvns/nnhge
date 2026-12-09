@@ -16,6 +16,11 @@ void after_frame() {
     mesh_retire_released();
 }
 
+void gpu_idle() {
+    mesh_free_retired();
+    billboards_gpu_idle(); // spec 040: replaced dynamic meshes
+}
+
 int eyes_this_frame() { return state3d().frame_eyes; }
 
 void select_eye(int eye) { platform::select_eye(static_cast<std::uint8_t>(eye), clear_color(Screen::Top)); }
@@ -25,7 +30,7 @@ constexpr Gfx3DOps kOps{
     .shutdown = &gfx3d_shutdown,
     .submit_screen = &gfx3d_submit_screen,
     .after_frame = &after_frame,
-    .gpu_idle = &mesh_free_retired,
+    .gpu_idle = &gpu_idle,
     .overlay_line = &gfx3d_overlay_line,
     .eyes_this_frame = &eyes_this_frame,
     .select_eye = &select_eye,

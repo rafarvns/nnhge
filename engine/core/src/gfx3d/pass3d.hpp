@@ -50,15 +50,25 @@ struct EyeCull {
 EyeCull make_eye_cull(const Camera3D& camera, const Eyes& eyes);
 bool sphere_in_eyes(const EyeCull& cull, Vec3 view_center, float radius);
 
-/// order.cpp: writes the submission order of `count` draws: every visible draw in call order into `opaque` (its
-/// opaque and cut-out parts), then the blended ones (`blended[i]`) sorted back to front by `depth` (view z, most
-/// negative first), ties in call order. @return the number of blended entries written after `opaque_count`.
+/// order.cpp: writes the submission order of `count` draws (up to 2 × count entries): the visible background draws
+/// (group 1, spec 040) in call order; every visible world draw (group 0) in call order (its opaque and cut-out parts);
+/// the world draws with `blended[i]` sorted back to front by `depth` (view z, most negative first), ties in call order;
+/// the visible overlays (group 2) in call order. `group` null = every draw in the world (spec 026's order, bit for bit).
 struct Order {
-    int opaque = 0;  ///< order[0, opaque): call order
-    int blended = 0; ///< order[opaque, opaque + blended): back to front
+    int background = 0; ///< order[0, background): call order (spec 040)
+    int opaque = 0;     ///< order[background, + opaque): call order
+    int blended = 0;    ///< then: back to front
+    int overlay = 0;    ///< then: call order (spec 040)
 };
 Order order_draws(const bool* visible, const bool* blended, const float* depth, int count, std::uint16_t* order,
-                  std::uint16_t* scratch);
+                  std::uint16_t* scratch, const std::uint8_t* group = nullptr);
+
+/// background.cpp (spec 040 FR-12): the factor that scales a background draw's sphere (relative to the camera's
+/// position) about the eye to lie within 0.9 × far (the picture doesn't change).
+float background_scale(const Sphere& sphere, float far_plane);
+/// The view of a background draw: `eye_view`'s rotation alone (its translation, the eye's offset included, dropped, so
+/// both eyes see it at the parallax of infinity) × a uniform scale `scale`.
+Mat4 background_view(const Mat4& eye_view, float scale);
 
 /// submit3d.cpp: the platform draw of `submesh` of a record: model-view with the quantisation decode folded in,
 /// normal matrix, uv decode, material resolved (override or the submesh's, tint, texture handle). @return false when
@@ -67,5 +77,20 @@ struct MeshRecord;
 bool make_draw(const DrawRecord& record, const MeshRecord& mesh, int submesh, const Mat4& view, platform::Draw3D& out);
 /// The material a record draws `submesh` with.
 const Material3D& draw_material(const DrawRecord& record, const MeshRecord& mesh, int submesh);
+/// Spec 040's part of a platform draw: depth mode 1 for background and overlay draws, the fade pairs, and for a draw
+/// that fades this frame (kRecordFading) an opaque or cut-out state turned blended.
+void apply_presentation(const DrawRecord& record, const float fade[4], platform::Draw3D& out);
+/// The normal matrix of `m` (inverse transpose of its 3×3, rows), identity when singular.
+void normal_matrix(const Mat4& m, float out[9]);
+/// A model-view's rows 0..2 with a quantisation decode folded in: mv × T(offset) × S(scale).
+void fold_decode(const Mat4& model_view, const float scale[3], const float offset[3], float out[12]);
+/// A material for the platform: the tint multiplied into the base colour, the texture's platform handle (a destroyed
+/// texture draws untextured and asserts).
+void resolve_material(const Material3D& material, Color tint, platform::Material3DGpu& out);
+
+/// pass_draws.cpp: one eye's 3D pass: begin with its projection and lights, background draws (rotation-only, scaled
+/// views), world opaque and cut-out parts, world blended and additive parts, overlays, end. Counts triangles per eye
+/// and, for eye 0, submissions.
+void eye_pass(State3D& g, Screen screen, const EyeView& eye_view, int eye, const Order& order, bool below_2d);
 
 } // namespace nnh::detail

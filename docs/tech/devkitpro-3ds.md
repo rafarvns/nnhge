@@ -191,6 +191,16 @@ Spec 004, [rendering.md](../architecture/rendering.md). Files: `texture_3ds.cpp`
   Checked on the Old 3DS XL (spec 026, plan "Stage 13 results"): the off-axis projection (`P[0][2] ≠ 0`), the right
   eye's clear and depth and `gfxSet3D` with the slider moving all pass; two eyes cost about 1.8 times one in the
   draw-bound case.
+- **Presentation (spec 040 part A, D64; console checks pending)**: the mesh shader has a fourth per-draw uniform,
+  `fade` (two `{k, c}` pairs after `colorScale`): the vertex colour's alpha × `clamp01(z·k₀ + c₀) × clamp01(z·k₁ + c₁)`
+  of the view z (seven instructions; `{0, 1, 0, 1}` multiplies by exactly 1), so the pass cache's constants run is 12
+  floats (`kPassConstants`). Blending gains additive (`SRC_ALPHA, ONE` for colour, the destination alpha kept) and the
+  pass's blend state gains the depth mode: `Draw3D::depth = 1` (background and overlay draws) is
+  `C3D_DepthTest(false, GPU_ALWAYS, GPU_WRITE_COLOR)`. Billboards are drawn from **dynamic meshes**
+  (`mesh_dynamic_3ds.cpp`): 20-byte vertices and fixed indices in linear memory; core writes a frame's quads before the
+  first `begin_3d` and `mesh_dynamic_written` flushes them from the data cache (`GSPGPU_FlushDataCache`); two meshes
+  alternate by frame, so one is never written while the GPU may read it. A missing flush would show last frame's quads
+  on the console only: the `billboards` page moves every frame to show it.
 - **Never delete a render target inside citro3d's frame**: `C3D_RenderTargetDelete` there is a `svcBreak` (the console
   freezes). At exit core has already waited for the GPU through `finish_frames`, which leaves citro3d inside an empty
   frame, so `video3d_shutdown` deletes no target: `C3D_Fini` frees them all after `shutdown()` closes that frame.

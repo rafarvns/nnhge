@@ -1,6 +1,6 @@
 # Spec 040: 3D presentation: billboards, overlays, fades and blend modes
 
-Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions: each is decided, with its reason, when this spec's plan is written)
+Status: approved 2026-12-07 (the maintainer approved specs 035–042 together and delegated the order and the open questions); the ten open questions decided the same day, each with its reason below; [plan](plan.md) and [tasks](tasks.md) written (D64, D65): **part A** (billboards, batches, additive, overlay, fades, background) is built first, **part B** (fog, saturation) after its console spikes. **Part A implemented, console checks pending** (2026-12-07, on the PC and Linux; [reviewed](../../docs/reviews/2026-12-07-spec-040.md) twice, the second time 2026-12-08)
 Author: NNHGE maintainers · Date: 2026-12-07
 Depends on: [spec 026](../026-3d-foundation/spec.md) (meshes, materials, the 3D pass, stereo, the CPU rasteriser of
 the simulator, pixel probes). Works with [spec 041](../041-stereo-comfort/spec.md) (stereo comfort uses the near
@@ -54,7 +54,7 @@ these is an option of a draw, a material or the screen's lighting.
 - **FR-2 A billboard draw.** One call records a camera-facing quad at a world position: a texture (or a material)
   and a region of it, a size in world units, a tint, a rotation about the view axis and a pivot. It is an ordinary
   3D draw: sorted, culled, counted and limited like the others, in the group its material's alpha mode puts it.
-  The game creates no mesh for it. (A draw call, a helper beside `make_quad`, or both: open question Q1.)
+  The game creates no mesh for it. (Both a draw call and a helper beside `make_quad`: Q1.)
 - **FR-3 Facing modes.** *Screen-aligned* (parallel to the picture: markers, halos, sparks) and *axis-locked* (it
   turns only about a given world axis: flames, trees, beams). In stereo both eyes use the centre camera's
   orientation, so a billboard is flat at the depth of its position.
@@ -64,16 +64,16 @@ these is an option of a draw, a material or the screen's lighting.
 - **FR-5 Batches.** Consecutive billboards with the same material are submitted to the GPU together, so that N of
   them cost far less than N separate draws. The stats report the **submissions**: what the GPU received, one per
   batch, the same count [spec 038](../038-measuring-a-frame/spec.md) FR-10 gives one per drawn submesh (the
-  field's name is the plan's). Whether batching is in this spec or follows a measurement is open question Q2.
+  field's name is the plan's). Batching is in this spec (Q2).
 
 ### Blending and depth
 
 - **FR-6 Additive blending.** A material can add its colour (scaled by its alpha) to what is behind it. Additive
-  draws are drawn with the blended group, depth tested, not depth written. (Other blend modes: open question Q6.)
+  draws are drawn with the blended group, depth tested, not depth written. (Additive only: Q6.)
 - **FR-7 Over everything.** A per-draw option makes a draw ignore the depth test: it is drawn after the rest of
   the 3D pass, in call order among such draws, and is hidden by nothing in 3D. It keeps its world position, so
   its size, perspective and stereo parallax are unchanged. 2D layers above the world layer still cover it. Its
-  order against blended draws and among several markers is open question Q8. [Spec 041](../041-stereo-comfort/spec.md)
+  order against blended draws and among several markers: Q8 (after every other 3D draw, in call order). [Spec 041](../041-stereo-comfort/spec.md)
   FR-6 offers the other way to mark a 3D target, a 2D draw at the target's depth: this one is a 3D draw (sized in
   the world or in pixels, counted in the 3D budget, lit or tinted like a billboard), that one a 2D draw (sharp
   pixels, the 2D budget, always over the world). Which of the two the guides teach for a reticle is that spec's
@@ -84,28 +84,27 @@ these is an option of a draw, a material or the screen's lighting.
 - **FR-8 Fog.** A screen's 3D settings gain a fog: a colour and a start and end distance from the camera. Surfaces
   between the two are mixed towards the fog colour, fully fogged at the end, for lit and unlit materials, without
   making an opaque material blended (so no sorting cost). A material can opt out (a sky, a marker). Off by default.
-  (How the console does it, where the setting lives and the tolerance: open question Q3.)
+  (How the console does it, where the setting lives and the tolerance: Q3.)
 - **FR-9 Fading out by distance.** A draw with a blended or additive material can fade its alpha between two
   distances from the camera, so that the far end of a repeating effect (streaks, rain) disappears instead of
   popping.
 - **FR-10 Fading out near the camera.** A draw can fade out over a distance range in front of the near plane
-  instead of being cut by it. How an opaque surface fades without becoming a sorted blended draw is open question
-  Q4; the requirement is that a piece of a large opaque mesh that reaches the near range fades where it is close
+  instead of being cut by it. How an opaque surface fades: Q4 (it is drawn in the blended group while it can
+  fade); the requirement is that a piece of a large opaque mesh that reaches the near range fades where it is close
   and stays solid elsewhere.
 
 ### Colour
 
 - **FR-11 Saturation.** A draw has a saturation factor from 0 to 1: 1 leaves its colours, 0 gives greys of the
   same brightness, values between mix the two, after lighting. A screen-wide factor with a per-draw override
-  gives "the world grey, the ship in colour" in two lines. (Per draw, per screen or both, and how the console
-  does it: open question Q5.)
+  gives "the world grey, the ship in colour" in two lines. (Both, and how the console does it: Q5.)
 
 ### Background
 
 - **FR-12 At infinity.** A draw can be marked as background: it is drawn before the rest of the 3D pass, follows
   the camera's position (only the camera's rotation moves it on the screen), is never cut by the far plane, never
   hides another 3D draw and, in stereo, sits at the parallax of infinity. The mesh is the game's (a sphere, a box,
-  a few quads). (A flag on a draw, as written, or a per-screen setting: open question Q7.)
+  a few quads). (An option of a draw: Q7.)
 
 ### All of it
 
@@ -198,25 +197,99 @@ these is an option of a draw, a material or the screen's lighting.
 
 ## Open questions
 
-- [ ] **Q1 Billboards: a draw call, a helper, or both.** `draw_billboard` with an engine-owned quad (FR-2), only
+- [x] **Q1 Billboards: a draw call, a helper, or both.** `draw_billboard` with an engine-owned quad (FR-2), only
   `make_quad` plus a "rotation that faces the camera" helper, or both? Recommendation: both.
-- [ ] **Q2 Batching (FR-5)** in this spec, or after a console measurement shows what it saves?
-- [ ] **Q3 Fog on the console.** The GPU's own fog or a per-vertex factor in the shader; where the setting lives
+  **Decided (2026-12-07, delegated by the maintainer):** as recommended, both: `gfx3d::draw_billboard(screen,
+  Billboard, options)` (FR-2 – FR-5; the engine writes the quads) and `make_quad(QuadDesc, material)` with
+  `gfx3d::facing_rotation(camera, position, facing, axis)` for a game that wants its own mesh (a lit, shaped quad).
+  The engine's quads need a per-frame capacity, reserved at load time by `gfx3d::reserve_billboards(n)` (an
+  allocation like `create_mesh`), not by a new `AppConfig` member: the spec changes no stable header (XII). Why: the
+  recommendation; the reservation keeps `<nnh/app.hpp>` untouched and costs a 3D game without billboards nothing.
+- [x] **Q2 Batching (FR-5)** in this spec, or after a console measurement shows what it saves?
+  **Decided (2026-12-07, delegated by the maintainer):** in this spec. Consecutive billboards (in submission order)
+  with the same material, group and fades become one submission: their quads are written into a per-frame vertex
+  buffer and drawn as one index range. Why: the measurement exists (the first game: 16 small draws 1.00 ms, the same
+  in two meshes 0.25 ms), and an unbatched billboard would repeat the cost FB-016 reported.
+- [x] **Q3 Fog on the console.** The GPU's own fog or a per-vertex factor in the shader; where the setting lives
   (with the lights, or its own call); and the tolerance between the simulator and the console.
-- [ ] **Q4 The near fade for opaque surfaces.** A dither pattern that drops pixels (no sorting, visible pattern),
+  **Decided (2026-12-07, delegated by the maintainer):** its own call, `gfx3d::set_fog(screen, Fog3D)`, beside
+  `set_lighting`; the distance is the depth along the camera's view axis (what `ScreenPoint::depth` reports), linear
+  from `start` to `end`. On the console, the GPU's own fog unit with a 128-entry table that the engine computes once
+  per change and shares with the simulator, so both read the same numbers; the pass draws with the GPU's linear
+  depth mode (W-buffer) while fog is on, because the default depth's table index crowds every distance past a few
+  units into the first entry. Tolerance ±8 per channel (proposed; the console run confirms it). This needs a
+  console spike (the table's index and the W-buffer under the engine's reversed depth test): the measured fallback,
+  kept in the plan, is a per-vertex factor sampled from a small ramp texture on the second texture unit. Fog is
+  **part B**, built after the spike. Why: the fog unit adds no shader instructions and no combiner stage; the shared
+  table makes the two pictures agree by construction.
+- [x] **Q4 The near fade for opaque surfaces.** A dither pattern that drops pixels (no sorting, visible pattern),
   switching the draw to blended while it is in the near range, or only a per-object factor the game applies (what
   the first game did by shrinking)? Needs a console spike; the stereo spec depends on the answer.
-- [ ] **Q5 Saturation.** Per draw, per screen with a per-draw override, or both; and is "mix towards a colour" (a
+  **Decided (2026-12-07, delegated by the maintainer):** switching to blended. A fade (near, FR-10, or by distance,
+  FR-9) is an alpha factor computed per vertex from its view depth, in the console's vertex shader and in the
+  simulator's vertex stage alike; a draw whose bounding sphere reaches a fade's range this frame is drawn in the
+  blended group (sorted, no depth write) and otherwise exactly as before. The factor is linear between vertices, so a
+  large mesh that crosses the near range needs vertices about the fade's length apart (`make_plane` subdivisions;
+  the guide says so). Built in **part A**; the console spike (`presentation.nnhs`, the `nearfade` page: its look
+  and its cost) is a pending console check, and a dither pattern stays the fallback if the blended look fails it.
+  Why: no new GPU feature, identical on both systems, and spec 041's comfort limit can rely on it now.
+- [x] **Q5 Saturation.** Per draw, per screen with a per-draw override, or both; and is "mix towards a colour" (a
   white flash on a hit) wanted as a sibling option while the same shader stage is open? Like Q3 and Q4 this
   needs a console spike before the plan: the factor acts after lighting and texturing, per draw, beside fog, and
   the plan must show the console's GPU can do all of them in one draw.
-- [ ] **Q6 Blend modes.** Additive only, or also multiply (shadows, tinted glass)?
-- [ ] **Q7 The background.** A flag on a draw (FR-12), or a per-screen "background mesh" setting?
-- [ ] **Q8 The overlay's order** against blended draws and whether "over everything" also needs "over everything
+  **Decided (2026-12-07, delegated by the maintainer):** both: a screen factor (`gfx3d::set_saturation`) and a
+  per-draw override (`DrawOptions3D::saturation`, −1 = the screen's). The grey is the Rec. 601 brightness in whole
+  steps (77, 150, 29)/256. On the console it takes the three combiner stages after lighting (scale to half, a dot
+  product with the weights, a mix with the lit colour kept in the combiner buffer): six stages in all, so "mix
+  towards a colour" has no stage left and is **not** added (a hit flash stays a tint or an additive draw). Fog is
+  the fog unit's, after the combiners, so all three fit one draw. Saturation is **part B**, built after its console
+  spike (the stage plan on the PICA200, ±8 per channel); the plan keeps the fallback (the dot product on the
+  unscaled colour, which loses the darkest greys). Why: FR-11 asks for both in two lines; the stage count rules out
+  the flash.
+- [x] **Q6 Blend modes.** Additive only, or also multiply (shadows, tinted glass)?
+  **Decided (2026-12-07, delegated by the maintainer):** additive only, as `AlphaMode::Add` (a fourth value; the
+  model converter never produces it). Why: the smallest choice that satisfies FR-6; multiply has no measured need.
+- [x] **Q7 The background.** A flag on a draw (FR-12), or a per-screen "background mesh" setting?
+  **Decided (2026-12-07, delegated by the maintainer):** an option of a draw: `DrawOptions3D::group =
+  DrawGroup3D::Background` (the same enum gives FR-7's `Overlay`; `World` is the default). A background draw's
+  model is relative to the camera's position, its view is the camera's rotation alone (per eye: the parallax of
+  infinity), and the engine scales it about the eye so it fits between the planes, which leaves its picture
+  unchanged. Built in **part A**. Why: the game keeps one draw call and any mesh; several background pieces (a sky
+  and a sun) need no second setting.
+- [x] **Q8 The overlay's order** against blended draws and whether "over everything" also needs "over everything
   but closer overlays" (several markers).
-- [ ] **Q9 One part or two.** Part A (billboards, additive, overlay: draw-list work) and part B (fog, near fade,
+  **Decided (2026-12-07, delegated by the maintainer):** after every other 3D draw, opaque and blended, in call
+  order, with no depth test and no depth write; no "but closer overlays" (AC-4: the later one is on top). Why: the
+  smallest rule AC-4 states; a game that wants depth among markers sorts its own calls.
+- [x] **Q9 One part or two.** Part A (billboards, additive, overlay: draw-list work) and part B (fog, near fade,
   saturation, background: shader work on the 3DS), each with its console run?
-- [ ] **Q10 How the options combine.** Each option is specified alone. The plan needs the table: is a draw "over
+  **Decided (2026-12-07, delegated by the maintainer):** two parts, cut by console risk rather than by kind: **part
+  A** = FR-1 – FR-7, FR-9, FR-10 and FR-12 (with FR-13 – FR-16 for them): draw-list work, one vertex-shader factor
+  and depth state, built now on both systems; **part B** = FR-8 (fog) and FR-11 (saturation): fixed-function GPU
+  state whose path a console spike picks first. Each part has its console run. Why: part A needs no unknown of the
+  PICA200, and spec 041 (next in the chain) needs the near fade now.
+- [x] **Q10 How the options combine.** Each option is specified alone. The plan needs the table: is a draw "over
   everything" fogged, faded near the camera, held by spec 041's comfort limit? Is a background draw fogged or
   desaturated by the screen's factor? Does a billboard sized in pixels fade by distance? Proposed default: every
   option applies unless a draw or its material opts out, and a background draw takes neither fog nor a fade.
+  **Decided (2026-12-07, delegated by the maintainer):** the proposed default, as the plan's table: every option
+  applies to world, overlay and billboard draws (a billboard sized in pixels fades by its world depth) unless the
+  draw or its material opts out (`Material3D::fog = false`); a background draw takes neither fog nor a fade (a fade
+  on it asserts and is ignored), is never culled, and takes the screen's saturation or its own. Spec 041's comfort
+  limit is that spec's to apply (its plan); a background sits at infinity and never stands out of the screen. Why:
+  the proposal; it makes "a reticle that is never fogged" one material flag.
+
+## For the maintainer
+
+Decisions taken for you that you may want to look at again (all of it is in the experimental 3D headers, so each is
+cheap to change):
+
+1. **Two parts** (Q9): part A (billboards, batches, additive, overlay, fades, background) now; **fog and saturation
+   wait for their console spikes** (part B). Say so if you would rather have them built blind first.
+2. **The billboard capacity is a call, `gfx3d::reserve_billboards(n)`**, not an `AppConfig` member (Q1), so no
+   stable header changes.
+3. **The near fade turns a draw blended while it can fade** (Q4): no depth write for that draw in those frames, and
+   the fade is per vertex (large meshes need vertices about the fade's length apart).
+4. **No "mix towards a colour"** next to saturation (Q5): the console has no combiner stage left for it.
+5. **Overlays are in call order, nothing else** (Q8), and **overlays are fogged unless their material opts out**
+   (Q10).

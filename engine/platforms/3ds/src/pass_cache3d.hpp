@@ -3,7 +3,7 @@
 // 026a). Each piece is sent the first time in a pass and again only when it changes, so a run of draws of one mesh and
 // one material sends only its matrices and the draw: the vertex buffer (citro3d rewrites 40 command words for it on
 // every C3D_GetBufInfo), the uv decode and colour scale uniforms (8 words together, so the matrices' upload stays one
-// run) and the texture (C3D_TexBind makes citro3d set the unit again and clear the GPU's texture cache). Reset at the
+// run; 12 with spec 040's fade) and the texture (C3D_TexBind makes citro3d set the unit again and clear the GPU's texture cache). Reset at the
 // start of every pass: citro2d changes the same state between passes. The fixed attributes are not cached: they are
 // sent with every layout change (fixed_attribute_slots, FB-053). The attribute layout's helpers live here too: the
 // fixed slots and the vertex buffer's components with their padding (vertex_buffer_layout). Pure (no citro3d), tested
@@ -37,6 +37,9 @@ constexpr FixedSlots fixed_attribute_slots(std::uint8_t flags) {
     if ((flags & 2) == 0) s.colour = next;
     return s;
 }
+
+/// The floats of the per-draw constants run (uvDecode, colorScale, fade: three vec4 uniforms).
+inline constexpr int kPassConstants = 12;
 
 /// The vertex buffer's components for BufInfo_Add: the layout's loaders in slot order (position, normal, [uv],
 /// [colour]: 12, 16 or 20 bytes), then padding for the bytes of the vertex it doesn't read (a mesh with colours drawn
@@ -73,9 +76,10 @@ public:
         return true;
     }
 
-    /// The per-draw constants other than the matrices (uv scale and offset, base colour: 8 floats): true = upload
-    /// (first, or any bit changed — compared as bits, so the GPU always holds exactly what the draw asked for).
-    bool constants(const float values[8]) {
+    /// The per-draw constants other than the matrices (uv scale and offset, base colour, the fade pairs of spec 040:
+    /// kPassConstants floats, one uniform run): true = upload (first, or any bit changed — compared as bits, so the
+    /// GPU always holds exactly what the draw asked for).
+    bool constants(const float values[kPassConstants]) {
         if (has_constants_ && std::memcmp(values, constants_, sizeof constants_) == 0) return false;
         has_constants_ = true;
         std::memcpy(constants_, values, sizeof constants_);
@@ -93,7 +97,7 @@ private:
     std::uintptr_t mesh_ = 0;
     std::uintptr_t texture_ = 0;
     std::uint32_t params_ = 0;
-    float constants_[8] = {};
+    float constants_[kPassConstants] = {};
     std::uint8_t layout_ = 0;
     bool has_buffer_ = false;
     bool has_constants_ = false;

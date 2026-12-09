@@ -11,6 +11,8 @@ using nnh::platform::ctr::PassCache3D;
 
 namespace {
 
+namespace ctr = nnh::platform::ctr;
+
 constexpr std::uintptr_t kCube = 0x1000, kShip = 0x2000;
 constexpr std::uintptr_t kChecker = 0x3000, kFence = 0x4000;
 
@@ -93,20 +95,20 @@ NNH_TEST(pass_vertex_buffer_layout_pads_the_bytes_a_layout_skips) {
 
 NNH_TEST(pass_cache_uploads_the_first_constants_then_skips_identical_ones) {
     PassCache3D c;
-    const float v[8] = {1, 1, 0, 0, 0.9f, 0.5f, 0.1f, 1};
+    const float v[ctr::kPassConstants] = {1, 1, 0, 0, 0.9f, 0.5f, 0.1f, 1, 0, 1, 0, 1};
     CHECK(c.constants(v));
     CHECK(!c.constants(v));
-    const float same[8] = {1, 1, 0, 0, 0.9f, 0.5f, 0.1f, 1};
+    const float same[ctr::kPassConstants] = {1, 1, 0, 0, 0.9f, 0.5f, 0.1f, 1, 0, 1, 0, 1};
     CHECK(!c.constants(same));
 }
 
 NNH_TEST(pass_cache_uploads_the_constants_when_any_value_changes) {
     PassCache3D c;
-    const float base[8] = {1, 2, 3, 4, 5, 6, 7, 8};
+    const float base[ctr::kPassConstants] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}; // uv decode, colour, fade (040)
     CHECK(c.constants(base));
-    for (int i = 0; i < 8; ++i) {
-        float v[8];
-        for (int k = 0; k < 8; ++k) v[k] = base[k];
+    for (int i = 0; i < ctr::kPassConstants; ++i) {
+        float v[ctr::kPassConstants];
+        for (int k = 0; k < ctr::kPassConstants; ++k) v[k] = base[k];
         v[i] += 0.5f;
         CHECK(c.constants(v));    // changed at position i
         CHECK(c.constants(base)); // and back
@@ -115,8 +117,8 @@ NNH_TEST(pass_cache_uploads_the_constants_when_any_value_changes) {
 
 NNH_TEST(pass_cache_compares_constants_by_bits) {
     PassCache3D c;
-    const float plus[8] = {0, 0, 0, 0, 0, 0, 0, 0};
-    const float minus[8] = {0, 0, 0, 0, 0, 0, 0, -0.0f}; // equal as numbers, not as bits: the GPU gets what was sent
+    const float plus[ctr::kPassConstants] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    const float minus[ctr::kPassConstants] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -0.0f}; // equal as numbers, not as bits
     CHECK(c.constants(plus));
     CHECK(c.constants(minus));
 }
@@ -143,7 +145,7 @@ NNH_TEST(pass_cache_binds_texture_zero_with_parameters_zero_the_first_time) {
 
 NNH_TEST(pass_cache_reset_forgets_every_piece_of_state) {
     PassCache3D c;
-    const float v[8] = {1, 1, 0, 0, 1, 1, 1, 1};
+    const float v[ctr::kPassConstants] = {1, 1, 0, 0, 1, 1, 1, 1, 0, 1, 0, 1};
     (void)c.vertex_buffer(kCube, 1);
     (void)c.constants(v);
     (void)c.texture(kChecker, 0);

@@ -8,6 +8,8 @@
 #include "gfx/gfx_state.hpp"
 #include "gfx/particle_batches.hpp"
 #include "gfx/world_split.hpp"
+#include "gfx3d/billboard_batch.hpp"
+#include "gfx3d/fades.hpp"
 #include "gfx3d/pass3d.hpp"
 #include "mesh/mesh_internal.hpp"
 #include "nnh/platform/video3d.hpp"
@@ -17,55 +19,40 @@
 namespace nnh::detail {
 namespace {
 
-/// Culls every record, marks blended ones and their view depths, and orders them.
-Order prepare(State3D& g, const Mat4& view, const EyeCull& cull) {
+bool blended_alpha(AlphaMode a) { return a == AlphaMode::Blend || a == AlphaMode::Add; }
+
+/// Culls every record (background ones never), marks the ones drawn blended (a blended or additive part, or a fade that
+/// can bite this frame, spec 040), their view depths and groups, and orders them.
+Order prepare(State3D& g, const Camera3D& cam, const Mat4& view, const EyeCull& cull) {
 #if defined(NNH_FLAVOR_DEVELOPMENT)
     NNH_PROFILE_SCOPE("gfx3d prepare"); // inside "gfx submit"; AC-8's CPU-alone case reads it (examples/models bench)
 #endif
+    if (g.billboard_count > 0) billboards_place(g, cam, view); // their spheres need the frame's camera
     for (int i = 0; i < g.count; ++i) {
-        const DrawRecord& r = g.records[i];
+        DrawRecord& r = g.records[i];
         const MeshRecord* mesh = mesh_get(r.mesh_slot, r.mesh_generation);
+        const DrawGroup3D group = record_group(r);
         const Vec3 c = transform_point(view, g.spheres[i].center);
-        g.visible[i] = mesh != nullptr && sphere_in_eyes(cull, c, g.spheres[i].radius);
-        g.frame_culled += mesh != nullptr && !g.visible[i] ? 1 : 0;
+        const bool billboard = (r.flags & kRecordBillboard) != 0;
+        const bool present = mesh != nullptr || billboard;
+        g.visible[i] = present && (group == DrawGroup3D::Background || sphere_in_eyes(cull, c, g.spheres[i].radius));
+        g.frame_culled += present && !g.visible[i] ? 1 : 0;
         g.keys[i] = c.z;
-        bool blend = false;
+        g.groups[i] = static_cast<std::uint8_t>(group);
+        bool blend = billboard && blended_alpha(r.material.alpha);
         if (mesh != nullptr) {
             const int first = r.submesh < 0 ? 0 : r.submesh, last = r.submesh < 0 ? mesh->submesh_count : r.submesh + 1;
-            for (int s = first; s < last; ++s) blend = blend || draw_material(r, *mesh, s).alpha == AlphaMode::Blend;
+            for (int s = first; s < last; ++s) blend = blend || blended_alpha(draw_material(r, *mesh, s).alpha);
         }
-        g.blended[i] = blend;
+        float fade[4];
+        const bool fading = group != DrawGroup3D::Background && (r.near_fade > 0.0f || r.fade_end > r.fade_start) &&
+                            record_fades(r, cam.near_plane, -c.z, g.spheres[i].radius, fade);
+        r.flags = static_cast<std::uint8_t>(fading ? (r.flags | kRecordFading) : (r.flags & ~kRecordFading));
+        g.blended[i] = blend || fading;
     }
-    return order_draws(g.visible, g.blended, g.keys, g.count, g.order, g.scratch);
-}
-
-/// Draws the parts of record `i` that are (or aren't) blended, with an eye's view.
-void draw_parts(State3D& g, int i, bool blended_part, const Mat4& view, int eye) {
-    const DrawRecord& r = g.records[i];
-    const MeshRecord* mesh = mesh_get(r.mesh_slot, r.mesh_generation);
-    if (mesh == nullptr) return;
-    const int first = r.submesh < 0 ? 0 : r.submesh, last = r.submesh < 0 ? mesh->submesh_count : r.submesh + 1;
-    for (int s = first; s < last; ++s) {
-        if ((draw_material(r, *mesh, s).alpha == AlphaMode::Blend) != blended_part) continue;
-        platform::Draw3D d;
-        if (!make_draw(r, *mesh, s, view, d)) continue;
-        platform::draw_3d(d);
-        g.frame_triangles[eye] += static_cast<int>(d.index_count / 3);
-    }
-}
-
-/// One eye's 3D pass: begin with its projection and lights, the ordered draws, end.
-void eye_pass(State3D& g, Screen screen, const EyeView& e, int eye, const Order& order, bool below_2d) {
-    platform::Pass3D p;
-    p.eye = static_cast<std::uint8_t>(eye);
-    for (int i = 0; i < 16; ++i) p.projection[i] = e.projection.m[i];
-    lights_to_view(g.lighting[0], e.view, p);
-    p.below_2d = below_2d;
-    p.clear = clear_color(screen);
-    platform::begin_3d(screen, p);
-    for (int k = 0; k < order.opaque; ++k) draw_parts(g, g.order[k], false, e.view, eye);
-    for (int k = 0; k < order.blended; ++k) draw_parts(g, g.order[order.opaque + k], true, e.view, eye);
-    platform::end_3d();
+    const Order order = order_draws(g.visible, g.blended, g.keys, g.count, g.order, g.scratch, g.groups);
+    if (g.billboard_count > 0) billboards_batch(g, order, cam); // written once, before the first eye
+    return order;
 }
 
 } // namespace
@@ -83,7 +70,7 @@ bool gfx3d_submit_screen(Screen screen) {
     const WorldSplit split = world_split(g2.pass, pass.items, g2.splits, pass.splits, g.world_layer[0]);
     const Camera3D& cam = g.cameras[0];
     const Eyes eyes = make_eyes(cam, system::stereo_slider());
-    const Order order = prepare(g, camera_view(cam), make_eye_cull(cam, eyes)); // the centre camera's view
+    const Order order = prepare(g, cam, camera_view(cam), make_eye_cull(cam, eyes)); // the centre camera's view
     const bool stereo = eyes.count == 2;
     platform::set_stereo(stereo);
     const TileBatches::Spent tiles = g2.tiles.spent();

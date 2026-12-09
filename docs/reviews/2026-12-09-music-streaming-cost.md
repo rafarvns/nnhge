@@ -84,6 +84,189 @@ than the SD card should be**, and **(b) decoding a whole 128 ms buffer at once**
 | H4 | Ogg 16k's **67 ms worst** is its loop to 0: `start_decoder()` re-parses the setup header and re-reads 16 KB. | Same: a scope around `start_decoder()` on the loop path; expect tens of ms. |
 | H5 | The ~13 ms per-buffer decode burst alone misses a frame (the bench frame has little headroom: mix case avg 16.71 ms is vsync-bound, so idle time is unknown). | Bench case "Ogg 32k preloaded" (step 4 below): with reads gone, misses ≈ buffers decoded ⇒ confirmed. |
 
+### Results of steps 1 and 2 (console, 2026-12-09, Old 3DS XL, Development, branch `fix/music-streaming`)
+
+Step 1 added the scopes "audio read", "audio decode" (a whole buffer, reads and seeks included) and "audio seek", the
+`audio parts:` line per case and the `audio io:` line. Step 2 made `asset_open` unbuffered (`setvbuf(_IONBF)`).
+Per case: read avg/worst ms per frame, seek worst ms (frame), worst frame ms.
+
+| case | before step 2 | after step 2 |
+|------|---------------|--------------|
+| io: 750 KB in one `assets::load` | 78.3 ms | 78.7 ms |
+| stream wav 32k | read 12.77/67.68, worst 85.6, missed 131 | read 3.17/24.91, worst 42.2, missed 90 |
+| stream ogg 32k | read 0.38/56.65, seek 75.1 (f524 = worst), worst 106.9, missed 111 | read 0.21/46.63, seek 65.0 (f530 = worst), worst 96.9, missed 113 |
+| stream ogg 16k | read 0.14/19.32, seek 31.9 (f283 = worst), worst 66.9, missed 59 | read 0.08/11.15, seek 26.4 (f285 = worst), worst 61.3, missed 59 |
+
+- **H1 holds, H2 does not**: one large read runs at ~9.6 MB/s, so the card is fast.
+- **What costs is the number of read calls: ~6 ms each, whatever the size** (four 4 KB reads per WAV buffer = 25 ms).
+  Step 3 (one read per buffer, no page-by-page scan at the loop) is the next fix.
+- **H3 and H4 hold**: each Ogg case's worst frame is its loop seek.
+- Decode alone (Ogg 32k: decode − read) is ~2.6 ms a frame on average, in ~13 ms bursts: step 4 still applies.
+
+### Steps 3–5 (done on PC, 2026-12-09, branch `fix/music-streaming`; decision D74)
+
+- **Step 3 (reads).** `WavStream::read` reads straight into the stream buffer: one read per buffer (two when a buffer
+  crosses the loop point), 8-bit samples (or any, on a big-endian host) converted in place. The Ogg page search reads 16 KB windows
+  instead of two small reads per page, `MusicTrack::open` finds the loop point's page at load time
+  (`OggDecoder::prepare_seek`), and a seek to frame 0 rewinds stb_vorbis (`nnh_stb_vorbis_rewind_pushdata` in the
+  engine-owned `engine/core/src/audio/stb_vorbis_unit.c`, which includes the unmodified vendored `stb_vorbis.c`) instead of
+  re-opening it. Tests: `wav_stream_reads_a_stream_buffer_in_one_read`, `wav_stream_reads_8_bit_samples_in_one_read_too`,
+  `track_ogg_loop_seeks_scan_no_pages_after_open` (one read per loop), `ogg_page_search_reads_whole_windows_not_page_headers`,
+  `ogg_page_header_cut_by_the_window_needs_more_bytes`,
+  `ogg_prepared_seek_reads_no_page_header`, `ogg_seek_to_the_start_reads_no_header_again` (sample-exact after two
+  rewinds); `ogg_seek_reads_from_the_page_not_from_the_start` now bounds the bytes at 1.5× the file (the search reads
+  the file once, in windows: fewer calls, more bytes).
+- **Step 4 (decode budget, option C).** `music_fill.cpp`: at most one platform buffer in progress per slot; per frame
+  an Ogg track decodes `ceil(rate / 60 × 1.25)` frames (667 at 32 kHz), or finishes buffers whole while fewer than 1.5
+  buffers are queued; `play()` and a hot-reload reopen fill whole; WAV and memory tracks fill whole buffers. Option F as
+  the bench aid: `music::Options::preload` (experimental) reads the whole file at `play()`. Tests:
+  `stream_budget_is_a_quarter_more_than_one_frame_of_audio`, `stream_is_low_under_one_and_a_half_buffers`,
+  `music_ogg_decodes_at_most_its_budget_per_frame` (position exact every frame, never starved, three loops),
+  `music_ogg_finishes_whole_buffers_when_the_queue_runs_low`, `music_finished_lands_on_the_frame_its_last_sample_plays`
+  (frame 60, as before the change), `music_wav_reads_whole_buffers_without_a_budget`,
+  `music_read_error_still_queues_the_frames_decoded_before_it`,
+  `music_reload_with_a_buffer_in_progress_goes_on_sample_exact`, `music_preloaded_track_reads_no_file_while_it_plays`,
+  `music_preloaded_track_plays_on_across_its_loop`, `music_reload_of_a_preloaded_track_preloads_the_new_file`.
+- **Step 5 (judged).** The bench has a sixth case, `stream ogg 32k preloaded`, and judges every case in Development
+  builds: 0 missed frames for `mix`/`memory`, ≤ 1 per 600 for the streamed ones, and the `audio music` worst frame
+  ≤ 4 ms at 32 kHz stereo (targets of step 4, **to be confirmed by the console run**; a case over its target logs
+  `audio target:`).
+
+PC simulator (pc-debug, not judged; the PC doesn't model the 3DS's costs), `audio parts` music worst / decode avg:
+
+| case | before (music worst / decode avg ms) | after |
+|------|--------------------------------------|-------|
+| stream ogg 32k | 2.13 / 0.15 | 0.73 / 0.14 |
+| stream ogg 32k preloaded | (new) | 0.74 / 0.14 |
+| stream wav 32k | 0.31 / 0.02 | 0.11 / 0.01 |
+| stream ogg 16k | 1.94 / 0.07 (seek 1.09) | 0.32 / 0.08 (seek 0.07) |
+
+The missed-frame counts on the PC (0–3 per 600, in mix and memory too) are Windows scheduling, not music: the music
+scope's worst frame stays under 1 ms. The audio self-check (`speech.nnhs`, `2611094F`) is unchanged. Mutation testing:
+20 mutants on the new logic, 18 killed by the module's tests; the 2 survivors are equivalent on the fixtures
+(dropping `first_decode = TRUE` from the rewind: their first packets discard nothing; one extra read at a truncated
+file's end in the page search).
+
+#### Review fixes (2026-12-09, same branch)
+
+- **The loop seek's decoding is budgeted.** `OggDecoder::seek_later()` finds the page (cached) and restarts there;
+  the reads that follow decode to the loop point and drop what comes before it under the frame's work budget
+  (`MusicTrack::read(out, n, work)`, `fill` passes the budget; a read decodes packets only while its work is above 0).
+  `seek()` is `seek_later()` plus an unlimited settle; `seek(0)` rewinds before any page search. Finding: the skip is
+  up to two pages (the fake test's file: ~12 200 frames, 12 864 decoded in the loop frame before), more than the
+  budget's quarter of headroom absorbs, so the queue reaches the low mark at each loop and D74's low rule finishes
+  the rest whole: the loop frame's decoding halves (≤ 6 144 frames: one buffer and the rest of the skip), it isn't
+  bounded by the budget. Bounding it too needs either a larger queue or step 6. Test
+  `music_ogg_loop_seek_spreads_its_skip_over_frames` asserts the budget plus one packet on every frame whose queue
+  wasn't low, ≤ 6 144 on the others, never starved, position exact.
+- **`play()`/`crossfade()` queue three buffers, not four** (`Fill::Start`, compressed tracks): one 13 ms decode less
+  at the call. Two were tried first: the first refill then always finds the queue low (the buffer in progress needs
+  ~6 frames of budget while 2 048 frames of margin last ~4), so a whole buffer lands in one frame right after the
+  start; with three it never does (`music_ogg_play_and_crossfade_queue_all_buffers_but_one`). Bisecting the loop page
+  search by granule was not done: for the bench's tracks the loop page is two windows from the first audio page, so a
+  bisection (3–4 window reads) would read more; it's documented instead, with what `play()` reads, in
+  [audio.md](../api/audio.md#music) and the `music::Options` comment.
+- **Reads.** `ogg_last_granule` parses the last page and checks its CRC in the window it read (one read for these
+  files, no small reads). The page scan is a free function, `find_ogg_page_before`, tested with windows of 282 to 3 000
+  bytes (headers cut at every place) and a header cut by the file's end; it no longer returns at once when asked to
+  scan from offset 0 (the decoder never did: it starts after the headers).
+- **stb_vorbis.** `stb_vorbis_unit.c` moved to `engine/core/src/audio/` (the vendored folder holds upstream files only);
+  the README's update steps say to re-check `nnh_stb_vorbis_rewind_pushdata()` against `vorbis_init()`,
+  `start_decoder()` and `stb_vorbis_flush_pushdata()`. New fixtures: `long_then_short.ogg` (first block long, next
+  short: stb_vorbis defers part of its start discard; kills the `first_decode` mutant that survived before) and
+  `sweep_mono_22k_shared.ogg` (first audio packet on the setup header's page: the rewind falls back to a new setup).
+- **Contract.** `audio_stream_buffer_stays_core_s_until_it_is_submitted` (conformance, fake and PC; there is no 3DS
+  conformance runner): a buffer held across `stream_queued`/`stream_update`/`stream_pause`, then submitted; a stream
+  stopped with a buffer held, started again.
+- **More tests.** `test_ogg_seek.cpp` (work per read, a seek back while a later one is pending, seek(0) after a failed
+  read, no page search for seek(0)), `test_music_in_progress.cpp` (crossfades with both slots holding a partial
+  buffer, a third crossfade; pause and stop with a buffer in progress, then play; preload without memory and with a
+  failing read: `play()` fails, the current track plays on, the `audio` tag returns to where it was; the fake platform
+  gained `fail_next_asset_reads`), `wav_stream_reads_8_bit_mono_in_one_read`,
+  `track_8_bit_wav_read_across_its_loop_point_converts_both_reads`. The `ogg` fuzz target prepares the loop page, reads
+  under a work budget after a `seek_later`, and seeks to 0 after a failed read.
+- **Bench.** A streamed case runs on until its track has looped once (at most 3× its frames; it fails if it never
+  loops) and is judged on the `audio seek` worst frame (≤ 5 ms); the Ogg cases' `audio music` worst ≤ 4 ms (16 kHz
+  too), the WAV case's reported only, pending step 6. PC (pc-debug), `audio parts` music worst / decode avg / seek
+  worst, and the loop frame (now on the `audio bench:` line):
+
+| case | e60415c | review fixes |
+|------|---------|--------------|
+| stream ogg 32k | 0.73 / 0.14 / 0.00, never looped (600 frames) | 1.00 / 0.16 / 0.00, loop f643 (644 frames) |
+| stream ogg 32k preloaded | 0.74 / 0.14 / 0.00, never looped | 0.72 / 0.17 / 0.00, loop f643 |
+| stream wav 32k | 0.11 / 0.01 / 0.00 | 0.34 / 0.01 / 0.00, loop f360 |
+| stream ogg 16k | 0.32 / 0.08 / 0.07 | 0.44 / 0.08 / 0.00, loop f359 |
+
+  The PC numbers are scheduling noise at this size (all under 1 ms); what they show is that every Ogg case now
+  reaches its loop and the seek scope is empty there (its decoding counts in `audio decode`). Mutation: 19 mutants on
+  the new logic, 15 killed; the survivors are equivalent on the fixtures (the resync loop's own work check: stb_vorbis
+  knows its position after the first packet that yields samples; following the work after the budget's first read in
+  a frame; choosing an earlier page when a page's granule equals the target; the overshoot fallback, unreachable).
+
+**Next (console, maintainer present):** `nnh run audio --script examples/audio/tests/bench.nnhs` on the Old 3DS XL
+(Development). Expected: the WAV case's reads drop to one ~6–8 ms read every ~8 frames (a remaining spike over the
+4 ms target unless step 6), the Ogg loop seeks to one window read, Ogg decode ~1.7 ms steady. If WAV or seek frames
+still miss, step 6 (read-ahead thread) is the answer the data asks for.
+
+#### Console run of c4a2b3c and what changed after it (2026-12-09)
+
+The bench failed on the Old 3DS XL (Development; log `audio-20261209-151418`). `mix` and `memory` passed (0 frames
+over 17.5 ms). The streamed cases "missed" 225/631 (Ogg 32 kHz), 220/639 (preloaded), 78/600 (WAV) and 164/600
+(Ogg 16 kHz), but the preloaded and WAV cases averaged 16.71 ms, one display slot: most of those were jitter the
+next frame made up, not lost slots. `audio music` worst 13.96 ms (Ogg 32 kHz, f222), 7.79 (preloaded, f599, 15
+frames before the decoder's loop at f614), 11.67 (WAV, f328: one read), 10.69 (Ogg 16 kHz, f75); `audio read` worst
+9.79 / 0 / 11.46 / 8.52 ms; `audio seek` 0.01 ms everywhere; every case looped (f630, f638, f358, f355).
+
+- **Lost slots, the engine's way.** The bench judges spec 038's `profile::FrameMeter` (`slots_lost`, `stalls`) instead
+  of frames over 17.5 ms; avg and worst stay as information. Targets unchanged: ≤ 1 slot lost per 600 frames streamed,
+  0 in `mix` and `memory`.
+- **Where a whole buffer could still come from.** `audio decode` includes `audio read` (the Ogg reader's 16 KB window
+  refills happen inside a decode) and `audio seek`, so a frame's decode worst can be one window read (~8–10 ms on the
+  console) plus a packet or two (~3.6 ms per 1024 frames at 32 kHz), with no whole-buffer decode at all; the preloaded
+  case's 7.77 ms has no read and is the one the data can't explain yet. To settle it, the engine counts what its frame
+  loop does (`music::stream_stats()`, experimental: whole-buffer fills of a low queue, the fewest frames queued at a
+  top-up, the most frames decoded in a frame; tests `music_stream_stats_*`, 7 mutants killed) and the bench prints an
+  `audio fills:` line per case with those, the first whole fill's frame and the worst frame of decode minus read and
+  seek. In the simulator: 0 whole fills in every case, at least 6 849 frames queued (Ogg 32 kHz), at most 667 frames
+  decoded in a frame (334 at 16 kHz).
+- **The 3DS `stream_queued`** was checked against the fake's: it counts a buffer `NDSP_WBUF_QUEUED` whole and the
+  `NDSP_WBUF_PLAYING` one minus `ndspChnGetSamplePos()` (the DSP's position in the buffer it plays; `voice_position()`
+  relies on the same), and a `DONE` or `FREE` buffer not at all, as the fake does; `stream_buffer()` hands out the
+  first buffer that is neither. Nothing on the host shows a difference; if the console's `queued min` falls under
+  6 144 away from the loop while the simulator's doesn't, the platform's count (or a DSP that consumes faster than
+  the frame) is the next suspect.
+
+**Next console run** (`nnh run audio --script examples/audio/tests/bench.nnhs`): `mix`/`memory` lost 0; for each Ogg
+case, `audio fills:` shows `whole 0` away from the loop (a whole fill only near the decoder's loop, ~23 frames before
+the `loop f` frame) and `queued min` above 6 144 — then the decode worsts are reads (`decode-only` small, ~4 ms or
+less) and step 6 (read-ahead) is the answer; if `whole` is above 0 with its first frame far from the loop, or
+`decoded max` is about 4 096 outside it, the low rule fires mid-play on the console and `queued min` says by how much.
+
+#### Console run of 0472c5d and the targets set from it (2026-12-09)
+
+Old 3DS XL, Development. Lost slots by `FrameMeter`; times in ms:
+
+| case | avg | lost | music worst (frame) | read worst | decode-only worst | whole fills | queued min | decoded max | seek worst |
+|------|----:|-----:|---------------------|-----------:|------------------:|------------:|-----------:|------------:|-----------:|
+| mix | 16.71 | 0/598 | 0.75 | 0 | 0.25 | 0 | — | 0 | 0 |
+| stream ogg 32k | 16.90 | 7/631 | 15.44 (f293) | 10.41 | 7.83 | 0 | 6 911 | 667 | 0.01 |
+| stream ogg 32k preloaded | 16.71 | 0/638 | 7.84 (f54) | 0 | 7.81 | 0 | 7 380 | 667 | 0.01 |
+| stream wav 32k | 16.74 | 1/598 | 11.53 (f328) | 11.32 | 0.03 | 0 | — | 0 | 0.01 |
+| stream ogg 16k | 16.77 | 2/598 | 11.27 (f76) | 9.27 | 2.70 | 0 | 8 636 | 334 | 0.01 |
+| memory | 16.71 | 0/598 | 0.67 | 0 | 0.24 | 0 | — | 0 | 0 |
+
+- **The decode budget holds on the console:** no whole fill, the queue never near the 6 144 mark, never more than the
+  budget decoded in a frame. The 3DS `stream_queued` is not the problem.
+- **Loop seeks are solved:** 0.01 ms at worst (65–75 ms before step 3).
+- **What is left is reads:** a 16 KB window or a WAV buffer is one call of 9–11 ms; the cases that read while they play
+  lose 1–7 slots per ~600 frames. Without reads (preloaded) the Ogg case loses none.
+- **The Ogg decode worst is a packet or two:** 7.8 ms in the preloaded case with 667 frames decoded, so the plan's
+  4 ms target does not hold for 32 kHz stereo decoding on the frame.
+
+**Decided by the maintainer (2026-12-09):** merge with the measured targets (the reading cases' lost slots and music
+worst reported only, pending step 6; the preloaded case at most 1 lost per 600 and music worst at most 8.5 ms; every
+streamed case's seek worst at most 5 ms and a loop), and step 6 (read-ahead thread) on its own branch later.
+
 ## 3. Options and trade-offs (Old 3DS: one 268 MHz app core, syscore usable only by time slice)
 
 Engine rules that constrain them: platform libraries never call core (`docs/architecture/platforms.md`); D21 puts

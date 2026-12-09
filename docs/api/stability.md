@@ -72,7 +72,7 @@ Parts no real game used before 1.0. An experimental part says so in its header c
 the changelog's notes for that release. It becomes stable in a minor release, by a changelog entry and an edit of this
 page, never silently. Today: 3D (`<nnh/mesh.hpp>`, `<nnh/gfx3d.hpp>`), live values (`<nnh/live.hpp>`), the hot-reload
 queries of `<nnh/assets.hpp>`, spec 035's mixer additions to `<nnh/audio.hpp>` (ducks, fades, the channel, music from
-memory, sound facts, the Interface group) and the deterministic game-logic kit (`<nnh/random.hpp>`, `<nnh/checksum.hpp>`,
+memory, sound facts, the Interface group; `music::Options::preload`, `music::stream_stats()`) and the deterministic game-logic kit (`<nnh/random.hpp>`, `<nnh/checksum.hpp>`,
 `<nnh/smooth.hpp>`, `<nnh/step_clock.hpp>`, `<nnh/logic3d.hpp>`, `<nnh/floats.hpp>`) and dialogue
 (`<nnh/dialogue.hpp>`: the line queue, the cinematic mode and the ready subtitle; spec 036's text additions to
 `<nnh/gfx.hpp>` and `<nnh/ui.hpp>` are stable) and 2D at a stereo depth (`<nnh/stereo.hpp>`, spec 041; its
@@ -119,7 +119,7 @@ marker fails the check.
 | `<nnh/app.hpp>` | stable | [app.md](app.md) |  |
 | `<nnh/assert.hpp>` | stable | [assert.md](assert.md) |  |
 | `<nnh/assets.hpp>` | stable with experimental parts | [assets.md](assets.md) | the hot-reload queries `reload_count()`, `reloaded()`, `reloaded_paths()` and `AssetsReloaded` are experimental (spec 031); the rest is stable |
-| `<nnh/audio.hpp>` | stable with experimental parts | [audio.md](audio.md) | spec 035's additions are experimental: `AudioGroup::Interface` (and `kAudioGroupCount` 4), `Duck`, `duck`/`release_duck`/`duck_level`/`duck_while`/`stop_ducking`, `fade`/`fade_out`/`position`, `SoundChannel`, `music::play`/`crossfade` with a `Sound`, `sound_info`/`SoundInfo`/`kMaxSoundBytes`/`kMaxDuckRules`; the rest is stable |
+| `<nnh/audio.hpp>` | stable with experimental parts | [audio.md](audio.md) | spec 035's additions are experimental: `AudioGroup::Interface` (and `kAudioGroupCount` 4), `Duck`, `duck`/`release_duck`/`duck_level`/`duck_while`/`stop_ducking`, `fade`/`fade_out`/`position`, `SoundChannel`, `music::play`/`crossfade` with a `Sound`, `music::Options::preload` and `music::stream_stats`/`reset_stream_stats`/`StreamStats`/`kNoStreamQueued` (D74), `sound_info`/`SoundInfo`/`kMaxSoundBytes`/`kMaxDuckRules`; the rest is stable |
 | `<nnh/build.hpp>` | stable | [build.md](build.md) |  |
 | `<nnh/camera.hpp>` | stable | [camera.md](camera.md) |  |
 | `<nnh/checksum.hpp>` | experimental | [checksum.md](checksum.md) | the deterministic game-logic kit (spec 037): no game has used the public form before 1.0 |

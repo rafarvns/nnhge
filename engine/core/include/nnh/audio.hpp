@@ -11,7 +11,8 @@
 /// @endcode
 ///
 /// Experimental in 1.x (docs/api/stability.md): spec 035's additions — the Interface group, ducks and duck rules,
-/// voice fades and position, SoundChannel, music from memory, sound_info/SoundInfo/kMaxSoundBytes. The rest is stable.
+/// voice fades and position, SoundChannel, music from memory, sound_info/SoundInfo/kMaxSoundBytes; and
+/// music::Options::preload and music::stream_stats() (D74). The rest is stable.
 
 #include <cstddef>
 #include <cstdint>
@@ -215,6 +216,19 @@ struct Options {
     std::uint32_t loop_start = 0;
     float volume = 1.0f;  ///< 0..1, times the Music group and master volume
     float fade_in = 0.0f; ///< seconds
+    /// Experimental: read the whole file into memory when the track starts, so no file is read while it plays (a
+    /// track streamed from the 3DS's romfs pays milliseconds per read). Costs the file's size on the heap (tag
+    /// `audio`) until the track ends, twice during a crossfade between two preloaded tracks; worth it for Ogg
+    /// (~15 KB per second at 32 kHz stereo), rarely for WAV. Decoding still happens a frame's worth at a time.
+    /// Ignored by play(const Sound&) and crossfade(const Sound&), which play from memory already.
+    ///
+    /// What play() and crossfade() cost (D74): opening the file, an Ogg track's length (the file's last window, one
+    /// read) and headers, a looping Ogg track's search for its loop point's page (the file from its first audio page
+    /// to that point, in 16 KB windows), the whole file with `preload`, then the first three buffers decoded (about 13 ms
+    /// each on an Old 3DS at 32 kHz stereo; a WAV track reads four). The frames that follow decode the rest a frame's
+    /// worth at a time. None of it is spread over frames: call them where a slow frame doesn't show (a scene change,
+    /// a crossfade's start is a slow frame too).
+    bool preload = false;
 };
 
 /// Plays `path` (without extension: .wav, else .ogg, like load_sound) from the start, replacing any
@@ -234,6 +248,17 @@ void set_volume(float volume);
 bool playing();
 /// Seconds into the current track (loops wrap back to the loop point); 0 without music.
 float position();
+
+/// Experimental (D74): what the frame loop's streaming of compressed (Ogg) tracks did since the start or the last
+/// reset_stream_stats(), for a bench to tell a slow frame's cause. Counted in every build (a few integers per frame).
+inline constexpr std::uint32_t kNoStreamQueued = ~std::uint32_t{0}; ///< least_queued before any top-up
+struct StreamStats {
+    std::uint32_t whole_fills = 0;     ///< buffers finished whole because fewer than 1.5 buffers were queued
+    std::uint32_t most_in_a_frame = 0; ///< the most frames one track decoded in one frame
+    std::uint32_t least_queued = kNoStreamQueued; ///< the fewest frames the platform held when a frame topped a track up
+};
+StreamStats stream_stats();
+void reset_stream_stats();
 
 /// Music from memory (spec 035 FR-8; experimental): a Sound the game holds, with every option and query of a streamed
 /// track (loop points; loop_start 0 = the LOOPSTART tag its Ogg file had; crossfades to and from streamed tracks).

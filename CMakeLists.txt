@@ -58,7 +58,6 @@ include(nnh_optional_parts)
 # The games manifest the nnh tool reads (spec 010): nnh_add_game() appends one line per game.
 file(WRITE "${CMAKE_BINARY_DIR}/nnh_games.txt" "")
 
-add_subdirectory(third_party/stb_vorbis)
 add_subdirectory(third_party/ryu)
 add_subdirectory(engine)
 if(NNH_BUILD_APPS OR NNH_BUILD_TOOLS OR NNH_BUILD_TESTS)

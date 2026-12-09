@@ -69,7 +69,8 @@ inline constexpr std::size_t kStreamBytes = std::size_t{kStreams} * kStreamBuffe
 /// Starts stream `stream` (0..kStreams-1) empty, for `channels` (1 or 2) at `params`. Replaces what it played.
 void stream_start(int stream, int channels, const VoiceParams& params);
 /// A free buffer to fill (`capacity` = kStreamBufferFrames frames of the stream's channels), or nullptr
-/// if all are queued. Must not allocate.
+/// if all are queued. Must not allocate. The buffer stays core's, untouched by the platform, until stream_submit(),
+/// stream_stop() or stream_start(): core may fill it over several frames (D74).
 std::int16_t* stream_buffer(int stream, std::uint32_t& capacity);
 /// Queues the buffer stream_buffer() returned, holding `frames` (1..capacity) frames, after the others.
 void stream_submit(int stream, std::uint32_t frames);

@@ -21,9 +21,14 @@ struct Slot {
     platform::AssetStream asset = 0;
     std::uint64_t asset_size = 0;
     void* arena = nullptr;
+    void* file = nullptr;   ///< a preloaded track's whole file (Options::preload; the asset is closed), or null
+    bool preload = false;   ///< Options::preload (a reloaded file is preloaded again)
     float volume = 1.0f;
     detail::Fade fade;
     std::uint64_t submitted = 0;  ///< frames given to the platform since the start
+    std::int16_t* buffer = nullptr; ///< the platform buffer in progress (filled over frames, D74), or null
+    std::uint32_t capacity = 0;     ///< its capacity in frames
+    std::uint32_t filled = 0;       ///< frames decoded into it, not submitted yet
     double silent_played = 0;     ///< frames "played" without audio output
     std::uint64_t loop_option = 0; ///< Options::loop_start as given (a reloaded file applies it again)
     int sound_slot = -1;           ///< music from memory (spec 035): the Sound's slot; -1 for a streamed track
@@ -38,7 +43,18 @@ bool effective_paused();
 void send_params(int i);
 void send_pause(int i);
 void close_slot(int i);
-void fill(int i);
+
+/// How fill() tops a stream up (D74). Whole: every free buffer, whole (a reopened track). Start: play() and crossfade():
+/// a compressed track queues all buffers but one and the frame loop decodes the last under its budget; other tracks fill whole. Budget: what the frame loop does — a compressed track decodes stream_frame_budget()
+/// frames into the buffer in progress, or finishes buffers whole while the queue is low (stream_low()); a WAV or memory
+/// track still fills whole buffers (one read each).
+enum class Fill : std::uint8_t { Whole, Start, Budget };
+/// Tops up slot `i`'s platform stream (music_fill.cpp). A buffer may stay in progress across frames (Slot::buffer).
+void fill(int i, Fill how = Fill::Whole);
+/// Forgets music::stream_stats() (music_fill.cpp; also when music shuts down).
+void reset_stream_stats();
+/// Forgets the buffer in progress (its frames weren't submitted): after a stream stop or restart.
+void drop_buffer(Slot& s);
 /// Opens `path` in slot `i` and starts its stream (fading in over `fade_in`).
 Result<void> open_slot(int i, const char* path, const music::Options& options, float fade_in);
 /// Starts slot `i`'s stream once its track is open (volume, fade, the platform stream, the first buffers).
@@ -50,6 +66,10 @@ void end_track(int i);
 void register_music();
 /// Reads the slot's asset (a ByteSource callback; `context` is the Slot).
 std::size_t read_asset(void* context, std::uint64_t offset, void* out, std::size_t n);
+/// The source of slot `s`'s track once its asset is open (`asset`, `asset_size`): the asset, or with `preload` the
+/// whole file read into `file` now and the asset closed (a previous `file` is freed). `path` names it in errors.
+/// Errors: OutOfMemory, IoError.
+Result<detail::ByteSource> track_source(Slot& s, const char* path);
 
 /// The slot a new current track opens in (the one that isn't current), emptied (a track fading out there stops).
 /// Registers music. Errors: Unsupported before nnh::init().

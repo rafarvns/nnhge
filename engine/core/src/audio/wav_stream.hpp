@@ -1,6 +1,7 @@
 #pragma once
-// A WAV file read in pieces from a ByteSource (streamed music, spec 008), as 16-bit frames. Its header
-// (up to the data chunk) must fit in the first 4 KB. Unit tested in tests/audio/test_music_track.cpp.
+// A WAV file read in pieces from a ByteSource (streamed music, spec 008), as 16-bit frames: one read call per
+// read(), straight into the caller's buffer. Its header (up to the data chunk) must fit in the first 4 KB. Unit tested
+// in tests/audio/test_music_track.cpp.
 
 #include <cstdint>
 
@@ -18,7 +19,8 @@ public:
     std::uint64_t length() const { return length_; }
     std::uint64_t position() const { return position_; }
 
-    /// Up to `capacity` frames into `out` (interleaved). @return frames; 0 at the end. Errors: IoError.
+    /// Up to `capacity` frames into `out` (interleaved), in one read of the source. @return frames; 0 at the end.
+    /// Errors: IoError.
     Result<std::uint32_t> read(std::int16_t* out, std::uint32_t capacity);
     /// Errors: InvalidArgument (past the end).
     Result<void> seek(std::uint64_t frame);
@@ -28,7 +30,7 @@ private:
     WavFormat format_{};
     std::uint64_t length_ = 0;
     std::uint64_t position_ = 0;
-    std::uint8_t buffer_[4096];
+    std::uint8_t buffer_[4096]; ///< the header, at open()
 };
 
 } // namespace nnh::detail

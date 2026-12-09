@@ -1,5 +1,7 @@
 #include "audio/wav_stream.hpp"
 
+#include <bit>
+
 #include "audio/ogg_pages.hpp"
 #include "audio/sound_decode.hpp"
 
@@ -18,25 +20,28 @@ Result<void> WavStream::open(const ByteSource& source) {
 }
 
 Result<std::uint32_t> WavStream::read(std::int16_t* out, std::uint32_t capacity) {
+    // One read straight into `out` (on the 3DS each read call costs milliseconds whatever its size: plan
+    // docs/reviews/2026-12-09-music-streaming-cost.md, step 3), then converted in place for 8-bit samples or on a
+    // big-endian host.
     const std::size_t frame_bytes = static_cast<std::size_t>(format_.channels * format_.bits / 8);
     const std::uint64_t left = length_ - position_;
-    std::uint32_t total = capacity < left ? capacity : static_cast<std::uint32_t>(left);
-    std::uint32_t done = 0;
-    while (done < total) {
-        std::uint32_t n = total - done;
-        const std::uint32_t fit = static_cast<std::uint32_t>(sizeof buffer_ / frame_bytes);
-        if (n > fit) n = fit;
-        const std::uint64_t offset = format_.data_offset + position_ * frame_bytes;
-        if (!read_exact(source_, offset, buffer_, n * frame_bytes)) return Error::make(ErrorCode::IoError, "WAV read failed");
-        // Convert this piece as if it were a whole file starting at buffer_.
-        WavFormat piece = format_;
-        piece.data_offset = 0;
-        piece.data_size = n * frame_bytes;
-        wav_to_pcm16(buffer_, piece, out + static_cast<std::size_t>(done) * static_cast<std::size_t>(format_.channels));
-        done += n;
-        position_ += n;
+    const std::uint32_t n = capacity < left ? capacity : static_cast<std::uint32_t>(left);
+    if (n == 0) return std::uint32_t{0};
+    const std::size_t values = static_cast<std::size_t>(n) * static_cast<std::size_t>(format_.channels);
+    const std::size_t bytes = static_cast<std::size_t>(n) * frame_bytes;
+    // 8-bit samples go to the upper half and widen forwards: value i is read (byte values + i) before the write of
+    // out[i] (bytes 2i, 2i + 1 <= values + i) can reach it.
+    auto* raw = reinterpret_cast<std::uint8_t*>(out) + (format_.bits == 8 ? values : 0);
+    const std::uint64_t offset = format_.data_offset + position_ * frame_bytes;
+    if (!read_exact(source_, offset, raw, bytes)) return Error::make(ErrorCode::IoError, "WAV read failed");
+    if (format_.bits == 8 || std::endian::native != std::endian::little) {
+        WavFormat piece = format_; // the bytes read, as a file of their own starting at `out`
+        piece.data_offset = format_.bits == 8 ? values : 0;
+        piece.data_size = bytes;
+        wav_to_pcm16(reinterpret_cast<const std::uint8_t*>(out), piece, out);
     }
-    return done;
+    position_ += n;
+    return n;
 }
 
 Result<void> WavStream::seek(std::uint64_t frame) {

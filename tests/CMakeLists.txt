@@ -81,7 +81,12 @@ add_executable(nnh_tests
     audio/test_mix.cpp
     audio/test_music.cpp
     audio/test_music_track.cpp
+    audio/test_music_budget.cpp
+    audio/test_music_in_progress.cpp
+    audio/test_music_stream_stats.cpp
+    audio/test_music_preload.cpp
     audio/test_ogg_reader.cpp
+    audio/test_ogg_seek.cpp
     audio/test_sounds.cpp
     audio/test_voice_table.cpp
     audio/test_wav_reader.cpp

@@ -106,10 +106,10 @@ Per case: read avg/worst ms per frame, seek worst ms (frame), worst frame ms.
 ### Steps 3–5 (done on PC, 2026-12-09, branch `fix/music-streaming`; decision D74)
 
 - **Step 3 (reads).** `WavStream::read` reads straight into the stream buffer: one read per buffer (two when a buffer
-  crosses the loop point), 8-bit and big-endian samples converted in place. The Ogg page search reads 16 KB windows
+  crosses the loop point), 8-bit samples (or any, on a big-endian host) converted in place. The Ogg page search reads 16 KB windows
   instead of two small reads per page, `MusicTrack::open` finds the loop point's page at load time
   (`OggDecoder::prepare_seek`), and a seek to frame 0 rewinds stb_vorbis (`nnh_stb_vorbis_rewind_pushdata` in the
-  engine-owned `third_party/stb_vorbis/stb_vorbis_unit.c`, which includes the unmodified `stb_vorbis.c`) instead of
+  engine-owned `engine/core/src/audio/stb_vorbis_unit.c`, which includes the unmodified vendored `stb_vorbis.c`) instead of
   re-opening it. Tests: `wav_stream_reads_a_stream_buffer_in_one_read`, `wav_stream_reads_8_bit_samples_in_one_read_too`,
   `track_ogg_loop_seeks_scan_no_pages_after_open` (one read per loop), `ogg_page_search_reads_whole_windows_not_page_headers`,
   `ogg_page_header_cut_by_the_window_needs_more_bytes`,
@@ -146,6 +146,62 @@ scope's worst frame stays under 1 ms. The audio self-check (`speech.nnhs`, `2611
 20 mutants on the new logic, 18 killed by the module's tests; the 2 survivors are equivalent on the fixtures
 (dropping `first_decode = TRUE` from the rewind: their first packets discard nothing; one extra read at a truncated
 file's end in the page search).
+
+#### Review fixes (2026-12-09, same branch)
+
+- **The loop seek's decoding is budgeted.** `OggDecoder::seek_later()` finds the page (cached) and restarts there;
+  the reads that follow decode to the loop point and drop what comes before it under the frame's work budget
+  (`MusicTrack::read(out, n, work)`, `fill` passes the budget; a read decodes packets only while its work is above 0).
+  `seek()` is `seek_later()` plus an unlimited settle; `seek(0)` rewinds before any page search. Finding: the skip is
+  up to two pages (the fake test's file: ~12 200 frames, 12 864 decoded in the loop frame before), more than the
+  budget's quarter of headroom absorbs, so the queue reaches the low mark at each loop and D74's low rule finishes
+  the rest whole: the loop frame's decoding halves (≤ 6 144 frames: one buffer and the rest of the skip), it isn't
+  bounded by the budget. Bounding it too needs either a larger queue or step 6. Test
+  `music_ogg_loop_seek_spreads_its_skip_over_frames` asserts the budget plus one packet on every frame whose queue
+  wasn't low, ≤ 6 144 on the others, never starved, position exact.
+- **`play()`/`crossfade()` queue three buffers, not four** (`Fill::Start`, compressed tracks): one 13 ms decode less
+  at the call. Two were tried first: the first refill then always finds the queue low (the buffer in progress needs
+  ~6 frames of budget while 2 048 frames of margin last ~4), so a whole buffer lands in one frame right after the
+  start; with three it never does (`music_ogg_play_and_crossfade_queue_all_buffers_but_one`). Bisecting the loop page
+  search by granule was not done: for the bench's tracks the loop page is two windows from the first audio page, so a
+  bisection (3–4 window reads) would read more; it's documented instead, with what `play()` reads, in
+  [audio.md](../api/audio.md#music) and the `music::Options` comment.
+- **Reads.** `ogg_last_granule` parses the last page and checks its CRC in the window it read (one read for these
+  files, no small reads). The page scan is a free function, `find_ogg_page_before`, tested with windows of 282 to 3 000
+  bytes (headers cut at every place) and a header cut by the file's end; it no longer returns at once when asked to
+  scan from offset 0 (the decoder never did: it starts after the headers).
+- **stb_vorbis.** `stb_vorbis_unit.c` moved to `engine/core/src/audio/` (the vendored folder holds upstream files only);
+  the README's update steps say to re-check `nnh_stb_vorbis_rewind_pushdata()` against `vorbis_init()`,
+  `start_decoder()` and `stb_vorbis_flush_pushdata()`. New fixtures: `long_then_short.ogg` (first block long, next
+  short: stb_vorbis defers part of its start discard; kills the `first_decode` mutant that survived before) and
+  `sweep_mono_22k_shared.ogg` (first audio packet on the setup header's page: the rewind falls back to a new setup).
+- **Contract.** `audio_stream_buffer_stays_core_s_until_it_is_submitted` (conformance, fake and PC; there is no 3DS
+  conformance runner): a buffer held across `stream_queued`/`stream_update`/`stream_pause`, then submitted; a stream
+  stopped with a buffer held, started again.
+- **More tests.** `test_ogg_seek.cpp` (work per read, a seek back while a later one is pending, seek(0) after a failed
+  read, no page search for seek(0)), `test_music_in_progress.cpp` (crossfades with both slots holding a partial
+  buffer, a third crossfade; pause and stop with a buffer in progress, then play; preload without memory and with a
+  failing read: `play()` fails, the current track plays on, the `audio` tag returns to where it was; the fake platform
+  gained `fail_next_asset_reads`), `wav_stream_reads_8_bit_mono_in_one_read`,
+  `track_8_bit_wav_read_across_its_loop_point_converts_both_reads`. The `ogg` fuzz target prepares the loop page, reads
+  under a work budget after a `seek_later`, and seeks to 0 after a failed read.
+- **Bench.** A streamed case runs on until its track has looped once (at most 3× its frames; it fails if it never
+  loops) and is judged on the `audio seek` worst frame (≤ 5 ms); the Ogg cases' `audio music` worst ≤ 4 ms (16 kHz
+  too), the WAV case's reported only, pending step 6. PC (pc-debug), `audio parts` music worst / decode avg / seek
+  worst, and the loop frame (now on the `audio bench:` line):
+
+| case | e60415c | review fixes |
+|------|---------|--------------|
+| stream ogg 32k | 0.73 / 0.14 / 0.00, never looped (600 frames) | 1.00 / 0.16 / 0.00, loop f643 (644 frames) |
+| stream ogg 32k preloaded | 0.74 / 0.14 / 0.00, never looped | 0.72 / 0.17 / 0.00, loop f643 |
+| stream wav 32k | 0.11 / 0.01 / 0.00 | 0.34 / 0.01 / 0.00, loop f360 |
+| stream ogg 16k | 0.32 / 0.08 / 0.07 | 0.44 / 0.08 / 0.00, loop f359 |
+
+  The PC numbers are scheduling noise at this size (all under 1 ms); what they show is that every Ogg case now
+  reaches its loop and the seek scope is empty there (its decoding counts in `audio decode`). Mutation: 19 mutants on
+  the new logic, 15 killed; the survivors are equivalent on the fixtures (the resync loop's own work check: stb_vorbis
+  knows its position after the first packet that yields samples; following the work after the budget's first read in
+  a frame; choosing an earlier page when a page's granule equals the target; the overshoot fallback, unreachable).
 
 **Next (console, maintainer present):** `nnh run audio --script examples/audio/tests/bench.nnhs` on the Old 3DS XL
 (Development). Expected: the WAV case's reads drop to one ~6–8 ms read every ~8 frames (a remaining spike over the

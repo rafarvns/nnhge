@@ -121,9 +121,8 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
 - Streamed music no longer spends whole frames at once: a WAV track reads each buffer in one read, an Ogg track decodes
   a frame's worth of audio each frame instead of a whole buffer every ~8 frames, its loop point no longer reads page
   headers one by one (found when the track starts), and a loop to the start no longer parses the file's headers again
-  ([audio.md](docs/api/audio.md#music), D74). The audio bench judges the streamed cases too (targets to be confirmed
-  on the console).
-
+  ([audio.md](docs/api/audio.md#music), D74). A loop seek's decoding is spread over frames too, and `play()` decodes
+  three buffers instead of four. The audio bench judges the streamed cases too (targets to be confirmed on the console).
 - `load_sound` of an Ogg Vorbis file larger than 16 KB read its file bytes through a pointer that was no longer valid
   while decoding (it usually worked by luck); found by AddressSanitizer with spec 035's tests.
 

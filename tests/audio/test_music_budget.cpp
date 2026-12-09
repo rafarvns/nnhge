@@ -78,7 +78,7 @@ NNH_TEST(stream_is_low_under_one_and_a_half_buffers) {
 NNH_TEST(music_ogg_decodes_at_most_its_budget_per_frame) {
     start();
     CHECK(music::play("music/song").ok()); // looping: LOOPSTART=12345
-    CHECK(decoded() == 4 * 4096);          // play() fills the queue at once (load time)
+    CHECK(decoded() == 3 * 4096);          // play() queues all buffers but one (load time); the frames decode the rest
     std::uint64_t played = 0;
     std::uint64_t most = 0;
     bool starved = false;
@@ -136,12 +136,39 @@ NNH_TEST(music_ogg_loop_seek_spreads_its_skip_over_frames) {
     nnh::shutdown();
 }
 
+NNH_TEST(music_ogg_play_and_crossfade_queue_all_buffers_but_one) {
+    start();
+    CHECK(music::play("music/song").ok());
+    const auto& s = nnh::detail::tracks::g_slots[0];
+    CHECK(fake::state().streams[0].queued == 3 * 4096 && s.filled == 0 && s.buffer == nullptr); // nothing in progress
+    std::uint64_t most = 0;
+    bool low = false;
+    for (int n = 1; n <= 30; ++n) { // before the first loop: the frames' budget keeps up without a low queue
+        const std::uint32_t now = played_in_frame(n);
+        low = low || stream_low(fake::state().streams[0].queued - now, 4096);
+        const std::uint64_t before = decoded();
+        CHECK(play_frame(now));
+        most = decoded() - before > most ? decoded() - before : most;
+    }
+    CHECK(!low && most <= 667);
+    CHECK(music::crossfade("music/song", 0.5f).ok()); // the new track in slot 1
+    CHECK(fake::state().streams[1].queued == 3 * 4096);
+    for (int n = 31; n <= 55; ++n) { // before slot 1's decoder reaches its loop (the queue runs ~22 frames ahead)
+        const std::uint32_t now = played_in_frame(n);
+        if (fake::state().streams[1].active) low = low || stream_low(fake::state().streams[1].queued - now, 4096);
+        fake::consume_stream(1, now);
+        CHECK(play_frame(now));
+    }
+    CHECK(!low);
+    nnh::shutdown();
+}
+
 NNH_TEST(music_ogg_finishes_whole_buffers_when_the_queue_runs_low) {
     start();
     CHECK(music::play("music/song").ok());
-    CHECK(play_frame(4096)); // a buffer played: its refill is in progress
+    CHECK(play_frame(1000)); // play() queued two buffers: the third is in progress
     CHECK(nnh::detail::tracks::g_slots[0].filled > 0);
-    CHECK(play_frame(12000)); // a stall: 288 frames left queued, under 1.5 buffers
+    CHECK(play_frame(6000)); // a stall: 1192 frames left queued, under 1.5 buffers
     CHECK(fake::state().streams[0].queued >= 6144);
     CHECK(nnh::detail::tracks::g_slots[0].filled == 0); // the buffer was finished and queued
     nnh::shutdown();

@@ -199,6 +199,8 @@ void fail_next_writes(int count);
 
 /// The next `count` fs_append() calls fail and write nothing (spec 031: the SD card refuses a received file's bytes).
 void fail_next_appends(int count);
+/// The next `count` asset_read_at() calls fail and read nothing (a streamed or preloaded file that can't be read).
+void fail_next_asset_reads(int count);
 
 /// Flips the bits of one byte of a stored file (simulates corruption on the SD card).
 void corrupt_file(const char* path, std::size_t byte_index);

@@ -44,10 +44,11 @@ void send_params(int i);
 void send_pause(int i);
 void close_slot(int i);
 
-/// How fill() tops a stream up (D74). Whole: every free buffer, whole (play(), a reopened track). Budget: what the
-/// frame loop does — a compressed track decodes stream_frame_budget() frames into the buffer in progress, or finishes
-/// buffers whole while the queue is low (stream_low()); a WAV or memory track still fills whole buffers (one read each).
-enum class Fill : std::uint8_t { Whole, Budget };
+/// How fill() tops a stream up (D74). Whole: every free buffer, whole (a reopened track). Start: play() and crossfade():
+/// a compressed track queues all buffers but one and the frame loop decodes the last under its budget; other tracks fill whole. Budget: what the frame loop does — a compressed track decodes stream_frame_budget()
+/// frames into the buffer in progress, or finishes buffers whole while the queue is low (stream_low()); a WAV or memory
+/// track still fills whole buffers (one read each).
+enum class Fill : std::uint8_t { Whole, Start, Budget };
 /// Tops up slot `i`'s platform stream (music_fill.cpp). A buffer may stay in progress across frames (Slot::buffer).
 void fill(int i, Fill how = Fill::Whole);
 /// Forgets the buffer in progress (its frames weren't submitted): after a stream stop or restart.

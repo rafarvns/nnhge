@@ -11,7 +11,8 @@
 /// @endcode
 ///
 /// Experimental in 1.x (docs/api/stability.md): spec 035's additions — the Interface group, ducks and duck rules,
-/// voice fades and position, SoundChannel, music from memory, sound_info/SoundInfo/kMaxSoundBytes. The rest is stable.
+/// voice fades and position, SoundChannel, music from memory, sound_info/SoundInfo/kMaxSoundBytes; and
+/// music::Options::preload (D74). The rest is stable.
 
 #include <cstddef>
 #include <cstdint>
@@ -219,6 +220,14 @@ struct Options {
     /// track streamed from the 3DS's romfs pays milliseconds per read). Costs the file's size on the heap (tag
     /// `audio`) until the track ends, twice during a crossfade between two preloaded tracks; worth it for Ogg
     /// (~15 KB per second at 32 kHz stereo), rarely for WAV. Decoding still happens a frame's worth at a time.
+    /// Ignored by play(const Sound&) and crossfade(const Sound&), which play from memory already.
+    ///
+    /// What play() and crossfade() cost (D74): opening the file, an Ogg track's length (the file's last window, one
+    /// read) and headers, a looping Ogg track's search for its loop point's page (the file from its first audio page
+    /// to that point, in 16 KB windows), the whole file with `preload`, then the first three buffers decoded (about 13 ms
+    /// each on an Old 3DS at 32 kHz stereo; a WAV track reads four). The frames that follow decode the rest a frame's
+    /// worth at a time. None of it is spread over frames: call them where a slow frame doesn't show (a scene change,
+    /// a crossfade's start is a slow frame too).
     bool preload = false;
 };
 

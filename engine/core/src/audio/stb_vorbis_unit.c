@@ -1,6 +1,6 @@
-/* The one translation unit that compiles stb_vorbis (see README.md). Engine-owned, not vendored: it includes the
-   unmodified stb_vorbis.c and adds a push-data rewind, which needs the decoder's private fields. Declared for core in
-   engine/core/src/audio/stb_vorbis_api.hpp. */
+/* The one translation unit that compiles stb_vorbis (third_party/stb_vorbis/README.md). Engine-owned: it includes the
+   unmodified vendored stb_vorbis.c (found through the include path, engine/core/CMakeLists.txt) and adds a push-data
+   rewind, which needs the decoder's private fields. Declared for core in stb_vorbis_api.hpp. */
 
 #include "stb_vorbis.c"
 

@@ -96,7 +96,7 @@ void start_slot(int i, const music::Options& options, float fade_in) {
         platform::stream_start(i, s.track.channels(),
                                audio_state().mixer.params(s.volume * s.fade.value(), 0.0f, 1.0f, s.track.rate(), AudioGroup::Music));
         if (effective_paused()) platform::stream_pause(i, true);
-        fill(i);
+        fill(i, Fill::Start);
     }
 }
 

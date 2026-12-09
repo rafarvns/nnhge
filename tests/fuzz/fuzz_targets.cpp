@@ -155,21 +155,31 @@ int remote_target(const std::uint8_t* data, std::size_t size) {
 }
 
 int ogg_target(const std::uint8_t* data, std::size_t size) {
-    // Open, decode everything, seek to the middle and to the loop point: never out of bounds, never
-    // more frames than asked or than the file's length.
+    // Open, prepare the loop point's page (what a looping track does), decode with and without a work budget, seek to
+    // the middle (later: the budgeted reads of pass 1 get there), to the loop point and to the start, also after a
+    // failed read: never out of bounds, never more frames than asked or than the file's length.
     alignas(16) static unsigned char arena[detail::OggDecoder::kDefaultArenaBytes];
     static detail::OggDecoder decoder;
     static std::int16_t frames[2 * 1024];
     FuzzBytes bytes{data, size};
     if (!decoder.open({&bytes, size, read_fuzz_bytes}, arena, sizeof arena)) return 0;
-    for (int pass = 0; pass < 3; ++pass) {
+    if (decoder.has_loop_start()) (void)decoder.prepare_seek(decoder.loop_start());
+    for (int pass = 0; pass < 4; ++pass) {
+        bool failed = false;
         for (int chunk = 0; chunk < 48; ++chunk) { // ~2 s of audio per pass keeps libFuzzer fast
-            const auto got = decoder.read(frames, 1024);
-            if (!got || got.value() == 0) break;
+            std::uint32_t work = pass == 1 ? 300 : ~std::uint32_t{0};
+            const auto got = decoder.read(frames, 1024, work);
+            if (!got) failed = true;
+            if (!got || (got.value() == 0 && work > 0)) break;
             if (got.value() > 1024 || decoder.position() > decoder.length()) std::abort();
         }
-        const std::uint64_t target = pass == 0 ? decoder.length() / 2 : decoder.loop_start();
-        if (decoder.seek(target) && decoder.position() != target) std::abort();
+        if (failed && decoder.seek(0) && decoder.position() != 0) std::abort(); // a read failed: back to the start
+        const std::uint64_t target = pass == 0 ? decoder.length() / 2 : pass == 3 ? 0 : decoder.loop_start();
+        if (pass == 0) { // pass 1 reaches it under its work budget
+            if (decoder.seek_later(target) && decoder.position() != target) std::abort();
+        } else if (decoder.seek(target) && decoder.position() != target) {
+            std::abort();
+        }
     }
     decoder.close();
     return 0;

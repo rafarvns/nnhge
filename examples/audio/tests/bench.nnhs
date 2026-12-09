@@ -1,13 +1,16 @@
-# Spec 035 AC-12, AC-13: the audio bench. From the speech page (a touch opens it), R runs six cases of 600 frames,
+# Spec 035 AC-12, AC-13: the audio bench. From the speech page (a touch opens it), R runs six cases of 600 frames (a
+# streamed case runs on until its track has looped once: "stream ogg 32k" loops after 10.7 s, about 645 frames),
 # each with three looping voices: "mix" (the track from memory, both ducks always moving), the streamed music per
 # format (Ogg 32 kHz; the same Ogg preloaded, so decoding without reads; WAV 32 kHz; Ogg 16 kHz) and "memory" (the
 # track from memory, ducks still). One line each:
-#   audio bench: <case> avg <ms> worst <ms> missed <n>/600 mix <us> music <us>
+#   audio bench: <case> avg <ms> worst <ms> missed <n>/<frames> mix <us> music <us> loop f<n>
 # (mix = the "audio mix" scope: ducks, fades, rules, channels; music = the "audio music" scope: streaming or copying)
 # and an "audio parts:" line (read, decode, seek), then the verdict, in Development builds: 60 Hz in the "mix" and
-# "memory" cases; in each streamed case at most 1 missed frame of 600 and, at 32 kHz stereo, the music scope's worst
-# frame at most 4 ms (D74: the streaming plan's targets, to be confirmed by the console run; a case over its target
-# logs "audio target:"). Debug builds only report. Record the numbers in docs/api/audio.md ("Costs") with the date.
+# "memory" cases; in each streamed case at most 1 missed frame of 600, a loop, the seek scope's worst frame at most
+# 5 ms and, in the Ogg cases, the music scope's worst frame at most 4 ms (the WAV case's is reported only, pending
+# step 6, the read-ahead thread) (D74: the streaming plan's targets, to be confirmed by the console run; a case over
+# its target logs "audio target:"). Debug builds only report. Record the numbers in docs/api/audio.md ("Costs") with
+# the date.
 # Console: nnh run audio --script examples/audio/tests/bench.nnhs   (Homebrew Launcher open, press Y)
 # (In the simulator the numbers mean little: it doesn't model the 3DS's CPU.)
 fail-on "] E "
@@ -21,8 +24,8 @@ wait 30
 tap R
 expect "audio bench: started" 20
 expect "audio bench: mix avg" 700
-expect "audio bench: stream ogg 32k avg" 700
-expect "audio bench: stream ogg 32k preloaded avg" 700
+expect "audio bench: stream ogg 32k avg" 800
+expect "audio bench: stream ogg 32k preloaded avg" 800
 expect "audio bench: stream wav 32k avg" 700
 expect "audio bench: stream ogg 16k avg" 700
 expect "audio bench: memory avg" 700

@@ -45,6 +45,7 @@ struct Controls {
     std::size_t region_reserved[kMemRegionCount] = {};
     std::int64_t time_step_per_read = 0;     ///< set_time_step_per_read(): ticks_ns() moves the clock after each read
     std::int64_t begin_frame_wait = 0;       ///< set_begin_frame_wait(): begin_frame() moves the clock
+    int failing_asset_reads = 0;             ///< fail_next_asset_reads(): asset_read_at() calls left to fail
 };
 
 State& mutable_state();

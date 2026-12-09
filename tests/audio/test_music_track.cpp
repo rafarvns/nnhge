@@ -113,6 +113,42 @@ NNH_TEST(wav_stream_reads_8_bit_samples_in_one_read_too) {
     CHECK(same);
 }
 
+NNH_TEST(wav_stream_reads_8_bit_mono_in_one_read) {
+    static WavStream wav;
+    g_size = audio_test::make_wav(g_file, 1, 8, 8000, kFrames, [](std::uint32_t i) { return static_cast<int>(i % 253); });
+    g_mem = {g_file, g_size};
+    CHECK(wav.open({&g_mem, g_size, read_mem}).ok());
+    CHECK(wav.seek(3).ok());
+    g_mem.reads = 0;
+    auto r = wav.read(g_out, 4097); // odd: the widening meets the bytes read in the buffer's middle
+    CHECK(r.ok() && r.value() == 4097 && g_mem.reads == 1);
+    bool same = true;
+    for (std::uint32_t i = 0; i < 4097; ++i) {
+        same = same && g_out[i] == static_cast<std::int16_t>((static_cast<int>((3 + i) % 253) - 128) * 256);
+    }
+    CHECK(same);
+}
+
+NNH_TEST(track_8_bit_wav_read_across_its_loop_point_converts_both_reads) {
+    static MusicTrack track;
+    g_size = audio_test::make_wav(g_file, 2, 8, 8000, kFrames, [](std::uint32_t i) { return static_cast<int>(i % 251); });
+    g_mem = {g_file, g_size};
+    CHECK(track.open({&g_mem, g_size, read_mem}, false, nullptr, 0, 4000, true).ok());
+    CHECK(track.read(g_out, 9000).ok());
+    g_mem.reads = 0;
+    auto r = track.read(g_out, 3000); // 1000 to the end, then 2000 from frame 4000
+    CHECK(r.ok() && r.value() == 3000 && g_mem.reads == 2);
+    bool same = true;
+    for (std::uint32_t f = 0; f < 3000; ++f) {
+        const std::uint32_t at = f < 1000 ? 9000 + f : 4000 + (f - 1000);
+        for (std::uint32_t c = 0; c < 2; ++c) {
+            const int byte = static_cast<int>((2 * at + c) % 251);
+            same = same && g_out[2 * f + c] == static_cast<std::int16_t>((byte - 128) * 256);
+        }
+    }
+    CHECK(same);
+}
+
 NNH_TEST(track_ogg_loop_seeks_scan_no_pages_after_open) {
     static MusicTrack track;
     CHECK(track.open(ogg_loop(), true, g_arena, sizeof g_arena, 0, true).ok()); // LOOPSTART=12345: its page found here

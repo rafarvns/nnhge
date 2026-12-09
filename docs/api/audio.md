@@ -116,13 +116,23 @@ nnh::music::stop(0.5f);                                 // fade out, no event
   in its first 4 KB.
 - Streaming happens in `nnh::frame()`: a frame longer than ~0.5 s (e.g. loading many files) can make the
   music stutter. Load at the start of a scene.
-- What streaming costs a frame ([D74](../architecture/decisions.md)): `play()` fills the whole queue at once (load
-  time). Then, every frame, an Ogg track decodes a little more than one frame of audio (`ceil(rate / 60 × 1.25)`
+- What streaming costs a frame ([D74](../architecture/decisions.md)): `play()` and `crossfade()` queue three of the
+  stream's four buffers (an Ogg track decodes them; a WAV track reads all four; see below). With fewer, the first
+  refill would find the queue low and decode a whole buffer in one frame. Then, every frame, an Ogg track decodes a little more than one frame of audio (`ceil(rate / 60 × 1.25)`
   frames: 667 at 32 kHz) into the one buffer it has in progress, instead of a whole 4096-frame buffer every ~8 frames;
   when the queue runs low (under 1.5 buffers) it finishes buffers whole, since a gap in the music is worse than a slow
   frame. A WAV track reads each buffer whole in one read (its cost is the read, not the conversion). The file is read
-  in few, large reads (each read call costs milliseconds on the 3DS, whatever its size); an Ogg track finds its loop
-  point's page when it starts, and a loop to frame 0 doesn't parse the file's headers again.
+  in few, large reads: on the 3DS each read call costs milliseconds whatever its size, and the 3DS platform reads asset
+  files without stdio's buffer (step 2 of the [streaming review](../reviews/2026-12-09-music-streaming-cost.md)), so
+  a small read costs one call too: read whole buffers or windows, not a few bytes at a time. An Ogg track finds its loop point's page when it starts; at the loop it resumes at that page
+  and decodes to the loop point a frame's worth at a time (that page's frames are decoded and dropped: up to two pages,
+  so the queue may reach the low mark there and finish a buffer whole). A loop to frame 0 doesn't parse the file's
+  headers again.
+- What `play()` and `crossfade()` read and decode, all in the call (none of it is spread over frames, so call them
+  where a slow frame doesn't show, like a scene change; a crossfade's start is such a frame too): the file's size and
+  open, an Ogg track's length (its last 16 KB window, one read) and headers, a looping Ogg track's loop page search
+  (the file from its first audio page to the loop point, in 16 KB windows), the whole file with `preload`, then three
+  buffers (Ogg, about 13 ms each on an Old 3DS at 32 kHz stereo) or four reads (WAV).
 - `preload` (*experimental*): the whole file is read into memory when the track starts (one read), so nothing is read
   while it plays. It costs the file's size on the heap (tag `audio`) until the track ends, twice during a crossfade
   between two preloaded tracks: worth it for an Ogg track (~15 KB per second at 32 kHz stereo), rarely for a WAV. A hot
@@ -278,11 +288,14 @@ scopes, with the frame of each worst) and the bench starts with `audio io:`, one
 The bench judges every case in Development builds (D74). The streamed targets are the streaming plan's
 ([review](../reviews/2026-12-09-music-streaming-cost.md)), **to be confirmed by the console run**:
 
-| Case | Missed frames (of 600) | `audio music` worst frame |
-|------|-----------------------:|---------------------------|
-| `mix`, `memory` | 0 | — |
-| `stream ogg 32k`, `stream ogg 32k preloaded`, `stream wav 32k` (32 kHz stereo) | ≤ 1 | ≤ 4 ms |
-| `stream ogg 16k` | ≤ 1 | — |
+| Case | Missed frames (of 600) | `audio music` worst frame | `audio seek` worst frame | Loops |
+|------|-----------------------:|---------------------------|--------------------------|-------|
+| `mix`, `memory` | 0 | — | — | — |
+| `stream ogg 32k`, `stream ogg 32k preloaded`, `stream ogg 16k` | ≤ 1 | ≤ 4 ms | ≤ 5 ms | yes |
+| `stream wav 32k` | ≤ 1 | reported only, pending step 6 (read-ahead): one read per buffer, ~6 ms on the 3DS | ≤ 5 ms | yes |
+
+A streamed case runs on until its track has looped once (`stream ogg 32k` loops after 10.7 s, about 645 frames), at
+most three times its frame count, and fails if it never loops; its `audio bench:` line ends with the loop's frame.
 
 | Case (bench line) | Old 3DS XL (Development, 2026-12-09) | PC simulator (Debug, 2026-12-07) |
 |-------------------|--------------------------------------|----------------------------------|

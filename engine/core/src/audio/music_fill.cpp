@@ -1,7 +1,8 @@
 // Filling a music slot's platform stream (spec 008 FR-3; decode budget D74, plan
 // docs/reviews/2026-12-09-music-streaming-cost.md step 4). The slot keeps at most one platform buffer in progress
 // (handed out by stream_buffer(), not submitted): the frame loop decodes a compressed track into it a little at a time,
-// so an Old 3DS doesn't decode a whole 128 ms buffer (~13 ms) in one frame; play() and a reopened track fill whole.
+// so an Old 3DS doesn't decode a whole 128 ms buffer (~13 ms) in one frame. play() queues all buffers but one (Fill::Start),
+// a reopened track fills whole.
 
 #include "audio/audio_internal.hpp"
 #include "audio/music_slots.hpp"
@@ -36,9 +37,13 @@ void drop_buffer(Slot& s) {
 void fill(int i, Fill how) {
     Slot& s = g_slots[i];
     std::uint32_t budget = how == Fill::Budget && s.track.compressed() ? stream_frame_budget(s.track.rate()) : kNoBudget;
+    const bool start = how == Fill::Start && s.track.compressed();
     while (output() && !s.finishing) {
         const bool low = stream_low(platform::stream_queued(i), platform::kStreamBufferFrames);
         if (budget == 0 && !low) return;
+        // play(): all buffers but one, so the frames' budget finishes the last before the queue gets low; with two, the
+        // first refill would always find it low and decode a whole buffer in one frame.
+        if (start && platform::stream_queued(i) >= (platform::kStreamBuffers - 1) * platform::kStreamBufferFrames) return;
         if (s.buffer == nullptr) {
             s.buffer = platform::stream_buffer(i, s.capacity);
             if (s.buffer == nullptr) return drop_buffer(s); // every buffer is queued

@@ -230,6 +230,54 @@ NNH_TEST(audio_either_plays_voices_or_says_why_not) {
     platform::shutdown();
 }
 
+NNH_TEST(audio_stream_buffer_stays_core_s_until_it_is_submitted) {
+    // D74: core fills a stream buffer over several frames; the platform leaves it alone until stream_submit(),
+    // stream_stop() or stream_start().
+    CHECK(platform::init(config()));
+    if (!platform::audio_init(4)) {
+        platform::audio_shutdown();
+        platform::shutdown();
+        return;
+    }
+    const platform::VoiceParams params{0.0f, 0.0f, 32000.0f};
+    platform::stream_start(0, 2, params);
+    platform::stream_pause(0, true); // nothing plays: what is queued stays queued
+    std::uint32_t capacity = 0;
+    std::int16_t* buffer = platform::stream_buffer(0, capacity);
+    CHECK(buffer != nullptr && capacity == platform::kStreamBufferFrames);
+    if (buffer != nullptr) {
+        for (std::uint32_t i = 0; i < 2 * capacity; ++i) buffer[i] = static_cast<std::int16_t>(i * 7 % 3001 - 1500);
+        const std::uint32_t before = platform::stream_queued(0);
+        for (int k = 0; k < 4; ++k) { // frames go by with the buffer in progress
+            (void)platform::stream_queued(0);
+            platform::stream_update(0, params);
+            platform::stream_pause(0, k % 2 == 0);
+        }
+        platform::stream_pause(0, true);
+        bool intact = true;
+        for (std::uint32_t i = 0; i < 2 * capacity; ++i) {
+            intact = intact && buffer[i] == static_cast<std::int16_t>(i * 7 % 3001 - 1500);
+        }
+        CHECK(intact);
+        platform::stream_submit(0, capacity);
+        CHECK(platform::stream_queued(0) > before);
+    }
+    // Stopped with a buffer held, then started again: a buffer is handed out as usual.
+    CHECK(platform::stream_buffer(0, capacity) != nullptr);
+    platform::stream_stop(0);
+    platform::stream_start(0, 2, params);
+    std::int16_t* again = platform::stream_buffer(0, capacity);
+    CHECK(again != nullptr && capacity == platform::kStreamBufferFrames);
+    if (again != nullptr) {
+        for (std::uint32_t i = 0; i < 2 * capacity; ++i) again[i] = 0;
+        platform::stream_submit(0, capacity);
+    }
+    platform::stream_stop(0);
+    CHECK(platform::stream_queued(0) == 0);
+    platform::audio_shutdown();
+    platform::shutdown();
+}
+
 NNH_TEST(a_missing_asset_cannot_be_opened_as_a_stream) {
     CHECK(platform::init(config()));
     (void)platform::assets_mount();

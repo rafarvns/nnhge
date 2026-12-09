@@ -22,6 +22,16 @@ bool assets_mount() { return platform_fake::detail::controls().asset_count > 0; 
 
 void assets_unmount() {}
 
+} // namespace nnh::platform
+
+namespace nnh::platform_fake {
+
+void fail_next_asset_reads(int count) { detail::controls().failing_asset_reads = count; }
+
+} // namespace nnh::platform_fake
+
+namespace nnh::platform {
+
 bool asset_size(const char* path, std::size_t& out) {
     ++platform_fake::detail::mutable_state().asset_reads;
     const auto* asset = find(path);
@@ -52,6 +62,11 @@ bool asset_open(const char* path, AssetStream& out) {
 
 bool asset_read_at(AssetStream stream, std::uint64_t offset, void* buffer, std::size_t size, std::size_t& read) {
     read = 0;
+    int& failing = platform_fake::detail::controls().failing_asset_reads;
+    if (failing > 0) {
+        --failing;
+        return false;
+    }
     const auto* asset = reinterpret_cast<const platform_fake::detail::FakeAsset*>(stream);
     if (asset == nullptr || offset > asset->size) return false;
     const std::size_t left = asset->size - static_cast<std::size_t>(offset);

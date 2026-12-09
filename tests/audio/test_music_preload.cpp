@@ -18,7 +18,7 @@ namespace {
 std::uint8_t g_ogg[16 * 1024];
 std::size_t g_ogg_size = 0;
 constexpr char kIndex[] = "music/song.ogg\n";
-std::int16_t g_streamed[2 * 4 * 4096];
+std::int16_t g_streamed[2 * 3 * 4096]; // what play() queues: all buffers but one
 
 void start() {
     nnh::shutdown();
@@ -37,7 +37,7 @@ NNH_TEST(music_preloaded_track_reads_no_file_while_it_plays) {
     CHECK(music::play("music/song").ok());
     std::uint32_t frames = 0;
     std::memcpy(g_streamed, fake::stream_log(0, frames), sizeof g_streamed);
-    CHECK(frames == 4 * 4096);
+    CHECK(frames == 3 * 4096);
     nnh::MemTag& tag = nnh::detail::audio_memory_tag();
     music::stop();
     const std::size_t idle = nnh::mem::tag_stats(tag).bytes;
@@ -45,7 +45,7 @@ NNH_TEST(music_preloaded_track_reads_no_file_while_it_plays) {
     CHECK(fake::state().open_asset_streams == 0); // read whole, then closed
     CHECK(nnh::mem::tag_stats(tag).bytes == idle + nnh::detail::OggDecoder::kDefaultArenaBytes + g_ogg_size);
     const std::int16_t* log = fake::stream_log(0, frames);
-    CHECK(frames == 4 * 4096 && std::memcmp(log, g_streamed, sizeof g_streamed) == 0); // the same samples
+    CHECK(frames == 3 * 4096 && std::memcmp(log, g_streamed, sizeof g_streamed) == 0); // the same samples
     music::stop();
     CHECK(nnh::mem::tag_stats(tag).bytes == idle);
     nnh::shutdown();

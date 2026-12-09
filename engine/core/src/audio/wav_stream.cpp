@@ -21,7 +21,8 @@ Result<void> WavStream::open(const ByteSource& source) {
 
 Result<std::uint32_t> WavStream::read(std::int16_t* out, std::uint32_t capacity) {
     // One read straight into `out` (on the 3DS each read call costs milliseconds whatever its size: plan
-    // docs/reviews/2026-12-09-music-streaming-cost.md, step 3), then converted in place when needed.
+    // docs/reviews/2026-12-09-music-streaming-cost.md, step 3), then converted in place for 8-bit samples or on a
+    // big-endian host.
     const std::size_t frame_bytes = static_cast<std::size_t>(format_.channels * format_.bits / 8);
     const std::uint64_t left = length_ - position_;
     const std::uint32_t n = capacity < left ? capacity : static_cast<std::uint32_t>(left);

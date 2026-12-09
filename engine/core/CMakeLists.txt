@@ -763,6 +763,22 @@ target_include_directories(nnh_core_objects PUBLIC include PRIVATE src)
 target_sources(nnh_core_objects PRIVATE src/core/version_check.cpp)
 set_source_files_properties(src/core/version_check.cpp TARGET_DIRECTORY nnh_core_objects PROPERTIES COMPILE_DEFINITIONS
     "NNH_CMAKE_VERSION_MAJOR=${NNHGE_VERSION_MAJOR};NNH_CMAKE_VERSION_MINOR=${NNHGE_VERSION_MINOR};NNH_CMAKE_VERSION_PATCH=${NNHGE_VERSION_PATCH};NNH_CMAKE_VERSION_STRING=\"${NNHGE_VERSION_STRING}\"")
+# stb_vorbis (third_party/stb_vorbis/README.md): compiled once from src/audio/stb_vorbis_unit.c (ours: it includes the
+# unmodified vendored stb_vorbis.c through the include path and adds a push-data rewind), push-data API only, warnings
+# off as third-party C.
+add_library(nnh_stb_vorbis OBJECT src/audio/stb_vorbis_unit.c)
+target_include_directories(nnh_stb_vorbis PRIVATE ${PROJECT_SOURCE_DIR}/third_party/stb_vorbis)
+target_compile_definitions(nnh_stb_vorbis PRIVATE STB_VORBIS_NO_PULLDATA_API)
+if(MSVC)
+    target_compile_options(nnh_stb_vorbis PRIVATE /w)
+else()
+    target_compile_options(nnh_stb_vorbis PRIVATE -w)
+    # Sanitizer builds (Linux checks): stb_vorbis builds Ogg CRCs with `byte << 24` on int, which UBSan
+    # reports as shift-base; the result is right on every compiler we use. Every other check stays on.
+    if(CMAKE_C_FLAGS MATCHES "sanitize=[^ ]*undefined")
+        target_compile_options(nnh_stb_vorbis PRIVATE -fno-sanitize=shift-base)
+    endif()
+endif()
 target_link_libraries(nnh_core_objects PRIVATE nnh::core_contract nnh_stb_vorbis nnh_ryu)
 target_include_directories(nnh_core_objects PRIVATE ${PROJECT_SOURCE_DIR}/third_party/stb_vorbis)
 nnh_engine_options(nnh_core_objects)

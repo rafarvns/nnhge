@@ -139,7 +139,7 @@ NNH_TEST(music_reload_with_a_buffer_in_progress_goes_on_sample_exact) {
     const Put assets[] = {Put{"music/song.ogg", ogg, size}};
     reload_test::start(assets, 1, index, sizeof index);
     CHECK(nnh::music::play("music/song").ok());
-    fake::consume_stream(0, 4100);
+    fake::consume_stream(0, 1000); // play() queued two buffers: still above the low mark
     CHECK(nnh::frame());
     CHECK(nnh::detail::tracks::g_slots[0].filled > 0); // decoded into a buffer not submitted yet
     const float before = nnh::music::position();

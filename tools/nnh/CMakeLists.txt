@@ -111,9 +111,11 @@ add_library(nnh_tool_lib STATIC
     src/remote/script_runner_swap.cpp
     src/remote/script_reload.cpp
     src/remote/script_runner_live.cpp
+    src/remote/script_runner_stereo.cpp
     src/remote/script_timeline.cpp
     src/remote/script_tokens.cpp
     src/remote/stdin_lines.cpp
+    src/remote/stereo_pictures.cpp
     src/remote/tunes_file.cpp
     src/repo.cpp
     src/serve/discovery_responder.cpp
@@ -225,6 +227,7 @@ if(NNH_BUILD_TESTS)
         tests/test_script_runner.cpp
         tests/test_script_runner_hello.cpp
         tests/test_script_stereo.cpp
+        tests/test_stereo_pictures.cpp
         tests/test_script_timeline.cpp
         tests/test_serve.cpp
         tests/test_stdin_lines.cpp

@@ -159,13 +159,14 @@ bool scripted_run() {
            std::getenv("NNH_SIM_EYE") != nullptr;
 }
 
-/// NNH_SIM_SLIDER=0..1, NNH_SIM_EYE=left|right|anaglyph (spec 026); a script run (NNH_REMOTE) shows the left eye.
+/// NNH_SIM_SLIDER=0..1, NNH_SIM_EYE=left|right|anaglyph (spec 026); a run driven by nnh (NNH_REMOTE) shows the left eye
+/// unless NNH_SIM_EYE asks for another (nnh run --pc --eye, spec 041 FR-16).
 void apply_stereo_environment() {
     pc::Context& ctx = pc::context();
     int h = 0;
     if (pc::parse_slider(std::getenv("NNH_SIM_SLIDER"), h)) ctx.slider = static_cast<float>(h) / 100.0f;
+    if (driven_by_nnh_run()) ctx.eye_view = pc::SimEye::Left; // not the eye window.ini remembers
     pc::parse_eye(std::getenv("NNH_SIM_EYE"), ctx.eye_view);
-    if (driven_by_nnh_run()) ctx.eye_view = pc::SimEye::Left;
 }
 
 /// NNH_SIM_LAYOUT=stacked|side|large|top|bottom, NNH_SIM_SCALE=1..6|fit.

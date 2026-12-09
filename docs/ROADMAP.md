@@ -456,7 +456,17 @@ spec; the order below is a proposal.
      `presentation.nnhs` PASS in the simulator and on Linux, [reviewed](reviews/2026-12-07-spec-040.md); pending: on the Old 3DS XL
      `presentation.nnhs` (probes, mono and stereo, the maintainer's yes/no per page) and `presentation_bench.nnhs`
      (costs into gfx3d.md), spec 026's `bench.nnhs` again (the shader's fade on every vertex), with the part B spikes; part B (fog, saturation) after them
-   - [ ] [041 Stereo comfort and depth for 2D](../specs/041-stereo-comfort/spec.md)
+   - [x] [041 Stereo comfort and depth for 2D](../specs/041-stereo-comfort/spec.md): implemented, **console checks
+     pending** (part A, 2026-12-08: D66, D67; [plan](../specs/041-stereo-comfort/plan.md),
+     [tasks](../specs/041-stereo-comfort/tasks.md)): the numbers of stereo as pure functions (`gfx3d::parallax` equals
+     the per-eye `to_screen` difference bit for bit), 2D layers and draws at a depth in a new experimental
+     `<nnh/stereo.hpp>` (whole-pixel shifts per eye), comfort limits the engine keeps (`max_pop_out`: a cut at the
+     comfort depth with spec 040's near fade; `max_behind`: a separation cap), a Debug/Development readout with HUD
+     zones, `screenshot NAME anaglyph` and `nnh run --pc --eye`; `examples/models` comfort page, self-check
+     `13D25C09`, `comfort.nnhs` PASS in the simulator (pc-debug and pc-dev),
+     [reviewed](reviews/2026-12-08-spec-041.md) and checked on Linux; pending: on the Old 3DS XL `comfort.nnhs` (sum, readout, five PNGs, six yes/no answers),
+     `comfort_bench.nnhs` (costs into gfx3d.md) and `stereo.nnhs`/`presentation.nnhs` again; part B (stereo for
+     2D-only games) after that console run
    - [ ] [039 Cached text and textures that change](../specs/039-cached-text-and-dynamic-textures/spec.md)
    - [ ] [038 Measuring a frame](../specs/038-measuring-a-frame/spec.md)
    - [ ] [042 3D motion and collision](../specs/042-3d-motion-and-collision/spec.md)

@@ -39,12 +39,18 @@ enum class Projection : std::uint8_t { Perspective, Orthographic };
 /// Stereo settings of a camera (FR-14). With the 3D slider (system::stereo_slider()) above 0 on a system with
 /// Capability::Stereo3D, a perspective camera draws the top screen once per eye: each eye moved by ∓slider × strength / 2
 /// along the camera's right, with an off-axis projection that keeps points `focal_distance` ahead at screen depth.
-/// Orthographic cameras are always mono. Invalid values (strength < 0, focal_distance ≤ 0, not finite) make
-/// set_camera() assert and keep the previous camera. See docs/api/gfx3d.md#stereo.
+/// Orthographic cameras are always mono. Invalid values (strength < 0, focal_distance ≤ 0, not finite, a negative or
+/// non-finite limit) make set_camera() assert and keep the previous camera. See docs/api/gfx3d.md#stereo.
+///
+/// Spec 041 (experimental): comfort limits, in pixels of separation at the current slider; 0 = none (the default:
+/// stereo as before). See docs/api/gfx3d.md#comfort.
 struct StereoSettings {
     bool enabled = true;
     float strength = 0;        ///< eye separation at slider 1, world units; 0 = focal_distance / 20
     float focal_distance = 5;  ///< points this far ahead appear at screen depth
+    float max_pop_out = 0;     ///< nothing stands further in front of the screen: 3D faded and cut, 2D clamped
+    float max_behind = 0;      ///< caps the eye separation: infinity at most this far behind the screen (2D clamped)
+    float comfort_fade = 2;    ///< 3D fades out over this many pixels of parallax before max_pop_out (≥ 0)
 };
 
 /// A 3D camera: looks down its −z with +y up. Plain value.
@@ -142,6 +148,22 @@ struct Stats3D {
     int max_billboards = 0; ///< spec 040: reserve_billboards()'s capacity
 };
 
+/// Last frame's stereo extremes (spec 041 FR-12, FR-13; experimental; Debug/Development, zeros in Release). Parallaxes
+/// in pixels at the frame's slider, from each 3D draw's bounding sphere (conservative: large meshes read too near; see
+/// docs/api/gfx3d.md#comfort). 2D drawn at a depth is not counted (its numbers are the game's own).
+struct StereoReadout {
+    bool stereo = false;      ///< the frame drew two pictures (else every value below is 0 / −1)
+    float nearest = 0;        ///< the most negative parallax (in front of the screen)
+    float farthest = 0;       ///< the most positive (behind)
+    int nearest_draw = -1;    ///< that draw's index in the frame's call order (draws and billboards), −1 = none
+    int farthest_draw = -1;
+    bool under_zone = false;  ///< a draw in front of the screen overlapped a HUD zone (set_hud_zones)
+    float zone_nearest = 0;   ///< the most negative parallax under a zone
+    int zone_draw = -1;
+    int frames_over = 0;      ///< stereo frames since set_hud_zones() with zone_nearest < −threshold
+    int frames = 0;           ///< stereo frames since set_hud_zones()
+};
+
 /// A pixel to read back (request_probes).
 struct Probe {
     std::int16_t x = 0;
@@ -198,6 +220,42 @@ void draw_billboard(Screen screen, const Billboard& billboard, const DrawOptions
 /// draw_billboard() does (FR-3): the centre camera's orientation, whatever the eye. Pure: the same bits everywhere.
 Quat facing_rotation(const Camera3D& camera, Vec3 position, Facing3D facing = Facing3D::Screen,
                      Vec3 axis = {0, 1, 0});
+
+// The numbers of stereo (spec 041 FR-1 – FR-4; experimental): pure, the same bits everywhere, no init() needed. A
+// depth is a view depth (along the camera's view axis, positive ahead); a parallax is the horizontal separation of
+// the two eyes' pictures in pixels at `slider` (0..1): positive behind the screen, negative in front, 0 on the focal
+// plane and in a frame that draws one picture. The comfort limits of the camera's StereoSettings are applied.
+
+/// The view depth of a world point (to_screen(camera, point).depth).
+float view_depth(const Camera3D& camera, Vec3 world_point);
+/// The parallax of view depth `depth` (> 0). Equals the per-eye to_screen difference of a point on the view axis.
+float parallax(const Camera3D& camera, float depth, float slider);
+/// The view depth whose parallax is `pixels`: false (and `depth` untouched) when none has it (at or beyond the
+/// parallax of infinity, one picture, an orthographic camera).
+bool depth_at_parallax(const Camera3D& camera, float pixels, float slider, float& depth);
+/// Pixels one world unit covers at view depth `depth` (orthographic: at any depth).
+float pixels_per_unit(const Camera3D& camera, float depth);
+/// The width and height, in world units, of what the top screen shows at view depth `depth`.
+Vec2 visible_size(const Camera3D& camera, float depth);
+/// Sets focal_distance = `screen_depth` and the strength that puts infinity `max_infinity_pixels` behind the screen at
+/// slider 1. Invalid arguments (≤ 0, not finite, an orthographic camera) assert and leave the camera.
+void set_stereo_intent(Camera3D& camera, float screen_depth, float max_infinity_pixels);
+/// Where max_pop_out acts at `slider`: the view depth whose parallax is −max_pop_out; nothing nearer is drawn (3D fades
+/// out before it). 0 when it acts nowhere (no limit, one picture, or nearer than the near plane).
+float comfort_depth(const Camera3D& camera, float slider);
+
+/// Spec 041 FR-5 (experimental): a top-screen 2D layer stands at the parallax of view depth `depth` with the screen's
+/// camera, resolved each frame (it follows the camera, the slider and the limits); 0 = screen depth again. Replaces a
+/// stereo::set_layer_parallax() of the layer (<nnh/stereo.hpp>). Bad arguments (the bottom screen, a layer outside
+/// 0..15, a negative or non-finite depth) assert and are ignored.
+void set_layer_depth(Screen screen, int layer, float depth);
+
+/// Spec 041 FR-13 (experimental, Debug/Development; Release ignores it): up to 4 screen rectangles where the HUD sits
+/// at screen depth; the readout reports the most negative parallax of a 3D draw overlapping them, and counts frames
+/// past `threshold` pixels of pop-out. Resets the counts. count 0 = none; more than 4 asserts (the first 4 are kept).
+void set_hud_zones(Screen screen, const Rect* zones, int count, float threshold = 0);
+/// Last frame's stereo readout (FR-12 – FR-14). Release: StereoReadout{}.
+StereoReadout stereo_readout();
 
 /// Last frame's numbers (FR-28).
 Stats3D stats();

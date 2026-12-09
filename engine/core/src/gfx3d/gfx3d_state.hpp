@@ -98,6 +98,8 @@ struct State3D {
     int parity = 0;                  ///< the dynamic mesh this frame writes
     bool billboards_written = false; ///< this frame wrote quads (the parity flips when it ends)
     RetiredMesh retired[4];          ///< replaced dynamic meshes waiting for the GPU (D47)
+    float comfort_cut = 0;           ///< spec 041: this frame's comfort pair (fades.hpp ComfortPair), 0 = none
+    float comfort_full = 0;
     Camera3D cameras[2];
     Lighting lighting[2];
     int world_layer[2] = {8, 8};

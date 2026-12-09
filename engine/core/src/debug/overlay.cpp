@@ -86,6 +86,10 @@ void draw_memory(int& y, int line) {
     if (detail::g_gfx_3d_ops != nullptr && detail::g_gfx_3d_ops->overlay_line(text, sizeof text)) { // spec 026: 3D
         detail::debug_record_text(Screen::Bottom, 4, y, text, colors::white);
         y += line;
+        if (detail::g_gfx_3d_ops->stereo_line(text, sizeof text)) { // spec 041: the stereo readout
+            detail::debug_record_text(Screen::Bottom, 4, y, text, colors::white);
+            y += line;
+        }
     }
     if (g.max_tiles > 0) { // games without tilemaps don't see the line
         std::snprintf(text, sizeof text, "tiles %d/%d  dropped %d", g.tiles_last_frame, g.max_tiles,

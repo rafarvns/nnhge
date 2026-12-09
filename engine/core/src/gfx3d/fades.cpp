@@ -24,10 +24,17 @@ bool far_fade_bites(float start, float end, float depth, float radius) {
     return depth + radius > start;
 }
 
-bool record_fades(const DrawRecord& r, float near_plane, float depth, float radius, float out[4]) {
+bool record_fades(const DrawRecord& r, float near_plane, float depth, float radius, float out[4],
+                  const ComfortPair& comfort) {
     out[0] = 0, out[1] = 1, out[2] = 0, out[3] = 1;
     bool on = false;
-    if (r.near_fade > 0.0f && near_fade_bites(near_plane, r.near_fade, depth, radius)) {
+    // Spec 041: the comfort fade (alpha 0 at the cut, 1 at `full`) unless the record's own near fade ends farther.
+    const float span = comfort.full - comfort.cut;
+    const bool own_farther = r.near_fade > 0.0f && near_plane + r.near_fade >= comfort.full;
+    if (comfort.cut > 0.0f && span > 0.0f && !own_farther && near_fade_bites(comfort.cut, span, depth, radius)) {
+        near_fade_pair(comfort.cut, span, out);
+        on = true;
+    } else if (r.near_fade > 0.0f && near_fade_bites(near_plane, r.near_fade, depth, radius)) {
         near_fade_pair(near_plane, r.near_fade, out);
         on = true;
     }

@@ -1,0 +1,55 @@
+# Spec 041 part A (AC-6, AC-8, AC-9, FR-4, FR-14, FR-15): the comfort page. From the showcase, RIGHT opens it; X runs
+# the check: the self-check (the numbers of stereo over 2 000 seeded cameras: the console must print the PC's sum),
+# then one frame of the check pose (a crate through the comfort depth under a HUD zone) and its readout. At slider 0
+# the frame is one picture; at 1 and 0.5 the crate reads exactly the limit (−8 px) in front, under the zone. Each
+# slider position is then shown for a while and saved: both eyes, the anaglyph and the side-by-side pair.
+# PC:      nnh run models --pc --script examples/models/tests/comfort.nnhs
+# Console: nnh run models --script examples/models/tests/comfort.nnhs   (Homebrew Launcher open, press Y)
+#
+# On the console, the maintainer answers six yes/no questions while the page is shown (spec 041 Q10), at the slider's
+# middle (0.5) and its maximum (1), each asked when its screenshot is taken:
+#   1. Does the HUD panel (top left) stand a little in front of the screen, and can you read it?
+#   2. Does the green reticle sit on the green drone (the same depth, not doubled)?
+#   3. Do the crates that fly past the camera stay comfortable (they fade out instead of hurting your eyes)?
+#
+# The expected lines are the PC's (pc-debug). The sum changes only if comfort_self_check.cpp or the 3D math change:
+# then copy the new one here and into kComfortGolden.
+fail-on "] E "
+fail-on "comfort: FAIL"
+
+wait 30
+tap RIGHT
+expect "comfort: page" 20
+wait 10
+tap X
+expect "comfort: check started" 10
+expect "comfort: PASS 13D25C09" 30
+expect "comfort: readout mono" 10
+wait 20
+screenshot comfort-mono anaglyph
+
+# Slider 1: the crate through the cut reads −8 px exactly; the page, both eyes.
+slider 1
+wait 10
+tap X
+expect "comfort: check started" 10
+expect "comfort: PASS 13D25C09" 30
+expect "comfort: readout slider 1.00 nearest -8.00#1 hud -8.00 over 1/1" 10
+wait 30
+expect "comfort: nearest *#* farthest *#* hud * over */*" 70
+wait 120
+screenshot comfort-slider-1 anaglyph
+
+# Slider 0.5: a nearer cut, the same limit in pixels.
+slider 0.5
+wait 10
+tap X
+expect "comfort: check started" 10
+expect "comfort: PASS 13D25C09" 30
+expect "comfort: readout slider 0.50 nearest -8.00#1 hud -8.00 over 1/1" 10
+wait 120
+screenshot comfort-slider-half anaglyph
+slider off
+tap B
+expect "models: showcase" 20
+end

@@ -121,9 +121,22 @@ NNH_TEST(parser_reads_the_3d_slider) {
 NNH_TEST(parser_reads_screenshots_of_both_eyes) {
     const Step s = one("screenshot stereo eyes");
     CHECK(s.command == Command::Screenshot && s.text == "stereo" && s.eyes);
-    CHECK(!one("screenshot plain").eyes && one("screenshot x EYES").eyes);
-    CHECK(error_of("screenshot a both") == "t.nnhs:1: the only option of screenshot is 'eyes' (both eyes of the top screen)");
-    CHECK(has(error_of("screenshot a eyes x"), "wrong number of arguments; usage: screenshot NAME [eyes]"));
+    CHECK(!one("screenshot plain").eyes && one("screenshot x EYES").eyes && !s.anaglyph);
+    CHECK(has(error_of("screenshot a eyes x"), "wrong number of arguments; usage: screenshot NAME [eyes|anaglyph]"));
+}
+
+// Spec 041 (T5.2): `anaglyph` asks for both eyes plus the two composed pictures; any other option is refused.
+NNH_TEST(parser_anaglyph_option_parsed) {
+    const Step s = one("screenshot depth anaglyph");
+    CHECK(s.command == Command::Screenshot && s.text == "depth" && s.eyes && s.anaglyph);
+    CHECK(one("screenshot d ANAGLYPH").anaglyph);
+}
+
+NNH_TEST(parser_unknown_screenshot_option_refused) {
+    CHECK(error_of("screenshot a both") ==
+          "t.nnhs:1: screenshot's option is 'eyes' (both eyes of the top screen) or 'anaglyph' (both eyes, a red/cyan "
+          "anaglyph and a side-by-side pair)");
+    CHECK(!error_of("screenshot a sbs").empty());
 }
 
 NNH_TEST(parser_skips_comments_and_blank_lines) {

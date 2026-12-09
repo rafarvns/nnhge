@@ -88,8 +88,8 @@ class TileBatches {
     /// Expands batch `index` into the scratch within the frame's remaining budget and counts its tiles and
     /// drops. The quads stay valid until the next expand(). Nothing for a forgotten batch. A batch larger than
     /// the scratch (only at zoom < 1) comes in row chunks: while `next_row` ≥ 0, send the quads and call again
-    /// with `first_row = next_row`.
-    Quads expand(int index, Screen screen, Camera2D camera, int first_row = 0);
+    /// with `first_row = next_row`. The quads are moved `dx` pixels to the right (a stereo eye, spec 041).
+    Quads expand(int index, Screen screen, Camera2D camera, int first_row = 0, int dx = 0);
 
     int count() const { return count_; }
     int capacity() const { return capacity_; }

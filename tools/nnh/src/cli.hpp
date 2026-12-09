@@ -21,6 +21,7 @@ struct Options {
     std::string tunes;      ///< run --tunes <file>: values of a dump sent before frame 1 (spec 030); implies hold
     bool hold = false;      ///< run --hold: the game starts paused before frame 1 until nnh resumes it (spec 030)
     bool no_reload = false; ///< run --no-reload: don't watch the assets folder (spec 031)
+    std::string eye;        ///< run --pc --eye left|right|anaglyph: what the simulator's window shows (spec 041)
     // nnh new <name> (spec 033; the name is in `game`): the values as typed, checked by nnh new itself
     std::string title;      ///< --title <text>
     bool has_title = false; ///< --title given (else the title is the name)

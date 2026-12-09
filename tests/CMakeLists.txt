@@ -203,6 +203,8 @@ add_executable(nnh_tests
     gfx/test_tile_chunks.cpp
     gfx/test_images.cpp
     gfx/test_zoom1_regression.cpp
+    gfx/test_stereo_shift.cpp
+    gfx/test_stereo_layers.cpp
     hierarchy/test_attach.cpp
     hierarchy/test_camera_follow.cpp
     hierarchy/test_cascade.cpp
@@ -1513,6 +1515,10 @@ target_sources(nnh_tests PRIVATE
     gfx3d/test_screen_pass.cpp
     gfx3d/test_screen_pass_stereo.cpp
     gfx3d/test_screen_project.cpp
+    gfx3d/test_comfort.cpp
+    gfx3d/test_stereo_math.cpp
+    gfx3d/test_stereo_pixels.cpp
+    gfx3d/test_stereo_readout.cpp
     math3d/test_conventions.cpp
     math3d/test_mat4.cpp
     math3d/test_math3d_accuracy.cpp

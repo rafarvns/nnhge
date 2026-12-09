@@ -29,7 +29,7 @@ constexpr CommandInfo kCommands[] = {
     {"touch", Command::Touch, 2, 2, "touch X Y"},
     {"drag", Command::Drag, 3, 3, "drag X Y N"},
     {"untouch", Command::Untouch, 0, 0, "untouch"},
-    {"screenshot", Command::Screenshot, 1, 2, "screenshot NAME [eyes]"},
+    {"screenshot", Command::Screenshot, 1, 2, "screenshot NAME [eyes|anaglyph]"},
     {"expect", Command::Expect, 2, 2, "expect \"TEXT\" N"},
     {"fail-on", Command::FailOn, 1, 1, "fail-on \"TEXT\""},
     {"end", Command::End, 0, 0, "end"},
@@ -112,8 +112,14 @@ std::string read_arguments(const std::vector<Token>& a, Step& step) {
     case Command::Screenshot:
         step.text = a[1].text;
         if (!valid_name(a[1].text)) return "NAME is 1 to 32 of A-Z a-z 0-9 _ -";
-        step.eyes = a.size() == 3;
-        if (step.eyes && lower(a[2].text) != "eyes") return "the only option of screenshot is 'eyes' (both eyes of the top screen)";
+        if (a.size() == 3) {
+            const std::string option = lower(a[2].text);
+            if (option != "eyes" && option != "anaglyph")
+                return "screenshot's option is 'eyes' (both eyes of the top screen) or 'anaglyph' (both eyes, a red/cyan "
+                       "anaglyph and a side-by-side pair)";
+            step.eyes = true;
+            step.anaglyph = option == "anaglyph";
+        }
         return "";
     case Command::Slider:
         if (lower(a[1].text) == "off") {

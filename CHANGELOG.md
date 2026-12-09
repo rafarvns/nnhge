@@ -130,6 +130,15 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
   ([gfx3d.md](docs/api/gfx3d.md#presentation), guide [models](docs/guides/models.md#presentation-patterns); spec
   [040](specs/040-3d-presentation/spec.md) part A; console checks pending). A `.nnhmesh` material may now hold alpha
   mode 3 (`Add`).
+- Stereo comfort and 2D at a depth: the numbers of stereo (`gfx3d::parallax`, `depth_at_parallax`, `view_depth`,
+  `pixels_per_unit`, `visible_size`, `set_stereo_intent`, `comfort_depth`), comfort limits the engine keeps
+  (`StereoSettings::max_pop_out`, `max_behind`, `comfort_fade`), a top layer at a view depth (`gfx3d::set_layer_depth`),
+  a Debug/Development readout with HUD zones (`gfx3d::stereo_readout`, `set_hud_zones`), and 2D layers and draws at a
+  parallax in the new `<nnh/stereo.hpp>` (`set_layer_parallax`, `ParallaxScope`, `eye_shift`)
+  ([stereo.md](docs/api/stereo.md), [gfx3d.md](docs/api/gfx3d.md#comfort), guide
+  [models](docs/guides/models.md#comfortable-stereo); spec [041](specs/041-stereo-comfort/spec.md) part A; console
+  checks pending). Stable from this release: `screenshot NAME anaglyph` in `.nnhs` scripts (an anaglyph and a
+  side-by-side pair of the top screen) and `nnh run --pc --eye left|right|anaglyph`.
 - Live values: tunables and watches on the debug overlay and through `nnh run` ([live.md](docs/api/live.md); spec
   [030](specs/030-live-values/spec.md)).
 - Hot reload of assets under `nnh run`, and the queries that tell a game what was reloaded

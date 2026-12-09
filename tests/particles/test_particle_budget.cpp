@@ -91,6 +91,30 @@ NNH_TEST(particle_budget_drops_the_same_however_batches_are_cut) {
     CHECK(drawn == 250 && dropped == 50);
 }
 
+namespace {
+float g_first_x[4] = {};
+int g_chunks = 0;
+void keep_x(Screen, const nnh::platform::DrawItem2D* items, int n) {
+    if (g_chunks < 4 && n > 0) g_first_x[g_chunks] = items[n - 1].x;
+    ++g_chunks;
+}
+} // namespace
+
+NNH_TEST(particle_submit_dx_moves_items) { // spec 041 (T2.3): a stereo eye's move, every chunk
+    ParticleBatchRecord records[1];
+    nnh::platform::DrawItem2D scratch[16];
+    ParticleBatches b;
+    b.reset(records, 1, scratch, 16, 100);
+    const int n = 20; // two chunks
+    ParticleBatchRecord r;
+    r.expand = fake_expand;
+    r.source = &n;
+    CHECK(b.add(r) == 0);
+    g_chunks = 0;
+    CHECK(b.submit(0, Screen::Top, {}, false, 0, 0, 0, 0, keep_x, -3));
+    CHECK(g_chunks == 2 && g_first_x[0] == -3.0f && g_first_x[1] == -3.0f && b.drawn() == 20);
+}
+
 NNH_TEST(particle_batches_table_is_full_at_its_capacity_and_forgets_sources) {
     ParticleBatchRecord records[2];
     nnh::platform::DrawItem2D scratch[4];

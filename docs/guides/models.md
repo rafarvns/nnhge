@@ -73,3 +73,34 @@ uses them (UP in the showcase):
 
 A draw that can fade is drawn blended that frame (sorted, no depth write, a cut-out loses its alpha test): keep fading
 meshes convex.
+
+## Comfortable stereo
+
+Spec 041's tools (experimental; [gfx3d.md#comfort](../api/gfx3d.md#comfort), [stereo.md](../api/stereo.md)), as
+`examples/models`' comfort page uses them (RIGHT in the showcase, `MODELS_SHOT=comfort`):
+
+- **Put the focal plane where the player looks** (the ship, the character): that depth is at the screen, everything
+  behind it behind. Say it in pixels: `nnh::gfx3d::set_stereo_intent(cam, 6, 8)` puts depth 6 at the screen and
+  infinity 8 px behind at slider 1.
+- **Set a limit in front: 8 px** is a good start (`cam.stereo.max_pop_out = 8`). Shots that miss the ship and debris
+  that pass the camera then fade out and vanish at the depth where they would stand 8 px out, at every slider position;
+  nothing in the game's code changes with the slider. `comfort_depth(cam, slider)` says where that is, if the game
+  wants to despawn or steer things there. `max_behind` keeps a deep background in check the same way.
+- **Give the HUD a depth just in front of the screen** (−2 to −4 px) so it does not cut through things that come out of
+  the screen: `nnh::stereo::set_layer_parallax(nnh::Screen::Top, 12, -3)`. It is clamped to the limit like the 3D.
+- **A reticle or a name tag of a fixed pixel size**: a 2D draw at its target's depth, sharp and in the 2D budget —
+
+  ```cpp
+  const nnh::ScreenPoint p = nnh::gfx3d::to_screen(cam, target);
+  nnh::stereo::ParallaxScope at(nnh::Screen::Top, nnh::gfx3d::parallax(cam, p.depth, 1));
+  nnh::gfx::draw(nnh::Screen::Top, reticle, p.pixel, {.pivot = {8, 8}, .layer = 12});
+  ```
+
+  A marker that belongs to the world (it shrinks with distance, it is lit or fogged) is an overlay billboard instead
+  ([presentation patterns](#presentation-patterns)).
+- **Find discomfort without wearing your eyes out**: declare the HUD's rectangles with `gfx3d::set_hud_zones` and read
+  `gfx3d::stereo_readout()` (Debug/Development): the frame's largest pop-out, the deepest point, the largest pop-out
+  under the HUD and how many frames went past a threshold. Log them and let a `.nnhs` script `expect` them. Large
+  scenery reads too near (the readout uses bounding spheres): check `nearest_draw`.
+- **Look at depth on any monitor**: `screenshot NAME anaglyph` in a script saves a red/cyan anaglyph and a side-by-side
+  pair of the top screen, from the simulator and from a console run; `nnh run models --pc --eye anaglyph` shows it live.

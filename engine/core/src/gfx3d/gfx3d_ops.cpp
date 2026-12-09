@@ -4,6 +4,7 @@
 #include "gfx/gfx3d_hook.hpp"
 #include "gfx/gfx_internal.hpp"
 #include "gfx3d/gfx3d_state.hpp"
+#include "gfx3d/stereo_readout.hpp"
 #include "mesh/mesh_internal.hpp"
 #include "nnh/platform/video3d.hpp"
 
@@ -34,6 +35,7 @@ constexpr Gfx3DOps kOps{
     .overlay_line = &gfx3d_overlay_line,
     .eyes_this_frame = &eyes_this_frame,
     .select_eye = &select_eye,
+    .stereo_line = &stereo_readout_line,
 };
 
 struct Registrar {

@@ -68,10 +68,11 @@ public:
     int add(const ParticleBatchRecord& record); ///< the batch's index, or -1 when the frame's batches are full
     const ParticleBatchRecord* get(int index) const; ///< nullptr for a forgotten batch or a bad index
     void forget(const void* source);
-    /// Expands batch `index` (its texture already resolved into `texture`, or none) in chunks sent with `send`.
+    /// Expands batch `index` (its texture already resolved into `texture`, or none) in chunks sent with `send`, each
+    /// item moved `dx` pixels to the right (a stereo eye, spec 041).
     /// @return false when a frame region lies outside the texture (nothing drawn).
     bool submit(int index, Screen screen, Camera2D camera, bool textured, platform::TextureHandle texture, int tw,
-                int th, std::uint32_t frame, SendFn send);
+                int th, std::uint32_t frame, SendFn send, int dx = 0);
 
     int count() const { return count_; }
     int max_particles() const { return max_; }
@@ -95,7 +96,8 @@ private:
 struct GfxParticleOps {
     bool (*init)(int max_particles);                        ///< allocates when max_particles > 0
     void (*shutdown)();                                     ///< frees
-    void (*submit)(Screen screen, int index, Camera2D camera); ///< a texture gone: asserts, skipped
+    /// A texture gone: asserts, skipped. `dx`: a stereo eye's move (spec 041).
+    void (*submit)(Screen screen, int index, Camera2D camera, int dx);
     void (*end_frame)();                                    ///< counts, warns about drops, clears the table
     void (*stats)(gfx::Stats& out);                         ///< the particle fields
     /// Stereo (spec 026 FR-15): remember the budget spent before the top screen's first eye, and go back to it before

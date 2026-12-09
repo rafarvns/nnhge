@@ -274,3 +274,36 @@ NNH_TEST(a_pass_can_be_built_again_with_the_same_result) {
     CHECK(g_items[0].x == first && g_items[1].x == 3);
     CHECK(f.list.count() == 2);
 }
+
+// Spec 041 (T2.1): the flags packed into one byte make room for a parallax; the command stays 72 bytes.
+static_assert(sizeof(DrawCommand) == 72, "DrawCommand grew (spec 041 keeps it at 72 bytes)");
+
+NNH_TEST(draw_list_command_stays_72_bytes_with_its_flags) {
+    DrawCommand c;
+    CHECK(!c.ignore_camera && !c.flip_x && !c.flip_y && c.parallax == nnh::detail::kNoOwnParallax);
+    c.flip_y = true;
+    CHECK(!c.ignore_camera && !c.flip_x && c.flip_y);
+}
+
+NNH_TEST(draw_list_build_copies_parallax_per_item) {
+    Fixture f;
+    std::int16_t parallax[kCapacity] = {};
+    f.list.record(f.fill({1, 0}, {1, 1}, 2)); // no scope: the layer's
+    f.list.set_scope_parallax(-48);
+    f.list.record(f.fill({2, 0}, {1, 1}, 1));
+    f.list.record(tiles(5, 1));
+    f.list.record(f.fill({4, 0}, {1, 1}, 1, Screen::Bottom)); // the bottom screen has no stereo: not stamped
+    f.list.set_scope_parallax(nnh::detail::kNoOwnParallax);
+    f.list.record(f.fill({3, 0}, {1, 1}, 0));
+    CHECK(f.list.any_own_parallax());
+    const auto r = f.list.build(Screen::Top, {}, f.textures, g_items, kCapacity, g_splits, 4, parallax);
+    CHECK(r.items == 3 && r.splits == 1);
+    CHECK(g_items[0].x == 3 && parallax[0] == nnh::detail::kNoOwnParallax); // layer 0
+    CHECK(g_items[1].x == 2 && parallax[1] == -48);                          // layer 1, in the scope
+    CHECK(g_items[2].x == 1 && parallax[2] == nnh::detail::kNoOwnParallax); // layer 2
+    CHECK(g_splits[0].parallax == -48 && g_splits[0].layer == 1);
+    f.list.build(Screen::Bottom, {}, f.textures, g_items, kCapacity, g_splits, 4, parallax);
+    CHECK(parallax[0] == nnh::detail::kNoOwnParallax);
+    f.list.clear();
+    CHECK(!f.list.any_own_parallax());
+}

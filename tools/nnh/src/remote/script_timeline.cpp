@@ -95,6 +95,7 @@ void Timeline::add(const Step& step) {
         m.type = wire::MessageType::Screenshot;
         m.screens = wire::kScreenTop | wire::kScreenBottom | (step.eyes ? wire::kScreenTopRight : 0);
         send(m, now, line, step.text);
+        open_.events.back().anaglyph = step.anaglyph; // spec 041: the runner composes the two extra pictures
         if (!step.paused) open_.length += 1; // what follows lands after the captured frame (paused: no frame runs)
         break;
     }

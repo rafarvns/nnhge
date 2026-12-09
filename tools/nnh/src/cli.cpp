@@ -78,6 +78,20 @@ bool parse_command_line(const std::vector<std::string>& args, Options& out, std:
                 return false;
             }
             out.no_reload = true;
+        } else if (a == "--eye") { // spec 041 FR-16: NNH_SIM_EYE for the simulator
+            if (out.command != Command::Run) {
+                error = a + " is for nnh run --pc";
+                return false;
+            }
+            if (i + 1 >= args.size()) {
+                error = "--eye needs left, right or anaglyph";
+                return false;
+            }
+            out.eye = args[++i];
+            if (out.eye != "left" && out.eye != "right" && out.eye != "anaglyph") {
+                error = "--eye is left, right or anaglyph (not '" + out.eye + "')";
+                return false;
+            }
         } else if (a == "--script" || a == "--no-build" || a == "--keep-open") {
             if (out.command != Command::Run) {
                 error = a + " is for nnh run";
@@ -111,6 +125,10 @@ bool parse_command_line(const std::vector<std::string>& args, Options& out, std:
         error = "install puts a .cia on the console: --pc doesn't apply";
         return false;
     }
+    if (!out.eye.empty() && !out.pc) {
+        error = "--eye picks what the simulator's window shows: it needs --pc (the console shows both eyes)";
+        return false;
+    }
     if (out.hold && out.release) {
         error = "Release builds have no live values: --tunes and --hold need a Development build (no --release)";
         return false;
@@ -140,7 +158,7 @@ const char* help_text() {
            "                                        tools are reported but don't fail\n"
            "  nnh build <game> [--release] [--pc]   build a game for the 3DS (Development) or the PC\n"
            "  nnh run <game> [--release] [--console <ip>] [--pc] [--script <file.nnhs>] [--keep-open]\n"
-           "                [--no-build] [--tunes <file>] [--hold] [--no-reload]\n"
+           "                [--no-build] [--tunes <file>] [--hold] [--no-reload] [--eye left|right|anaglyph]\n"
            "                                        build, send to the Homebrew Launcher (press Y on the\n"
            "                                        console) and show the game's log; --pc runs the simulator.\n"
            "                                        While it runs, type script commands to drive the game\n"
@@ -154,7 +172,9 @@ const char* help_text() {
            "                                        starts it held (live values, Debug/Development builds).\n"
            "                                        Saving a file in the game's assets folder reloads it in\n"
            "                                        the running game (hot reload, Debug/Development builds;\n"
-           "                                        type reload to force one); --no-reload turns it off\n"
+           "                                        type reload to force one); --no-reload turns it off.\n"
+           "                                        --eye (with --pc): the simulator's window shows the left\n"
+           "                                        eye, the right eye or a red/cyan anaglyph of the top screen\n"
            "  nnh install <game> [--console <ip>]   build the .cia and install it with FBI (Remote Install ->\n"
            "                                        Receive URLs over the network)\n"
            "  nnh restore-assets <game>              put back the assets a test script swapped and couldn't\n"

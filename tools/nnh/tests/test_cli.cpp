@@ -150,3 +150,29 @@ NNH_TEST(cli_refuses_mistakes_in_doctor) {
     CHECK(!parse({"doctor", "--title", "x"}, o, e) && e.find("--title") != std::string::npos);
     CHECK(!parse({"run", "hello", "--online"}, o, e) && e.find("--online") != std::string::npos);
 }
+
+// Spec 041 (T5.3; FR-16): the simulator's window shows an eye or the anaglyph under nnh run --pc.
+NNH_TEST(cli_eye_option_parsed) {
+    Options o;
+    std::string e;
+    CHECK(parse({"run", "models", "--pc", "--eye", "right"}, o, e) && o.eye == "right" && o.pc);
+    CHECK(parse({"run", "models", "--eye", "anaglyph", "--pc"}, o, e) && o.eye == "anaglyph");
+    CHECK(parse({"run", "models", "--pc", "--eye", "left"}, o, e) && o.eye == "left");
+    CHECK(parse({"run", "models", "--pc"}, o, e) && o.eye.empty());
+    CHECK(std::string(help_text()).find("--eye") != std::string::npos);
+}
+
+NNH_TEST(cli_eye_without_pc_refused) {
+    Options o;
+    std::string e;
+    CHECK(!parse({"run", "models", "--eye", "right"}, o, e) && e.find("--pc") != std::string::npos);
+    CHECK(!parse({"build", "models", "--pc", "--eye", "right"}, o, e) && e.find("nnh run") != std::string::npos);
+}
+
+NNH_TEST(cli_bad_eye_value_refused) {
+    Options o;
+    std::string e;
+    CHECK(!parse({"run", "models", "--pc", "--eye", "both"}, o, e));
+    CHECK(e.find("left, right or anaglyph") != std::string::npos);
+    CHECK(!parse({"run", "models", "--pc", "--eye"}, o, e) && e.find("--eye") != std::string::npos);
+}

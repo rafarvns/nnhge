@@ -13,7 +13,7 @@ namespace {
 const char* const kHelp[] = {
     "commands (one per line, run as soon as typed; B = A B X Y L R ZL ZR START SELECT UP DOWN LEFT RIGHT):",
     "  press B[+B...]   release B[+B...]   release all   hold B[+B...] N   tap B[+B...]   wait N",
-    "  stick circle|cstick X Y (-1..1)   touch X Y   drag X Y N   untouch   screenshot NAME [eyes]",
+    "  stick circle|cstick X Y (-1..1)   touch X Y   drag X Y N   untouch   screenshot NAME [eyes|anaglyph]",
     "  slider V (the 3D slider, 0..1)   slider off (the console's own slider again)",
     "  language CODE (the system language: ja, pt-BR...)   language off (the console's own again)",
     "  expect \"TEXT\" N (report a matching log line within N frames)   fail-on \"TEXT\"",
@@ -156,7 +156,7 @@ void ScriptRunner::pump_typed() {
         }
         wire::Message m = e.message;
         m.frame = e.offset;
-        if (prepare_live(e, m)) send(m, e.line, e.text);
+        if (prepare_live(e, m)) send(m, e.line, e.text, e.anaglyph);
     }
 }
 

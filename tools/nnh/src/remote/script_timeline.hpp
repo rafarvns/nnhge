@@ -26,6 +26,7 @@ struct TimedEvent {
     Command live_command = Command::End;
     std::string value;        ///< Set: the VALUE as written
     std::string origin;       ///< from `--tunes`: "file:line"
+    bool anaglyph = false;    ///< Screenshot `anaglyph` (spec 041): also the top's anaglyph and side-by-side pair
 };
 
 struct Segment {

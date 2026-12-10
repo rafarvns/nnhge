@@ -1,6 +1,6 @@
 # Tasks 040: 3D presentation: billboards, overlays, fades and blend modes
 
-Status: approved 2026-12-07 (with plan.md, under the maintainer's delegation); part A implemented, reviewed (again 2026-12-08) and checked on Linux (stages 0–7, 2026-12-07); **console checks passed** (stage 8, 2026-12-08: T8.1, T8.2; AC-10's targets not all met, the measured numbers accepted as budgets by the maintainer, 2026-12-09; the spikes T8.3–T8.5 pending), then part B
+Status: approved 2026-12-07 (with plan.md, under the maintainer's delegation); part A implemented, reviewed (again 2026-12-08) and checked on Linux (stages 0–7, 2026-12-07); **console checks passed** (stage 8, 2026-12-08: T8.1, T8.2; AC-10's targets not all met, the measured numbers accepted as budgets by the maintainer, 2026-12-09; T8.3's look approved 2026-12-10; the spikes T8.4–T8.5 pending), then part B
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
 Each task is one or a few TDD loops (test first, then code). `[P]` = can be done in parallel with the previous task.
@@ -139,7 +139,7 @@ tests, `dialogue` `30B775F9`, `audio` speech `2611094F`, `determinism` `56A3FAFD
   `docs/reviews/2026-12-07-spec-040.md` ("Second review"), `tests/gfx3d/test_billboard_batch.cpp`,
   `tests/gfx3d/gfx3d_fixture.hpp` — covers FR-5
 
-## Stage 8 — console checks (T8.1 and T8.2 done 2026-12-08; T8.3–T8.5 pending)
+## Stage 8 — console checks (T8.1 and T8.2 done 2026-12-08, T8.3 2026-12-10; T8.4–T8.5 pending)
 
 - [x] **T8.1** `nnh run models --script examples/models/tests/presentation.nnhs` on the Old 3DS XL, mono and stereo:
   the part A probes within the tolerances (additive ±3, faded ±6, the rest as spec 026), the maintainer's yes/no on
@@ -149,8 +149,9 @@ tests, `dialogue` `30B775F9`, `audio` speech `2611094F`, `determinism` `56A3FAFD
   FR-16); and spec 026's `tests/bench.nnhs` again (the shader's seven fade instructions per vertex: its budgets must
   still hold; review S5) — done 2026-12-08: the costs are in `gfx3d.md` "Costs" (the pages miss 23/600 slots mono
   and 81/600 stereo: accepted as budgets by the maintainer, 2026-12-09); spec 026's `bench.nnhs` PASS with the fade
-- [ ] **T8.3** Spike Q4: the `nearfade` page's look (a concave mesh, a plane) — keep the blended switch or plan the
-  dither fallback
+- [x] **T8.3** Spike Q4: the `nearfade` page's look (a concave mesh, a plane) — keep the blended switch or plan the
+  dither fallback — done 2026-12-10 on the Old 3DS XL (a Development build of main 537bc10b): the look is good, so the
+  blended switch stays and no dither fallback is planned
 - [ ] **T8.4** Spike Q3 (`presentation.nnhs`, `fog-spike` section, a backend test build): the fog unit with the
   shared table in W-buffer mode, probes at three distances within ±8 — pick the fog path
 - [ ] **T8.5** Spike Q5 (`grey-spike` section): combiner stages 3–5 on a lit textured draw, probes within ±8 —

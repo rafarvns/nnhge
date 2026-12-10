@@ -1,6 +1,6 @@
 # Tasks 041: Stereo comfort and depth for 2D
 
-Status: approved 2026-12-08 (with plan.md, under the maintainer's delegation); **part A implemented, console and Linux checks passed** (stages 0–7, 2026-12-08; deviations in plan.md "Stage refinements"; [reviewed](../../docs/reviews/2026-12-08-spec-041.md) and checked on Linux the same day); stage 8 done on the Old 3DS XL 2026-12-08/09 except T8.2's answers; AC-9's readout cost over its target, the measured numbers accepted as budgets by the maintainer, 2026-12-09
+Status: approved 2026-12-08 (with plan.md, under the maintainer's delegation); **part A implemented, console and Linux checks passed** (stages 0–7, 2026-12-08; deviations in plan.md "Stage refinements"; [reviewed](../../docs/reviews/2026-12-08-spec-041.md) and checked on Linux the same day); stage 8 done on the Old 3DS XL 2026-12-08/09, T8.2's six answers yes 2026-12-10; AC-9's readout cost over its target, the measured numbers accepted as budgets by the maintainer, 2026-12-09
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
 Each task is one or a few TDD loops (test first, then code). `[P]` = can be done in parallel with the previous task.
@@ -137,14 +137,15 @@ golden tests, `dialogue` `30B775F9`, `audio` speech `2611094F`, `determinism` `5
   ([review](../../docs/reviews/2026-12-08-spec-041.md): no blockers; S1 pixel parallaxes follow a capped separation,
   S2 the zone test covers both eyes, S3 three tests from surviving mutations; all fixed test-first)
 
-## Stage 8 — console checks (done 2026-12-08/09; T8.2 the maintainer's)
+## Stage 8 — console checks (done 2026-12-08/09/10)
 
 - [x] **T8.1** `nnh run models --script examples/models/tests/comfort.nnhs` on the Old 3DS XL: the self-check sum
   equals the PC's; the readout lines; five PNGs from the console (anaglyph and side by side composed by `nnh`) —
   covers FR-4, FR-14, FR-15 (AC-6, AC-8) — done 2026-12-09: `comfort: PASS 84ADFF09`, readout `-8.00#1 hud -8.00 over
   1/1` at slider 1 and 0.5, the PNGs
-- [ ] **T8.2** The six yes/no answers (slider 0.5 and 1: the HUD in front and readable; the reticle on its target;
-  objects passing the camera never hurt) — covers AC-9
+- [x] **T8.2** The six yes/no answers (slider 0.5 and 1: the HUD in front and readable; the reticle on its target;
+  objects passing the camera never hurt) — covers AC-9 — done 2026-12-10 on the Old 3DS XL (the comfort page, a
+  Development build of main 537bc10b): all six yes ("está tudo muito bom", the maintainer)
 - [x] **T8.3** `comfort_bench.nnhs` in a Development build: 2D at a depth adds no submission and no measurable frame
   time; readout < 0.05 ms for 64 draws; the numbers into `gfx3d.md` "Costs" with the bench case and date; budgets
   set — covers AC-9 — measured 2026-12-08 (gfx3d.md "Costs"): no extra submission; the readout 0.1191 ms for 64

@@ -456,8 +456,8 @@ spec; the order below is a proposal.
      distance fades, `Stats3D::submissions`; `examples/models` presentation page, self-check `02D1A0A8`,
      `presentation.nnhs` PASS in the simulator and on Linux, [reviewed](reviews/2026-12-07-spec-040.md); on the Old 3DS XL (2026-12-08)
      `presentation.nnhs`, `presentation_bench.nnhs` (costs in gfx3d.md) and spec 026's `bench.nnhs` PASS; AC-10's
-     targets not all met (the pages miss 23/600 slots mono, 81/600 stereo: the measured numbers accepted as budgets by the maintainer, 2026-12-09); pending:
-     the part B spikes; part B (fog, saturation) after them
+     targets not all met (the pages miss 23/600 slots mono, 81/600 stereo: the measured numbers accepted as budgets by the maintainer, 2026-12-09); the near fade's look approved on the
+     console (2026-12-10, the blended switch stays); pending: the fog and grey spikes; part B (fog, saturation) after them
    - [x] [041 Stereo comfort and depth for 2D](../specs/041-stereo-comfort/spec.md): implemented, console and Linux
      checks passed (part A, 2026-12-08: D66, D67; [plan](../specs/041-stereo-comfort/plan.md),
      [tasks](../specs/041-stereo-comfort/tasks.md)): the numbers of stereo as pure functions (`gfx3d::parallax` equals
@@ -469,7 +469,7 @@ spec; the order below is a proposal.
      [reviewed](reviews/2026-12-08-spec-041.md) and checked on Linux; on the Old 3DS XL `comfort.nnhs` (`84ADFF09`),
      `comfort_bench.nnhs` (costs in gfx3d.md), `stereo.nnhs` and `presentation.nnhs` PASS (2026-12-08/09); the readout
      costs 0.119 ms for 64 draws, over its 0.05 ms target (the measured numbers accepted as budgets by the maintainer, 2026-12-09); AC-3's wording decided
-     2026-12-09; part B (stereo for
+     2026-12-09; the six comfort answers yes on the console (2026-12-10); part B (stereo for
      2D-only games) after that console run
    - [x] [039 Cached text and textures that change](../specs/039-cached-text-and-dynamic-textures/spec.md): implemented,
      console and Linux checks passed, budgets set (part A, 2026-12-08: D68, D69; [reviewed](reviews/2026-12-08-spec-039.md), Linux checks passed; [plan](../specs/039-cached-text-and-dynamic-textures/plan.md),

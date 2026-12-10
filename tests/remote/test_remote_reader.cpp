@@ -179,6 +179,34 @@ NNH_TEST(remote_reader_bye_detaches) {
     CHECK(!reader.attached());
 }
 
+// FB-017: a PC that leaves is never refused. A Bye before the last accepted frame waits behind it (never Order), so a
+// game told to quit after a failed script quits.
+NNH_TEST(remote_reader_bye_before_the_last_frame_waits_behind_it) {
+    RemoteReader reader = attached_reader();
+    const Fed f = feed(reader, Wire{}.add(press(2, 150)).add(bye(3)), 120);
+    CHECK(f.items[1].reason == Reject::None && f.items[1].message.frame == 150);
+    CHECK(!reader.attached());
+    RemoteReader other = attached_reader();
+    Message early = bye(3); // stamped before the press, read before its frame
+    early.frame = 110;
+    const Fed g = feed(other, Wire{}.add(press(2, 150)).add(early), 100);
+    CHECK(g.items[1].reason == Reject::None && g.items[1].message.frame == 150);
+}
+
+NNH_TEST(remote_reader_accepts_a_bye_while_off) {
+    RemoteReader reader = attached_reader();
+    Wire wire;
+    for (int i = 0; i < kMaxBadInARow; ++i) wire.add_garbage();
+    feed(reader, wire);
+    CHECK(reader.off());
+    const Fed f = feed(reader, Wire{}.add(press(2, 120)).add(bye(3)));
+    CHECK(f.items[0].reason == Reject::TooMany);
+    CHECK(f.items[1].reason == Reject::None && f.items[1].message.type == MessageType::Bye);
+    CHECK(reader.off() && !reader.attached());
+    const Fed again = feed(reader, Wire{}.add(bye(4))); // detached: a second Bye is refused
+    CHECK(again.items[0].reason == Reject::TooMany);
+}
+
 NNH_TEST(remote_reader_turns_off_after_8_bad_messages_in_a_row) {
     RemoteReader reader = attached_reader();
     Wire wire;

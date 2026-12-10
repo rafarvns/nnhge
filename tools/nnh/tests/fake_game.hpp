@@ -1,8 +1,11 @@
 #pragma once
 // A fake Development game for the session loop's tests (spec 013 T4.3): it connects to nnh over the loopback
 // interface and plays the console side for real bytes — reads 16-byte messages without waiting, answers
-// Hello, ticks every 4th frame, applies due messages (logging "pressed <mask>"), sends screenshots (layout 1)
-// at the end of their frame and, on a Bye with quit, logs "bye" and closes, like the simulator does.
+// Hello, refuses messages out of frame order (as remote_reader.cpp), ticks every 4th frame, applies due messages
+// (logging "pressed <mask>"), sends screenshots (layout 1) at the end of their frame and, on a Bye with quit, logs
+// "bye" and closes. It plays a game built before FB-017: a Bye with quit waits for its frame (a newer game quits at
+// receipt), so the session's wait for such a game is what its tests prove. Unlike the real reader, a Bye doesn't
+// stop it from queuing what follows until the Bye is applied.
 
 #include <chrono>
 #include <cstdio>
@@ -11,6 +14,7 @@
 #include <vector>
 
 #include "link_types.hpp"
+#include "reload/reload_wire.hpp"
 #include "remote/remote_wire.hpp"
 
 namespace nnh::tool::test {
@@ -54,6 +58,7 @@ private:
     std::uint32_t frame = 0;
     std::uint32_t next_tick = 0;
     std::uint32_t attached_at = 0;
+    std::uint32_t last_accepted = 0; ///< the console reader's order: the last accepted message's frame
     bool attached = false;
     std::vector<std::uint8_t> pending;
     std::vector<wire::Message> waiting;
@@ -92,7 +97,17 @@ private:
     void handle(const wire::Message& m) {
         received.push_back(m);
         if (m.type != wire::MessageType::Hello) {
-            if (attached) waiting.push_back(m);
+            if (!attached) return;
+            // As remote_reader.cpp: a resolved frame before the last accepted one is refused (Order), except the
+            // reload transfer messages, handled at receipt.
+            const std::uint32_t at = wire::resolve_frame(m.frame, frame);
+            if (at < last_accepted && !wire::is_reload_transfer(m.type)) {
+                std::uint8_t out[wire::kMaxFixedRecord];
+                send(out, wire::encode_rejected_record(m.seq, wire::Reject::Order, out));
+                return;
+            }
+            last_accepted = at;
+            waiting.push_back(m);
             return;
         }
         if (!answer_hello) return;

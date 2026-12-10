@@ -1,5 +1,6 @@
 // Script runner, interactive mode (remote/script_runner.hpp, spec 013 T3.5 / FR-5), against the fake console:
-// lazy Hello, "now + 6", expect reports without ending, `end` detaches, errors and help are notes.
+// lazy Hello, "now + 6", expect reports without ending, `end` detaches (a command after it waits for its Bye), errors
+// and help are notes.
 
 #include <string>
 
@@ -115,6 +116,29 @@ NNH_TEST(typed_end_detaches_and_the_next_command_attaches_again) {
     c.run(20);
     CHECK(c.of_type(wire::MessageType::Hello).size() == 2 && c.attached);
     CHECK(c.of_type(wire::MessageType::Buttons).size() == 3);
+}
+
+// FB-017 review S1: `end` during a hold puts its Bye at the release. A command typed before then waits for the
+// Bye's frame: a Hello now would attach at once, and the Bye, applied later, would detach the new session and drop
+// the command.
+NNH_TEST(typed_command_after_end_during_a_hold_waits_for_the_bye) {
+    ScriptRunner r = interactive();
+    FakeConsole c(r);
+    r.start();
+    r.on_typed("hold A 300"); // press on 7, release on 307
+    c.run(20);
+    r.on_typed("end");
+    c.run(2);
+    r.on_typed("tap B");
+    c.run(10);
+    CHECK(c.of_type(wire::MessageType::Hello).size() == 1 && !r.hello_sent()); // held until frame 307 is heard
+    c.run(320);
+    CHECK(c.byes == 1 && c.of_type(wire::MessageType::Hello).size() == 2 && c.attached && r.attached());
+    bool b_pressed = false;
+    for (const auto& a : c.applied) {
+        b_pressed = b_pressed || (a.message.type == wire::MessageType::Buttons && a.message.press == kB);
+    }
+    CHECK(b_pressed && c.noted("detached"));
 }
 
 NNH_TEST(typed_mistakes_and_problems_are_notes) {

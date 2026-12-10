@@ -1,7 +1,8 @@
 #pragma once
 // A fake console for the script runner's tests (spec 013 T3.5): it plays the console side of the remote
 // protocol frame by frame — Hello answer and ticks every 4th frame (as remote_session.cpp), due messages
-// applied at the start of their frame with Late for past ones, screenshots at the end of the frame — and a
+// applied at the start of their frame with Late for past ones, messages before the last accepted frame refused
+// (Rejected, Order, as remote_reader.cpp), screenshots at the end of the frame — and a
 // tiny game that logs "pressed <mask>" when a remote press is applied. Records are built with core's
 // encoders and go through the PC's own stream splitter, as in a real run.
 
@@ -10,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "reload/reload_wire.hpp"
 #include "remote/game_stream.hpp"
 #include "remote/probe_wire.hpp"
 #include "remote/script_runner.hpp"
@@ -33,6 +35,7 @@ struct FakeConsole {
     bool attached = false;
     bool quit = false;
     int byes = 0;
+    int rejected = 0;                   ///< messages refused for their frame order (as the console's reader)
     std::size_t most_waiting = 0;       ///< the largest number of messages queued at once
     std::map<std::uint32_t, std::size_t> waiting_at; ///< messages queued at the start of each frame
     std::vector<wire::Message> received;
@@ -104,6 +107,7 @@ struct FakeConsole {
 private:
     rr::GameStream stream;
     std::uint32_t next_tick = 0;
+    std::uint32_t last_accepted = 0; ///< the console reader's order: the last accepted message's frame
     std::vector<wire::Message> shots; ///< screenshots due at the end of this frame
 
     void deliver(std::vector<rr::StreamItem>& items) {
@@ -129,6 +133,16 @@ private:
                 record(wire::encode_tick_record(frame, out), out);
                 next_tick = frame + 4;
             } else if (attached) {
+                // As remote_reader.cpp: a resolved frame before the last accepted one is refused (Order), except
+                // the reload transfer messages, handled at receipt. Like a game built before FB-017, a Bye with quit
+                // waits for its frame, and what follows a Bye is still queued until it is applied.
+                const std::uint32_t at = wire::resolve_frame(m.frame, frame);
+                if (at < last_accepted && !wire::is_reload_transfer(m.type)) {
+                    ++rejected;
+                    record(wire::encode_rejected_record(m.seq, wire::Reject::Order, out), out);
+                    continue;
+                }
+                last_accepted = at;
                 waiting.push_back(m);
             }
         }
@@ -172,6 +186,7 @@ private:
                 }
             }
             if (m.type == wire::MessageType::Bye) {
+                log("PC detached: remote control off"); // as remote_session.cpp, on the Bye's frame
                 ++byes;
                 quit = quit || m.quit;
                 attached = false;

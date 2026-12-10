@@ -3,6 +3,7 @@
 
 #include "remote/game_session.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <vector>
@@ -20,6 +21,8 @@ using Clock = std::chrono::steady_clock;
 
 /// How long one wait for the game's bytes lasts: typed lines and timeouts are looked at in between.
 constexpr int kPollMs = 20;
+/// The longest wait after a verdict for a game built before FB-017 to reach its Bye with quit.
+constexpr long long kMaxQuitWaitMs = 60000;
 
 long long ms_since(Clock::time_point start) {
     return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start).count();
@@ -42,7 +45,8 @@ public:
             if (!script_done()) receive(kPollMs);
         }
         const Clock::time_point verdict = Clock::now();
-        while (!closed_ && ms_since(verdict) < c_.linger_ms) receive(kPollMs);
+        const long long linger = linger_ms();
+        while (!closed_ && ms_since(verdict) < linger) receive(kPollMs);
         return c_.runner != nullptr ? c_.runner->exit_code() : 0;
     }
 
@@ -54,6 +58,15 @@ private:
     bool hello_waiting_ = false;
     bool hello_reported_ = false;
     Clock::time_point hello_since_;
+
+    /// The configured linger, or longer when the Bye with quit is stamped ahead (FB-017): a game built before the fix
+    /// quits only once the input already sent has played (at 60 Hz, plus 1 s), and leaving earlier would drop it.
+    long long linger_ms() const {
+        const std::uint32_t frames = c_.runner != nullptr ? c_.runner->frames_until_quit() : 0;
+        if (frames == 0) return c_.linger_ms;
+        const long long wait = std::min(kMaxQuitWaitMs, static_cast<long long>(frames) * 1000 / 60 + 1000);
+        return std::max(static_cast<long long>(c_.linger_ms), wait);
+    }
 
     bool script_done() const {
         return c_.runner != nullptr && !c_.runner->interactive() && c_.runner->finished();

@@ -225,14 +225,70 @@ NNH_TEST(remote_session_bye_releases_detaches_and_stops_ticks) {
     CHECK((at(13).buttons & kA) == 0);
 }
 
+// FB-017: a script failed on a message out of order while input is still queued for later. Its Bye with quit ends
+// the game on the frame it is read, whatever its stamp: nothing queued is played, nothing is answered Late.
+NNH_TEST(remote_session_bye_after_a_refused_message_still_quits) {
+    start();
+    send(hello());
+    send(buttons(2, 10, kA));
+    run(1, 3);
+    send(buttons(3, 5, kB)); // before frame 10: Order
+    at(4);
+    send(bye(4, 10, true)); // stamped behind the queued press, as nnh does for older games
+    bool running = true;
+    CHECK((at(5, &running).buttons & kA) == 0);
+    CHECK(!running && !nnh::detail::remote::session_attached());
+    CHECK((at(10).buttons & kA) == 0); // the queued press went with the PC
+    const Sent s = sent();
+    CHECK(s.count_of(RecordType::Rejected) == 1 && s.count_of(RecordType::Late) == 0);
+}
+
+// FB-017: a Bye without quit (--keep-open, an interactive `end`) still waits behind what was queued before it.
+NNH_TEST(remote_session_bye_without_quit_waits_behind_queued_input) {
+    start();
+    send(hello());
+    send(buttons(2, 6, kA));
+    run(1, 3);
+    send(bye(3, 0, false)); // "now", read on frame 4: it waits for frame 6
+    bool running = false;
+    for (std::uint64_t f = 4; f <= 5; ++f) {
+        at(f, &running);
+        CHECK(running && nnh::detail::remote::session_attached());
+    }
+    at(6, &running);
+    CHECK(running && !nnh::detail::remote::session_attached());
+    CHECK(sent().count_of(RecordType::Rejected) == 0);
+}
+
+NNH_TEST(remote_session_bye_is_never_late) {
+    start();
+    send(hello());
+    run(1, 5);
+    send(bye(2, 3, true)); // stamped for frame 3, read on frame 6
+    bool running = true;
+    at(6, &running);
+    CHECK(!running && sent().count_of(RecordType::Late) == 0);
+}
+
+NNH_TEST(remote_session_bye_with_quit_ends_the_game_loop_even_when_off) {
+    start();
+    send(hello());
+    at(1);
+    for (int i = 0; i < 8; ++i) send_garbage(static_cast<std::uint16_t>(100 + i));
+    at(2); // off: detached
+    send(bye(3, 0, true));
+    bool running = true;
+    at(3, &running);
+    CHECK(!running);
+}
+
 NNH_TEST(remote_session_bye_with_quit_ends_the_game_loop) {
     start();
     send(hello());
-    send(bye(2, 4, true));
-    bool running = false;
-    at(3, &running);
-    CHECK(running);
-    at(4, &running);
+    at(1);
+    send(bye(2, 4, true)); // stamped for frame 4: quit is never put off (FB-017)
+    bool running = true;
+    at(2, &running);
     CHECK(!running);
     at(5, &running);
     CHECK(!running); // stays asked

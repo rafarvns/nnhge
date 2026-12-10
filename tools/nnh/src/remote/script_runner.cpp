@@ -78,6 +78,7 @@ void ScriptRunner::on_line(const std::string& line) {
     const std::uint32_t frame = info.has_frame ? info.frame : last_tick_;
     if (frame > last_frame_) last_frame_ = frame;
     if (options_.interactive) {
+        release_held_hello(); // "PC detached" is logged on the Bye's frame (ticks stop with it)
         dump_line(line);
         typed_line(line, frame);
         return;
@@ -170,6 +171,11 @@ void ScriptRunner::send(wire::Message message, int line, const std::string& name
 }
 
 void ScriptRunner::send_hello() {
+    hello_sent_ = true;
+    // After an `end` whose Bye is stamped ahead (FB-017), a Hello now would attach at once and that Bye, applied
+    // later, would detach the new session and drop its input: it waits until the Bye's frame is heard.
+    hello_held_ = bye_frame_ > last_frame_;
+    if (hello_held_) return;
     wire::Message hello;
     hello.type = wire::MessageType::Hello;
     hello.version = wire::kVersion;
@@ -177,13 +183,20 @@ void ScriptRunner::send_hello() {
     MessageBytes bytes;
     wire::encode_message(hello, bytes.data());
     messages_.push_back(bytes);
-    hello_sent_ = true;
 }
+
 
 void ScriptRunner::send_bye() {
     wire::Message bye;
     bye.type = wire::MessageType::Bye;
     bye.quit = options_.quit_at_end;
+    // In order behind what is still queued on the console (FB-017): a Bye for "now" (frame 0) before input already
+    // sent for a later frame is refused (Order) by games built before the fix, which then never quit. A game that
+    // has the fix quits at once on a Bye with quit and keeps one without it behind the queue. Known gap: the
+    // catalogue and unfollow messages go for "now" and don't count in last_sent_frame_; when one is the last
+    // message a game built before the fix accepted, it may refuse this Bye (newer games move it behind).
+    bye.frame = last_sent_frame_ > last_frame_ ? last_sent_frame_ : 0;
+    bye_frame_ = bye.frame;
     MessageBytes bytes;
     wire::encode_message(bye, bytes.data());
     messages_.push_back(bytes);
@@ -195,8 +208,12 @@ void ScriptRunner::tick(std::uint32_t frame) {
     if (frame > last_tick_) last_tick_ = frame;
     if (frame > last_frame_) last_frame_ = frame;
     while (!unapplied_.empty() && unapplied_.front() <= last_tick_) unapplied_.pop_front();
-    if (options_.interactive) typed_tick();
-    else script_tick();
+    if (options_.interactive) {
+        release_held_hello();
+        typed_tick();
+    } else {
+        script_tick();
+    }
 }
 
 void ScriptRunner::screen(Record& record) {

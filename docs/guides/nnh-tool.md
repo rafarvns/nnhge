@@ -230,7 +230,9 @@ loopback with `--pc`), so only the PC that started it can drive it. `nnh` says `
 doesn't answer within 10 s is a Release build or one built before this feature (the wait starts again with every
 line the game logs, so a game that loads for a while before its first frame is waited for). When `nnh` stops (end of
 the script, `end`, Ctrl+C) the game gets every control back: remote buttons are released, sticks centred,
-the touch lifted. A script's end then closes the game (unless `--keep-open`); after `end` or Ctrl+C the game keeps
+the touch lifted. A script's end, PASS or any FAIL, then closes the game (unless `--keep-open`): at once, or, for a
+game built with an engine from before this fix (FB-017), once the input already sent to it has been played (`nnh`
+waits for that, at most 60 s); after `end` or Ctrl+C the game keeps
 running. With typed commands real buttons keep working the whole time (remote and real input are merged); a
 **script** owns the controls instead: from `Hello` to its end the game reads only the script's input and the
 console's (or simulator's) own controls are ignored, so a resting Circle Pad past the dead zone can't change a

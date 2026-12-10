@@ -150,9 +150,18 @@ void no_reload(std::uint16_t seq) {
     send_record(record, encode_rejected_record(seq, Reject::Type, record));
 }
 
+/// The PC leaves (Bye): its controls go, and the game quits when asked to.
+void leave(const Message& bye) {
+    NNH_LOG_INFO(remote, "PC detached: remote control off");
+    g_session.quit = g_session.quit || bye.quit;
+    detach();
+}
+
 void accept(const Message& message, std::uint32_t frame) {
     if (message.type == MessageType::Hello) {
         attach(frame, message.exclusive);
+    } else if (message.type == MessageType::Bye && message.quit) {
+        leave(message); // a run that ended (FB-017): the game quits now, the input still queued for it is dropped
     } else if (is_reload_transfer(message.type)) { // spec 031: handled at receipt, never scheduled
         if (g_reload_session != nullptr) {
             g_reload_session->message(message, frame);
@@ -226,7 +235,7 @@ int apply_due(std::uint32_t frame) {
     int applied = 0;
     while (g_schedule.pop_due(frame, message)) {
         ++applied;
-        if (is_late(message, frame)) {
+        if (is_late(message, frame) && message.type != MessageType::Bye) { // leaving has no timing (FB-017)
             std::uint8_t record[kMaxFixedRecord];
             send_record(record, encode_late_record(message.seq, message.frame, frame, record));
         }
@@ -242,10 +251,8 @@ int apply_due(std::uint32_t frame) {
             if (g_reload_session != nullptr) g_reload_session->apply(message, frame);
             else no_reload(message.seq);
             break;
-        case MessageType::Bye:
-            NNH_LOG_INFO(remote, "PC detached: remote control off");
-            g_session.quit = g_session.quit || message.quit;
-            detach();
+        case MessageType::Bye: // without quit (an interactive `end`, --keep-open): after what was queued before it
+            leave(message);
             return applied; // nothing after a Bye was queued by this connection
         default: g_input.apply(message); break;
         }

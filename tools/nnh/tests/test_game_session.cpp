@@ -1,6 +1,7 @@
 // The session loop (remote/game_session.hpp, spec 013 T4.3): a real loopback connection to a fake game
 // (fake_game.hpp). Terminal and log file are temporary files read back after the session.
 
+#include <chrono>
 #include <cstdio>
 #include <filesystem>
 #include <string>
@@ -110,6 +111,45 @@ NNH_TEST(session_runs_a_script_to_pass_and_saves_its_screenshots) {
     }
     CHECK(pngs == 2);
     CHECK(!game.received.empty() && game.received.back().type == nnh::detail::remote::MessageType::Bye);
+}
+
+// FB-017: a FAIL for a message the game refused (frame out of order) ends like any FAIL: exit 1 and the game closed
+// by the Bye, long before it would stop on its own.
+NNH_TEST(session_closes_the_game_after_a_rejected_message) {
+    FakeGame game;
+    game.frames = 6000;       // ~12 s on its own: the Bye must close it first
+    game.late_line_frame = 5; // the expect matches before the screenshot already sent for frame 51
+    rr::ScriptRunner runner(script_of("wait 50\nscreenshot s\nexpect \"late line\" 300\nrelease A\nwait 30\n"),
+                            rr::RunnerOptions{.interactive = false, .quit_at_end = true});
+    SessionConfig config;
+    config.runner = &runner;
+    config.shots_dir = shots_dir("session_rejected");
+    config.linger_ms = 3000;
+    const auto start = std::chrono::steady_clock::now();
+    const Run r = run_session(game, config);
+    const auto ms =
+        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
+    CHECK(r.code == 1);
+    CHECK(has(r.out, "nnh: FAIL at t.nnhs:4: the console rejected the message (frame out of order)"));
+    CHECK(has(r.out, "game   bye\n")); // the game quit
+    CHECK(ms < 8000);
+}
+
+// FB-017 review B1: a FAIL while a long hold's release is already queued. A game built before the fix (the fake)
+// quits only on the Bye's frame, seconds later: the session waits for it past linger_ms instead of dropping it.
+NNH_TEST(session_waits_for_a_bye_with_quit_stamped_ahead) {
+    FakeGame game;
+    game.frames = 6000;
+    game.late_line_frame = 5; // fail-on matches on frame 5; the release is already sent for frame ~131
+    rr::ScriptRunner runner(script_of("fail-on \"late line\"\nwait 10\nhold A 120\nwait 5\n"),
+                            rr::RunnerOptions{.interactive = false, .quit_at_end = true});
+    SessionConfig config;
+    config.runner = &runner;
+    config.shots_dir = shots_dir("session_bye_ahead");
+    config.linger_ms = 100; // far shorter than the hold
+    const Run r = run_session(game, config);
+    CHECK(r.code == 1 && has(r.out, "nnh: FAIL at t.nnhs:1"));
+    CHECK(has(r.out, "game   bye\n")); // the game reached its Bye and quit
 }
 
 NNH_TEST(session_gives_up_when_the_game_does_not_answer) {

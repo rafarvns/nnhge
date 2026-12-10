@@ -29,7 +29,8 @@ struct SessionConfig {
     /// loads its assets before frame 1 answers late on an Old 3DS (examples/data: 2-4 s).
     int hello_timeout_ms = 10000;
     int linger_ms = 1000;        ///< after a script's verdict: how long the log is still shown, waiting for
-                                 ///< the game to close (the simulator closes on Bye{quit})
+                                 ///< the game to close (the simulator closes on Bye{quit}); longer while a
+                                 ///< Bye{quit} stamped ahead is due (FB-017, ScriptRunner::frames_until_quit)
 };
 
 /// Runs until the game closes the connection or, with a script, until its verdict (plus `linger_ms`).

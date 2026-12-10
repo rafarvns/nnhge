@@ -142,6 +142,13 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
   ([devkitpro-3ds.md](docs/tech/devkitpro-3ds.md)).
 - 3DS: a mesh with vertex colours drawn with `vertex_colors = false` (and no texture coordinates) was not drawn at all.
   The 3D pass now names the vertex bytes it skips as padding ([devkitpro-3ds.md](docs/tech/devkitpro-3ds.md)).
+- `nnh run --script`: a script that failed on a message the game refused or got late (`the console rejected the
+  message (frame out of order)`, `... (late)`) while later input was already on its way left `nnh` waiting and the game
+  running (the simulator held its `.exe`, so the next build couldn't link). `nnh` ends with exit 1 and the game closes,
+  as after any FAIL: games built from now on quit as soon as the closing `Bye` arrives (also out of order or after 8
+  bad messages in a row), dropping the input still queued; for games built with an older engine the `Bye` is sent
+  behind that input and `nnh` waits until it has played (at most 60 s). An interactive `end` typed during a long
+  `hold` no longer swallows the next command ([testing-on-the-console.md](docs/guides/testing-on-the-console.md)).
 
 ### Experimental
 

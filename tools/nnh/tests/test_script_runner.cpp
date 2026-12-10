@@ -254,23 +254,6 @@ NNH_TEST(runner_fails_on_late_input_with_its_line) {
     CHECK(c.noted("FAIL at t.nnhs:2: the input for frame 1 reached the console on frame 2 (late)"));
 }
 
-NNH_TEST(runner_fails_on_rejected_and_dropped_messages) {
-    for (int dropped = 0; dropped < 2; ++dropped) {
-        ScriptRunner r = runner_for("wait 30\npress A\nwait 30\n");
-        FakeConsole c(r);
-        r.start();
-        c.run(3);
-        const wire::Message press = c.of_type(wire::MessageType::Buttons).at(0);
-        std::uint8_t out[wire::kMaxFixedRecord];
-        const std::size_t n = dropped ? wire::encode_dropped_record(press.seq, out)
-                                      : wire::encode_rejected_record(press.seq, wire::Reject::Range, out);
-        c.to_pc(out, n);
-        CHECK(r.verdict() == Verdict::Fail);
-        CHECK(c.noted(dropped ? "FAIL at t.nnhs:2: the console's queue was full (message dropped)"
-                              : "FAIL at t.nnhs:2: the console rejected the message (value out of range)"));
-    }
-}
-
 NNH_TEST(runner_checks_capabilities_before_sending_any_input) {
     for (const char* text : {"wait 30\ntap A\npress zl\n", "wait 30\nstick cstick 1 0\n"}) {
         ScriptRunner r = runner_for(text);

@@ -234,6 +234,7 @@ if(NNH_BUILD_TESTS)
         tests/test_script_reload.cpp
         tests/test_script_runner.cpp
         tests/test_script_runner_hello.cpp
+        tests/test_script_runner_refusals.cpp
         tests/test_script_stereo.cpp
         tests/test_same_picture.cpp
         tests/test_stereo_pictures.cpp

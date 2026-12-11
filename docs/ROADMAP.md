@@ -125,6 +125,11 @@ repository (78-character path, the engine as a pinned archive or a local checkou
 median 1.77 s over 7 warm runs (the repository's `hello` 1.82 s in the same series; first cold runs up to 2.9 s), → `.3dsx` 3.57–3.62 s; configure fresh 17.5 s
 (local engine) / 22.0 s (archive), again 1.8 / 2.8 s; the consumer ctest 76 s cold, 23 s warm. Both within the < 2 s budget,
 with less than 0.25 s to spare on this machine.
+
+1.0.0-rc.1 (release checklist), 2026-12-11, same machine, three edits each: edit `hello` → simulator 1.79–1.81 s
+(pc-debug), → `.3dsx` 3.48–3.57 s (3ds-dev); clean engine (`nnh_core` + platform) pc-release 13.2 s (ccache),
+3ds-release 53.7 s (no ccache; 47.2 s at spec 032, the engine has grown by specs 035–042). The one-file budgets hold;
+the 3DS clean engine stays over 30 s, as it has since spec 032.
 Details: plan 032, "Stage 0 results" to "Stage 6 results".
 
 Spec 033 (`nnh new`, `nnh doctor`), 2026-11-27, same machine, 7 warm runs interleaved: a project made by `nnh new`

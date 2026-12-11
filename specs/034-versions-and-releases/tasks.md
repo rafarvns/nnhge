@@ -275,7 +275,18 @@ Every stage runs from `releasing.md`; each public step is marked **(OK)**.
   `video3d_pc.cpp`); the flag now lives in `measure_pc.cpp` (`pc::eye_targets_on()`), guarded by the new ctest
   `hello_links_no_3d` (failed first); `check_no_3d_symbols.sh` reported "none" when devkitARM's `nm` was missing (Git
   Bash's `DEVKITARM` is devkitPro MSYS2's path): it now finds the Windows install and exits 2 when it can't read the
-  symbols
+  symbols. Then: VM `final` passed (GCC 14, 32-bit, ASan 4862/0; assetc and `nnh` tool under ASan; consumer and `nnh
+  new`; source archive reproducible); every fuzz target 5 min, no crash; build budgets in the ROADMAP (edit → simulator
+  1.8 s, → `.3dsx` 3.5 s); the consumer project (`PASS D99E1764`) and `nnh new demo` (smoke PASS, console smoke PASS on
+  Windows) from the unpacked source archive with the preview `nnh`, on Windows and Linux; command length 9.6 % (engine),
+  12.6 % (consumer, generated project); the licence and asset audit (third-party.md, no new library, new sounds
+  generated, new example art byte copies). Console (Old 3DS XL): every example's `check.nnhs`, the platformer's
+  `level`/`gate`/`doors`, `models` `stereo`, the generated project's smoke passed, prints looked at — the animation
+  script waits 30 frames after its bench now (the screenshot came a frame late); the `audio` `.cia` from FBI starts
+  from the HOME Menu with sound; NNH Link built and ran `text` through `nnh serve`. **Open:** the pathfinding bench's
+  `sync` case at 4.869 ms over its 4.8 ms budget (3.8 ms when recorded; code unchanged since 2026-11-24, the other nine
+  cases as recorded: the maintainer decides); a Release `.3dsx` copied to the SD card (later, the maintainer);
+  immutable releases (the maintainer)
 
 ## R3: tag, draft, publish
 

@@ -30,6 +30,8 @@ struct State {
     std::vector<std::uint8_t> rgba;
     std::vector<float> depth;
     raster3d::LightTables tables;
+    raster3d::FogTable fog;          // spec 040 part B: the pass's fog table
+    const float* pass_fog = nullptr; // this pass's (null: no fog)
     Pass3D pass{};
     Screen screen = Screen::Top;
 };
@@ -136,6 +138,7 @@ void mesh_dynamic_written(MeshHandle, std::uint32_t) {} // the rasteriser reads 
 void begin_3d(Screen screen, const Pass3D& pass) {
     if (g == nullptr) return;
     g->pass = pass;
+    g->pass_fog = pass.fog ? g->fog.for_range(raster3d::fog_range(pass)) : nullptr;
     g->screen = screen;
     pc::draw_on(screen);
     if (!pass.below_2d || !read_top()) {
@@ -148,7 +151,8 @@ void begin_3d(Screen screen, const Pass3D& pass) {
 void draw_3d(const Draw3D& d) {
     if (g == nullptr || d.mesh == 0) return;
     const raster3d::TextureView tex = d.material.texture != 0 ? pc::texels3d(d.material.texture) : raster3d::TextureView{};
-    raster3d::draw(target(), g->pass, g->tables, d, reinterpret_cast<const PcMesh*>(d.mesh)->view, tex);
+    const raster3d::MeshView& view = reinterpret_cast<const PcMesh*>(d.mesh)->view;
+    raster3d::draw(target(), g->pass, g->tables, d, view, tex, g->pass_fog);
 }
 
 void end_3d() {

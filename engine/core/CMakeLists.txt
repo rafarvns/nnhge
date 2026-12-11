@@ -490,6 +490,7 @@ set(_nnh_gfx3d_sources
     src/gfx3d/draw_options_check.cpp
     src/gfx3d/eye_setup.cpp
     src/gfx3d/fades.cpp
+    src/gfx3d/fog.cpp
     src/gfx3d/gfx3d_init.cpp
     src/gfx3d/gfx3d_ops.cpp
     src/gfx3d/layer_depth.cpp

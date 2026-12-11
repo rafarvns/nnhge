@@ -42,7 +42,7 @@ void draw_parts(State3D& g, int i, Parts which, const EyeView& e, int eye) {
         platform::Draw3D d;
         if (!billboard_batch_draw(g, i, view, d)) return;
         if (part) billboard_run_fades(r, cam.near_plane, fade, comfort); // an opaque run can't fade: {0, 1, 0, 1}
-        apply_presentation(r, fade, d);
+        apply_presentation(r, fade, g.saturation[0], d);
         submit(g, d, eye);
         return;
     }
@@ -54,7 +54,7 @@ void draw_parts(State3D& g, int i, Parts which, const EyeView& e, int eye) {
         if (which != Parts::All && part != (which == Parts::Blended)) continue;
         platform::Draw3D d;
         if (!make_draw(r, *mesh, s, view, d)) continue;
-        apply_presentation(r, fade, d);
+        apply_presentation(r, fade, g.saturation[0], d);
         submit(g, d, eye);
     }
 }
@@ -66,6 +66,7 @@ void eye_pass(State3D& g, Screen screen, const EyeView& e, int eye, const Order&
     p.eye = static_cast<std::uint8_t>(eye);
     for (int i = 0; i < 16; ++i) p.projection[i] = e.projection.m[i];
     lights_to_view(g.lighting[0], e.view, p);
+    fog_to_pass(g.fog[0], g.cameras[0], p); // spec 040 part B
     p.below_2d = below_2d;
     p.clear = clear_color(screen);
     platform::begin_3d(screen, p);

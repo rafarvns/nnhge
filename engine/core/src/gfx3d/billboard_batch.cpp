@@ -19,7 +19,7 @@ bool billboard(const DrawRecord& r) { return (r.flags & kRecordBillboard) != 0; 
 bool joins(const DrawRecord& a, const DrawRecord& b) {
     return record_group(a) == record_group(b) && record_group(a) != DrawGroup3D::Background &&
            a.near_fade == b.near_fade && a.fade_start == b.fade_start && a.fade_end == b.fade_end &&
-           same_material(a.material, b.material);
+           a.saturation == b.saturation && same_material(a.material, b.material);
 }
 
 /// A run's bounds, kept so that its quantisation step (extent / 65 534) stays under 1/256 of its smallest quad: a run
@@ -58,7 +58,7 @@ bool same_material(const Material3D& a, const Material3D& b) {
     return same_colour(a.base_color, b.base_color) && same_colour(a.specular, b.specular) && a.texture == b.texture &&
            a.shininess == b.shininess && a.alpha == b.alpha && a.alpha_cutoff == b.alpha_cutoff &&
            a.filter == b.filter && a.wrap_u == b.wrap_u && a.wrap_v == b.wrap_v && a.lit == b.lit &&
-           a.vertex_colors == b.vertex_colors && a.cull_back == b.cull_back;
+           a.vertex_colors == b.vertex_colors && a.cull_back == b.cull_back && a.fog == b.fog;
 }
 
 void billboards_place(State3D& g, const Camera3D& cam, const Mat4& view) {

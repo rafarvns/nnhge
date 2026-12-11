@@ -32,6 +32,8 @@ std::vector<std::uint8_t> g_last_rgba[2] = {std::vector<std::uint8_t>(400 * 240 
                                             std::vector<std::uint8_t>(400 * 240 * 4)}; // the frame that ended last
 std::map<platform::TextureHandle, std::pair<int, std::vector<std::uint8_t>>> g_textures; // handle → (width, rgba)
 raster3d::LightTables g_tables;
+raster3d::FogTable g_fog;            // spec 040 part B: the pass's fog table
+const float* g_pass_fog = nullptr;   // this pass's (null: no fog)
 platform::Pass3D g_pass;
 bool g_shown_stereo = false; // what the "screen" shows (3DS: gfxSet3D), kept across frames
 
@@ -238,6 +240,7 @@ void begin_3d(Screen screen, const Pass3D& pass) {
     log_char('[');
     if (platform_fake::Fake3DCall* c = next_call('b')) c->screen = screen, c->pass = pass;
     g_pass = pass;
+    g_pass_fog = pass.fog ? g_fog.for_range(raster3d::fog_range(pass)) : nullptr;
     if (g_pixels) raster3d::clear_depth(target());
 }
 
@@ -251,7 +254,8 @@ void draw_3d(const Draw3D& draw) {
         tex.width = t->second.first;
         tex.height = static_cast<int>(t->second.second.size() / 4 / static_cast<std::size_t>(t->second.first));
     }
-    raster3d::draw(target(), g_pass, g_tables, draw, reinterpret_cast<const FakeMesh*>(draw.mesh)->view, tex);
+    const raster3d::MeshView& view = reinterpret_cast<const FakeMesh*>(draw.mesh)->view;
+    raster3d::draw(target(), g_pass, g_tables, draw, view, tex, g_pass_fog);
 }
 
 void end_3d() {

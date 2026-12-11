@@ -77,9 +77,10 @@ struct MeshRecord;
 bool make_draw(const DrawRecord& record, const MeshRecord& mesh, int submesh, const Mat4& view, platform::Draw3D& out);
 /// The material a record draws `submesh` with.
 const Material3D& draw_material(const DrawRecord& record, const MeshRecord& mesh, int submesh);
-/// Spec 040's part of a platform draw: depth mode 1 for background and overlay draws, the fade pairs, and for a draw
-/// that fades this frame (kRecordFading) an opaque or cut-out state turned blended.
-void apply_presentation(const DrawRecord& record, const float fade[4], platform::Draw3D& out);
+/// Spec 040's part of a platform draw: depth mode 1 for background and overlay draws, the fade pairs, for a draw that
+/// fades this frame (kRecordFading) an opaque or cut-out state turned blended; part B: the saturation (the record's or
+/// `screen_saturation`) and no fog for a background draw.
+void apply_presentation(const DrawRecord& record, const float fade[4], float screen_saturation, platform::Draw3D& out);
 /// The normal matrix of `m` (inverse transpose of its 3×3, rows), identity when singular.
 void normal_matrix(const Mat4& m, float out[9]);
 /// A model-view's rows 0..2 with a quantisation decode folded in: mv × T(offset) × S(scale).
@@ -87,6 +88,12 @@ void fold_decode(const Mat4& model_view, const float scale[3], const float offse
 /// A material for the platform: the tint multiplied into the base colour, the texture's platform handle (a destroyed
 /// texture draws untextured and asserts).
 void resolve_material(const Material3D& material, Color tint, platform::Material3DGpu& out);
+
+/// fog.cpp (spec 040 part B, D65): the pass's fog fields from the screen's fog and the camera's planes (fog off: the
+/// pass as before).
+void fog_to_pass(const Fog3D& fog, const Camera3D& camera, platform::Pass3D& pass);
+/// The contract's saturation of a record: its own factor (≥ 0) or else the screen's, as round(s × 255).
+std::uint8_t saturation_byte(float record_saturation, float screen_saturation);
 
 /// pass_draws.cpp: one eye's 3D pass: begin with its projection and lights, background draws (rotation-only, scaled
 /// views), world opaque and cut-out parts, world blended and additive parts, overlays, end. Counts triangles per eye

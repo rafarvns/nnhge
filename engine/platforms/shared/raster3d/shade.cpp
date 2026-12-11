@@ -27,6 +27,11 @@ std::uint8_t to_byte(float c) {
     return static_cast<std::uint8_t>(v);
 }
 
+void saturate(std::uint8_t rgb[3], std::uint8_t s) {
+    const unsigned grey = (77u * rgb[0] + 150u * rgb[1] + 29u * rgb[2] + 128u) / 256u;
+    for (int k = 0; k < 3; ++k) rgb[k] = static_cast<std::uint8_t>((grey * (255u - s) + rgb[k] * s + 127u) / 255u);
+}
+
 void shade(const platform::Pass3D& pass, const LightTables& tables, const platform::Material3DGpu& m, bool has_colors,
            const TextureView& texture, const float* attr, float out[4]) {
     float s[4] = {m.base[0], m.base[1], m.base[2], m.base[3]};

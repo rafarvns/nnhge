@@ -102,6 +102,17 @@ struct DrawOptions3D {
     float near_fade = 0;  ///< FR-10: > 0 = alpha 0 at the near plane rising to 1 this far in front of it
     float fade_start = 0; ///< FR-9: with fade_end > fade_start, alpha 1 at fade_start falling to 0 at fade_end
     float fade_end = 0;   ///< (depths along the view axis). A draw that can fade this frame is drawn blended
+    float saturation = -1; ///< FR-11: 0 grey .. 1 its own colours, after lighting; −1 = the screen's (set_saturation)
+};
+
+/// Spec 040 FR-8 (experimental): a screen's fog. Surfaces are mixed towards `color` from view depth `start` (their
+/// own colour) to `end` (the fog colour), linearly, lit or unlit, opaque ones staying opaque. Materials with
+/// `fog = false` and background draws are never fogged. Off by default. See docs/api/gfx3d.md#fog-and-saturation.
+struct Fog3D {
+    bool enabled = false;
+    Color color = colors::black; ///< match it to the clear colour so far things melt into it
+    float start = 50;            ///< view depth where the fog starts
+    float end = 100;             ///< > start: fully fogged from here
 };
 
 /// How a billboard turns to the camera (spec 040 FR-3).
@@ -213,9 +224,18 @@ bool in_view(const Camera3D& camera, const Sphere& world_sphere, float slider);
 Result<void> reserve_billboards(int max_per_frame);
 /// Spec 040 (experimental): records a billboard (FR-2): culled, ordered, counted and limited like a draw, in the group
 /// its material's alpha mode and `options.group` put it; consecutive billboards in the order with the same material,
-/// group and fades are one submission (FR-5). Reads only group and fades from `options`. Misuse (no reservation, a
-/// bad value) asserts in Debug/Development and records nothing in Release. No allocation.
+/// group, fades and saturation are one submission (FR-5). Reads only group, fades and saturation from `options`.
+/// Misuse (no reservation, a bad value) asserts in Debug/Development and records nothing in Release. No allocation.
 void draw_billboard(Screen screen, const Billboard& billboard, const DrawOptions3D& options = {});
+/// Spec 040 FR-8 (experimental): the screen's fog from the next frame end on. Invalid values (end ≤ start, a value not
+/// finite) assert in Debug/Development and keep the previous fog. Costs nothing while `enabled` is false.
+void set_fog(Screen screen, const Fog3D& fog);
+Fog3D fog(Screen screen);
+/// Spec 040 FR-11 (experimental): the screen's saturation, 0 (grey) .. 1 (its colours, the default), after lighting;
+/// a draw's DrawOptions3D::saturation ≥ 0 overrides it. Outside 0..1 or not finite asserts and keeps the previous one.
+void set_saturation(Screen screen, float saturation);
+float saturation(Screen screen);
+
 /// Spec 040 (experimental): the rotation that turns a make_quad() mesh at `position` to face `camera` as
 /// draw_billboard() does (FR-3): the centre camera's orientation, whatever the eye. Pure: the same bits everywhere.
 Quat facing_rotation(const Camera3D& camera, Vec3 position, Facing3D facing = Facing3D::Screen,

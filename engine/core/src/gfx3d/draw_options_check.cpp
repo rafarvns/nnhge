@@ -21,6 +21,8 @@ const char* draw_options_problem(const DrawOptions3D& o) {
     if (distance_fade && !(o.fade_end > o.fade_start)) return "fade_end isn't past fade_start";
     if (o.group == DrawGroup3D::Background && (o.near_fade > 0.0f || distance_fade))
         return "a background draw takes no fade";
+    if (!finite(o.saturation) || o.saturation > 1.0f || (o.saturation < 0.0f && o.saturation != -1.0f))
+        return "saturation must be 0..1 (or -1: the screen's)"; // spec 040 part B
     return nullptr;
 }
 

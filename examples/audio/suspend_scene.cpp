@@ -91,7 +91,7 @@ void SuspendScene::finish_check() {
     const bool ahead_ok = !reads_ahead_ || (hits > 0 && misses <= 1 && s.ahead_mismatches == 0);
     const bool ok = music::playing() && moved_ >= kMustMove && warnings_ == 0 && ahead_ok;
     failed_ = failed_ || !ok;
-    char what[16];
+    char what[24]; // "sleep " + any int: GCC 13's -Wformat-truncation counts 11 digits
     if (step_ == Step::CheckHome) std::snprintf(what, sizeof what, "HOME");
     else std::snprintf(what, sizeof what, "sleep %d", sleeps_ + 1);
     NNH_LOG_INFO(demo, "audio suspend: %s away %.2f s, position moved on %d/%d frames, hits +%u misses +%u, warnings %d: %s",

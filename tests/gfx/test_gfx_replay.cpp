@@ -4,6 +4,7 @@
 
 #include <cstring>
 
+#include "draw_items.hpp"
 #include "gfx/gfx_replay.hpp"
 #include "gfx_fixture.hpp"
 #include "app/dev_pause.hpp"
@@ -43,8 +44,13 @@ void copy_last(Items& out) {
     std::memcpy(out.items, fake::state().last_frame_items, sizeof(nnh::platform::DrawItem2D) * static_cast<std::size_t>(out.count));
 }
 
+/// Field by field: a DrawItem2D has padding (4 bytes before `texture` on 64-bit hosts) that nothing initialises, so
+/// its bytes depend on what ran before (the ASan run of 2026-12-11 failed here only in the full suite's order).
 bool same(const Items& a, const Items& b) {
-    return a.count == b.count && std::memcmp(a.items, b.items, sizeof(nnh::platform::DrawItem2D) * static_cast<std::size_t>(a.count)) == 0;
+    if (a.count != b.count) return false;
+    for (int i = 0; i < a.count; ++i)
+        if (!nnh_test::same_item(a.items[i], b.items[i])) return false;
+    return true;
 }
 
 Items g_before, g_paused;
@@ -142,4 +148,19 @@ NNH_TEST(gfx_replay_skips_a_frame_whose_scene_was_replaced_with_its_texture) {
     CHECK(nnh::detail::g_dev_scenes_changed);
     nnh::scenes::pop();
     CHECK(nnh::frame());
+}
+
+NNH_TEST(draw_items_compare_by_field_not_by_padding) {
+    nnh::platform::DrawItem2D a{};
+    a.kind = nnh::platform::DrawItem2D::Kind::FillRect, a.layer = 3, a.texture = 7, a.region = {1, 2, 3, 4};
+    a.x = 1.5f, a.color = nnh::rgba(1, 2, 3, 4);
+    alignas(nnh::platform::DrawItem2D) unsigned char raw[sizeof(nnh::platform::DrawItem2D)];
+    std::memset(raw, 0x5d, sizeof raw); // the padding of b: garbage, as on a used stack
+    auto* b = reinterpret_cast<nnh::platform::DrawItem2D*>(raw);
+    b->kind = a.kind, b->layer = a.layer, b->flip_x = a.flip_x, b->flip_y = a.flip_y, b->texture = a.texture;
+    b->region = a.region, b->x = a.x, b->y = a.y, b->w = a.w, b->h = a.h, b->pivot_x = a.pivot_x;
+    b->pivot_y = a.pivot_y, b->rotation = a.rotation, b->color = a.color;
+    CHECK(nnh_test::same_item(a, *b));
+    b->rotation = 0.5f;
+    CHECK(!nnh_test::same_item(a, *b));
 }

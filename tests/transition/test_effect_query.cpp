@@ -5,6 +5,7 @@
 
 #include "nnh/app.hpp"
 #include "nnh/platform/video.hpp"
+#include "draw_items.hpp"
 #include "nnh/platform_fake.hpp"
 #include "nnh/transition.hpp"
 #include "test.hpp"
@@ -108,13 +109,7 @@ namespace {
 
 using Item = nnh::platform::DrawItem2D;
 
-bool same_item(const Item& a, const Item& b) {
-    return a.kind == b.kind && a.layer == b.layer && a.flip_x == b.flip_x && a.flip_y == b.flip_y &&
-           a.texture == b.texture && a.region.x == b.region.x && a.region.y == b.region.y && a.region.w == b.region.w &&
-           a.region.h == b.region.h && a.x == b.x && a.y == b.y && a.w == b.w && a.h == b.h && a.pivot_x == b.pivot_x &&
-           a.pivot_y == b.pivot_y && a.rotation == b.rotation && a.color.r == b.color.r && a.color.g == b.color.g &&
-           a.color.b == b.color.b && a.color.a == b.color.a;
-}
+bool same_item(const Item& a, const Item& b) { return nnh_test::same_item(a, b); }
 
 struct Case {
     Screen screen;

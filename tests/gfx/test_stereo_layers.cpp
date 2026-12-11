@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "../gfx3d/gfx3d_fixture.hpp"
+#include "draw_items.hpp"
 #include "gfx/gfx_state.hpp"
 #include "nnh/debug.hpp"
 #include "nnh/stereo.hpp"
@@ -155,7 +156,7 @@ NNH_TEST(stereo_layers_slider_0_one_list_equal_to_today) {
     scene();
     next_frame();
     CHECK(n == kPerEye && fake::state().last_frame_item_count == kPerEye);
-    CHECK(std::memcmp(before, fake::state().last_frame_items, sizeof before) == 0);
+    CHECK(nnh_test::same_items(before, fake::state().last_frame_items, kPerEye)); // by field: items have padding
     finish();
 }
 

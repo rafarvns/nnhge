@@ -52,16 +52,24 @@ jobs:
         run: build/pc-debug/examples/hello/hello
 
   nintendo-3ds:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # Pinned by digest (spec 034 FR-26): the same image as release.yml; a change records the new tool versions in
-    # docs/tech/cmake.md (CI).
-    container: devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5 # 20260610
+    # docs/tech/cmake.md (CI). Copied out of the image, not run in it: its glibc 2.36 can't run the prebuilt makerom
+    # and bannertool (2.38) that make the examples' .cia files and banners.
+    env:
+      DKP_IMAGE: devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5 # 20260610
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      - name: Install build tools
-        run: apt-get update && apt-get install -y ninja-build cmake
+      - name: devkitPro from the pinned image; build tools
+        run: |
+          docker create --name dkp "$DKP_IMAGE" > /dev/null
+          sudo docker cp dkp:/opt/devkitpro /opt/
+          docker rm dkp > /dev/null
+          { echo "DEVKITPRO=/opt/devkitpro"; echo "DEVKITARM=/opt/devkitpro/devkitARM"; } >> "$GITHUB_ENV"
+          echo "/opt/devkitpro/tools/bin" >> "$GITHUB_PATH"
+          sudo apt-get update && sudo apt-get install -y ninja-build
       - name: Configure
         run: cmake --preset 3ds-release
       - name: Build

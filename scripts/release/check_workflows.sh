@@ -2,8 +2,9 @@
 # The static rules of the CI and release workflows (spec 034 FR-23, FR-26, AC-7; constitution X). Reads only.
 #   scripts/release/check_workflows.sh [<ci.yml> <release.yml>]   (default: .github/workflows/ of this repository)
 # Rules: release.yml starts only by hand (`on:` holds workflow_dispatch and nothing else) with a dry_run input that
-# defaults to true; every `uses:` of both files is pinned by a 40-hex commit SHA; every container image is pinned by
-# @sha256:; the devkitPro image has the same digest in both files; release.yml's top-level permissions are exactly
+# defaults to true; every `uses:` of both files is pinned by a 40-hex commit SHA; every container image (and every
+# devkitpro/devkitarm reference) is pinned by @sha256:; no job runs in the devkitPro container (its glibc is older than
+# the prebuilt makerom and bannertool need); the devkitPro image has the same digest in both files; release.yml's top-level permissions are exactly
 # `contents: read` and the only `: write` permission is `contents: write` in the job `draft`; WinLibs is pinned by a
 # 64-hex WINLIBS_SHA256; no `run:` block pastes `${{ inputs.* }}` or `${{ github.event.* }}` (they go through `env:`);
 # nothing is downloaded into the checkout (curl/wget outputs go to $RUNNER_TEMP: the scripts want a clean tree); every
@@ -43,8 +44,14 @@ for f in "$ci" "$release"; do
         grep -vE 'uses:[[:space:]]*[^ @]+@[0-9a-f]{40}([[:space:]]|$)' | cut -d: -f1); do
         problem "$(basename "$f"):$line: an action not pinned by a commit SHA"
     done
-    for line in $(grep -nE '^[[:space:]]*(container|image):[[:space:]]*[^ ]' "$f" | grep -vE '@sha256:[0-9a-f]{64}' | cut -d: -f1); do
+    for line in $( (grep -nE '^[[:space:]]*(container|image):[[:space:]]*[^ ]' "$f" || true; grep -nE 'devkitpro/devkitarm' "$f" |
+        grep -vE '^[0-9]+:[[:space:]]*#') | grep -vE '@sha256:[0-9a-f]{64}' | cut -d: -f1 | sort -un); do
         problem "$(basename "$f"):$line: a container image not pinned by @sha256:"
+    done
+    # The image's Debian 12 has glibc 2.36; the prebuilt makerom and bannertool (cmake/nnh_fetch_ctr_tools.cmake) need
+    # 2.38, so a .cia or banner build fails inside it. The jobs copy /opt/devkitpro out of the image instead.
+    for line in $(grep -nE '^[[:space:]]*container:[[:space:]]*devkitpro/' "$f" | cut -d: -f1); do
+        problem "$(basename "$f"):$line: a job runs in the devkitPro container (copy /opt/devkitpro out of the image)"
     done
     # A run block: the `run:` line and every deeper (or blank) line after it.
     findings expressions "$f" "\${{ inputs.* }} or \${{ github.event.* }} pasted into a run: block (pass it through env:)" '

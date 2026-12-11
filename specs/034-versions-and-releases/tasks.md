@@ -246,7 +246,14 @@ Every stage runs from `releasing.md`; each public step is marked **(OK)**.
   hand); Windows `nnh.exe` `--version`/`doctor` in Windows Sandbox (maintainer) with only system DLLs; the pin equals the
   archive's `SHA256SUMS` line; `nnh new demo` + `NNHGE_ENGINE_DIR` at the unpacked archive → smoke exits 0 — covers
   FR-17, FR-18, AC-8, AC-9
-- [ ] **R1.4** Fixes from R1 (a script bug starts with a failing test in `test_scripts.sh`), re-run R1.2 **(OK)**
+- [ ] **R1.4** Fixes from R1 (a script bug starts with a failing test in `test_scripts.sh`), re-run R1.2 **(OK)**.
+  First dry run (2026-12-11, run 48843289110, on the candidate branch `release/1.0.0-rc.1`: a preview needs a candidate
+  version, so `main`'s `1.0.0-dev` was refused first): `check`, `source`, `docs`, `tests-linux`, `nnh-windows`,
+  `nnh-macos` passed; `nnh-linux` failed (SDL3's configure: no `libxcursor-dev`; the job now installs `tests-linux`'s
+  SDL3 dependencies) and `three-ds` failed (`audio.bnr`, `nnh-link.bnr`: the image's glibc 2.36 can't run the prebuilt
+  `bannertool`/`makerom`, which need 2.38; the 3DS jobs of both workflows now copy `/opt/devkitpro` out of the pinned
+  image on `ubuntu-24.04`, and `check_workflows.sh` refuses a devkitPro `container:`, tested first in
+  `test_workflows.sh`)
 
 ## R2: preparing `v1.0.0-rc.1`
 

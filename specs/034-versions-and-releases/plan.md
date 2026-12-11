@@ -317,7 +317,7 @@ can pair, build and receive, but can't start the game (`n3ds::can_launch()` is f
 | `nnh-linux-2404` | `ubuntu-24.04` | runs that `nnh` (`--version`, `doctor`, `check_nnh_binary.sh`) on 24.04 (AC-8) |
 | `nnh-windows` | `windows-2022` | a WinLibs MinGW-w64 UCRT release (GCC, CMake, Ninja) downloaded by URL and checked by SHA-256 (question 6); `build_nnh.sh` in Git Bash; `nnh --version`, `doctor` |
 | `nnh-macos` | `macos-15` | builds `nnh` from the archive and runs `nnh_tool_tests`; `continue-on-error`, writes `pass`/`fail` into an artifact for the notes (spec Q16); ships nothing |
-| `three-ds` | `ubuntu-22.04`, container `devkitpro/devkitarm@sha256:<digest>` | installs `cmake`, `ninja-build`, `g++` (host compiler for `nnh-assetc`); `build_3ds.sh` |
+| `three-ds` | `ubuntu-24.04`, `/opt/devkitpro` copied out of `devkitpro/devkitarm@sha256:<digest>` (R1: the image's glibc 2.36 can't run the prebuilt `makerom`/`bannertool`) | installs `ninja-build`; `build_3ds.sh` |
 | `docs` | `ubuntu-22.04` | `docs_tool.py check`, `docs_snapshot.sh` |
 | `assemble` | `ubuntu-22.04` | downloads every artifact; `checksums.sh`; checks each `nnh`'s recorded pin equals the archive's line; `release_notes.py` (finds the issue titled `Release vV`, `issues: read`; required in release mode); artifact `release` (all assets + notes). In a dry run, the end |
 | `draft` | `ubuntu-22.04`, `contents: write`, only if `dry_run` is false and the mode is release | refuses when a **published** release exists for the tag; deletes an existing **draft** for it (FR-25: a wrong draft is fixed by rerunning); `gh release create <tag> --draft --verify-tag [--prerelease for -rc.N] --title "NNHGE V" --notes-file notes.md <assets>`. Never `--latest` or publish |

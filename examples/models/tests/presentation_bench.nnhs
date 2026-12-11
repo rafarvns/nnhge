@@ -34,6 +34,7 @@ expect "presentation bench: grey page avg" 700
 expect "presentation bench: fog page avg" 700
 expect "presentation bench: fog and grey pages every 30 frames avg" 700
 expect "presentation bench: done" 10
+wait 10
 slider 1
 wait 10
 tap Y

@@ -1,6 +1,6 @@
 # Plan 040: 3D presentation: billboards, overlays, fades and blend modes
 
-Status: approved 2026-12-07 (written under the maintainer's delegation of specs 035–042; decisions D64, D65); **part A implemented, console and Linux checks passed** (console 2026-12-08; AC-10's targets not all met, the measured numbers accepted as budgets by the maintainer, 2026-12-09; the part B spikes pending)
+Status: approved 2026-12-07 (written under the maintainer's delegation of specs 035–042; decisions D64, D65); **part A implemented, console and Linux checks passed** (console 2026-12-08; AC-10's targets not all met, the measured numbers accepted as budgets by the maintainer, 2026-12-09; the part B spikes passed on the console 2026-12-11: fog in W-buffer mode, grey with mask `0x4`)
 Spec: [spec.md](spec.md) · Tasks: [tasks.md](tasks.md)
 
 **Part A** (spec Q9) is built now, on the PC, the Linux VM and in the 3DS code: billboards and `make_quad` (FR-1 –
@@ -413,6 +413,43 @@ Built 2026-12-07 on the PC, reviewed and checked on Linux; the console checks (s
   and ASan a pass-cache test still passing an 8-float array to the 12-float constants run. The fixes were re-checked
   with `fast`: GCC 13 and ASan/UBSan 4 450 tests, 0 failures; on Linux `presentation.nnhs`, `check.nnhs` and
   `stereo.nnhs` PASS (`02D1A0A8`) and the five pages' screenshots have the Windows hashes byte for byte.
+
+## Stage 8 refinements (the part B spikes, built 2026-12-11 on branch `spike/040-fog-grey`, console run passed 2026-12-11: fog=PASS, grey=PASS with mask `0x4`)
+
+- **Wiring.** Not an API and not for main as is (the code stays on the branch; main has only these notes and the results): the CMake option `NNH_SPIKE_040` (ON on the branch) adds the 3DS
+  extension `<nnh/3ds/spike040.hpp>` and `spike040_3ds.cpp`, whose three hooks in `pass3d_3ds.cpp` (after the lights in
+  `begin_3d`, after `combiners()`, before `end_3d` restores citro3d's defaults) do nothing until a setter is called, so
+  every other page, golden and self-check is unchanged. `examples/models` gains a spike page (A in the showcase,
+  `MODELS_DEMO=fog-spike|grey-spike`; `spike_scene.*`, `spike_pages.cpp`) reaching the hooks through
+  `spike_backend.hpp` (`spike_backend_3ds.cpp`, else `spike_backend_none.cpp`), and the pure `spike_math.*` (the
+  shared table, the fog unit's index and lookup, the grey reference and a combiner model; 10 unit tests). The script
+  is `tests/spikes.nnhs` (its own file: `presentation.nnhs` stays part A's check): screenshots of both pages first, then
+  X runs every probe round and logs one line per probe and `spikes: verdict PASS|FAIL fog=… grey=…`.
+- **Fog (T8.4).** The table's entry `i` sits at view depth `near + i/128·(far − near)` (not `i/128·far`: the W-buffer
+  depth starts at the near plane). The pass's depth map is `C3D_DepthMap(false, −1/near, 0)`, near read from core's
+  projection (`P[14]/(P[10] − 1)`): depth `(far − d)/(far − near)`, so the reversed `GREATER` test and the 0 clear
+  still hold, and with z-flip the index is `(d − near)/(far − near)·128`. Page: camera at the origin, near 0.5, far 50,
+  fog 8..40 towards (190, 200, 220); unlit camera-facing quads (one depth per quad). Expected probe colours (Azahar's
+  fog model, ±8; printed by the PC run too): red (230, 50, 50) at 4 → (229, 50, 50); green (40, 200, 60) at 24 →
+  (114, 200, 139); blue (50, 80, 230) at 46 → (190, 200, 220); white (235, 235, 235) at 12 over magenta at 30, drawn
+  first (pair A) and last (pair B) → (229, 230, 233) both; pair A's magenta part (220, 40, 200) at 30 →
+  (199, 149, 213). A Z-buffer round
+  follows as a diagnostic only (the default depth crowds every probe past index 115). The simulator has no fog unit:
+  its page draws these colours (the reference picture), so the PC run checks the probes' places and the arithmetic.
+- **Grey (T8.5).** Stages 3–5 as the plan's platform work says, with the buffer update mask `0x4` (stage 2's lit
+  colour; Azahar latches a stage's write for the stage after next, so stage 5 reads stage 2's output). Page: a lit
+  blue quad and a lit, textured (checker × orange), specular quad; the expected colours come from the console itself:
+  grey off gives each probe's lit colour, grey 255 must give it back ±2 (the buffer rule; on a miss mask `0x2` is
+  tried and named in the log), grey 0 and 128 must give the plan's reference ±8 (`(77 r + 150 g + 29 b)/256`, then
+  `grey + s·(c − grey)`; Azahar's integer combiner model stays within 3 of it over the whole colour cube, printed
+  beside each probe). The simulator skips these rounds ("spike: 3DS only"): its saturation is part B.
+- **What the result picks.** `fog=PASS`: part B builds D65's fog unit with the shared table and the W-buffer pass
+  (T9.1/T9.2 as planned). `fog=FAIL` with the Z-buffer diagnostic matching: the unit works but W-buffer depth does not
+  map as derived; reconsider the depth map before the fallback. `fog=FAIL` otherwise: the fallback (a per-vertex
+  factor sampling a ramp on texture unit 1, combiner stage 3). `grey=PASS`: the three stages (mask as logged) for
+  T9.3. `grey=FAIL` at 255 with both masks: the buffer rule is unknown, use the two-stage fallback (`DOT3_RGB` on the
+  unscaled colour with a −½ bias); `FAIL` only at 0/128: compare the printed combiner model with the console's values
+  before choosing the fallback.
 
 ## Part B (later)
 

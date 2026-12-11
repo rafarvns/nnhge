@@ -1,6 +1,6 @@
 # Tasks 040: 3D presentation: billboards, overlays, fades and blend modes
 
-Status: approved 2026-12-07 (with plan.md, under the maintainer's delegation); part A implemented, reviewed (again 2026-12-08) and checked on Linux (stages 0–7, 2026-12-07); **console checks passed** (stage 8, 2026-12-08: T8.1, T8.2; AC-10's targets not all met, the measured numbers accepted as budgets by the maintainer, 2026-12-09; T8.3's look approved 2026-12-10; the spikes T8.4–T8.5 pending), then part B
+Status: approved 2026-12-07 (with plan.md, under the maintainer's delegation); part A implemented, reviewed (again 2026-12-08) and checked on Linux (stages 0–7, 2026-12-07); **console checks passed** (stage 8, 2026-12-08: T8.1, T8.2; AC-10's targets not all met, the measured numbers accepted as budgets by the maintainer, 2026-12-09; T8.3's look approved 2026-12-10; the spikes T8.4–T8.5 passed 2026-12-11: fog W-buffer, grey mask 0x4), then part B
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
 Each task is one or a few TDD loops (test first, then code). `[P]` = can be done in parallel with the previous task.
@@ -139,7 +139,7 @@ tests, `dialogue` `30B775F9`, `audio` speech `2611094F`, `determinism` `56A3FAFD
   `docs/reviews/2026-12-07-spec-040.md` ("Second review"), `tests/gfx3d/test_billboard_batch.cpp`,
   `tests/gfx3d/gfx3d_fixture.hpp` — covers FR-5
 
-## Stage 8 — console checks (T8.1 and T8.2 done 2026-12-08, T8.3 2026-12-10; T8.4–T8.5 pending)
+## Stage 8 — console checks (T8.1 and T8.2 done 2026-12-08, T8.3 2026-12-10, T8.4–T8.5 2026-12-11)
 
 - [x] **T8.1** `nnh run models --script examples/models/tests/presentation.nnhs` on the Old 3DS XL, mono and stereo:
   the part A probes within the tolerances (additive ±3, faded ±6, the rest as spec 026), the maintainer's yes/no on
@@ -152,10 +152,16 @@ tests, `dialogue` `30B775F9`, `audio` speech `2611094F`, `determinism` `56A3FAFD
 - [x] **T8.3** Spike Q4: the `nearfade` page's look (a concave mesh, a plane) — keep the blended switch or plan the
   dither fallback — done 2026-12-10 on the Old 3DS XL (a Development build of main 537bc10b): the look is good, so the
   blended switch stays and no dither fallback is planned
-- [ ] **T8.4** Spike Q3 (`presentation.nnhs`, `fog-spike` section, a backend test build): the fog unit with the
-  shared table in W-buffer mode, probes at three distances within ±8 — pick the fog path
-- [ ] **T8.5** Spike Q5 (`grey-spike` section): combiner stages 3–5 on a lit textured draw, probes within ±8 —
-  pick the saturation path
+- [x] **T8.4** Spike Q3 (`presentation.nnhs`, `fog-spike` section, a backend test build): the fog unit with the
+  shared table in W-buffer mode, probes at three distances within ±8 — pick the fog path — done 2026-12-11 on the Old
+  3DS XL (a Development build of branch `spike/040-fog-grey`, `spikes.nnhs`, `spikes: verdict PASS fog=PASS
+  grey=PASS`): every W-buffer probe within 1 of the expected colour (red 230,50,50; green 114,199,139; blue
+  190,200,220; white 228,229,232 in both draw orders; magenta 198,149,212); the Z-buffer diagnostic reads the fog colour
+  at every probe, as derived. Path: D65's fog unit with the shared table and the W-buffer pass (T9.1/T9.2 as planned)
+- [x] **T8.5** Spike Q5 (`grey-spike` section): combiner stages 3–5 on a lit textured draw, probes within ±8 —
+  pick the saturation path — done 2026-12-11, the same run: grey 255 gives the lit colour back exactly with mask `0x4`
+  (the first mask tried); grey 0 and 128 within 2 of the plan's reference and within 1 of the printed combiner model
+  (e.g. 67,67,68 vs 66; 176,142,102 vs 175,141,102). Path: the three combiner stages with mask `0x4` for T9.3
 
 ## Stage 9 — part B (after stage 8)
 

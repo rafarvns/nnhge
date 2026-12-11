@@ -178,8 +178,10 @@ tests, `dialogue` `30B775F9`, `audio` speech `2611094F`, `determinism` `56A3FAFD
   — done: `tests/gfx3d/test_saturation_pixels.cpp` (six tests), `draw_saturation_out_of_range_asserts`,
   `saturation_resolved_per_draw_with_screen_default`, `billboards_of_another_saturation_or_fog_split_a_batch`
 - [x] **T9.4** Example pages `fog` and `grey`, bench cases (fog full screen, saturation on every draw), docs, a
-  console run — covers FR-16, AC-8 – AC-11 — done on the PC (the console run pending): pages `fog` and `grey`
-  (`presentation_fog_grey.cpp`), their probes in the presentation check, four bench cases, the console script
-  `tests/fog_grey.nnhs` (PASS in the simulator), golden hashes for both pages; the console run: `nnh run models
-  --script examples/models/tests/fog_grey.nnhs`, `presentation.nnhs` and `presentation_bench.nnhs` (its part B
-  numbers into `gfx3d.md` "Costs")
+  console run — covers FR-16, AC-8 – AC-11 — done on the PC: pages `fog` and `grey`
+  (`presentation_fog_grey.cpp`), their probes in the presentation check (eight each, the floor and the screen's
+  saturation included after the review), four bench cases, the console script `tests/fog_grey.nnhs` (PASS in the
+  simulator), golden hashes for both pages; [reviewed](../../docs/reviews/2026-12-11-spec-040-part-b.md)
+- [ ] **T9.5** The console run on the Old 3DS XL: `nnh run models --script examples/models/tests/fog_grey.nnhs`,
+  `presentation.nnhs` and `presentation_bench.nnhs` (its part B numbers into `gfx3d.md` "Costs"), the maintainer's
+  yes/no on the fog and grey pictures — covers AC-5, AC-6, AC-10, AC-11

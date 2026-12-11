@@ -282,8 +282,9 @@ nnh::gfx3d::draw(Screen::Top, ship, ship_pose, {.saturation = 1});  // ... the s
   and additive alike (additive glows fog towards the fog colour too: give them `fog = false` or a distance fade). An
   opaque draw stays opaque: fog adds no sorting. A material with **`Material3D::fog = false`** is never fogged (a
   marker, a sky that isn't a background draw); **background draws are never fogged**. The fog's range is read
-  through a 128-entry table over the camera's planes (`near`..`far`), so a fog that ends far before the far plane uses
-  few entries: keep `far_plane` near where the fog ends. Off by default (`enabled = false` costs nothing).
+  through a 128-entry table over the camera's planes (`near`..`far`; in stereo with `max_pop_out`, each eye's near
+  plane, the comfort depth), so a fog that ends far before the far plane uses few entries: keep `far_plane` near
+  where the fog ends. Off by default (`enabled = false` costs nothing).
   `end ≤ start` or a value not finite asserts and keeps the previous fog.
 - **Saturation** (`set_saturation(screen, 0..1)`, `DrawOptions3D::saturation`): after lighting and texturing, before
   the fog and blending, a draw's colour is mixed towards its grey — `grey = (77 r + 150 g + 29 b + 128) / 256`, then
@@ -417,7 +418,7 @@ time for 256 items; the readout over 64 draws costs 0.119 ms, over the spec's 0.
 these measured numbers as their budgets (2026-12-09).
 
 Spec 040 part B (fog and saturation, AC-10's "fog on a full screen adds under 0.3 ms"): pending the console run of
-`presentation_bench.nnhs`, whose cases `fog page without fog`, `fog full screen` (the same page with fog: the difference
-is the fog's cost), `saturation every draw` (the same page without fog at the screen's saturation 0.5: every draw
+`presentation_bench.nnhs`, whose cases `fog page without fog` and `fog full screen` (the fog page with an opaque backdrop
+that fills the screen, without and with fog: every pixel fogged, the difference is the fog's cost), `saturation every draw` (the same page without fog at the screen's saturation 0.5: every draw
 through three more combiner stages) and `fog and grey pages` give the numbers to write here with their date. The
 pictures' probes (AC-5, AC-6) are `examples/models/tests/fog_grey.nnhs`.

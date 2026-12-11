@@ -464,8 +464,11 @@ Built 2026-12-07 on the PC, reviewed and checked on Linux; the console checks (s
   `(grey · (255 − s) + c · s + 127) / 255`), not a model of the combiner: the console's combiners came within 2 of it in
   the spike, inside AC-6's tolerance. The fog's mix truncates like the fog unit (the console read 230 where the model
   gives 229 for the red probe, 199 for 200: within ±3).
-- **Order in the rasteriser**: shading → bytes → saturation → fog → cut-out and blend; with both off the bytes are
-  those of part A (every golden unchanged).
+- **Order in the rasteriser**: shading → bytes, the cut-out (alpha) test first, then saturation → fog → blend; with
+  both off the bytes are those of part A (every golden unchanged).
+- **The fog's near plane is the eye's** (review of 2026-12-11, item 1): `EyeView::near_plane` (the camera's, or
+  spec 041's comfort depth when `max_pop_out` moves each eye's near plane) goes into `Pass3D::fog_near`, so the
+  3DS's W-buffer depth map, which follows the projection, and the table agree.
 - **The example's probes**: part B's pages probe themselves in the presentation check (`presentation probes fog:
   PASS`, `... grey: PASS`); `kMaxPresentationProbes` 6 → 8. The bench has 10 cases (the four new ones: `fog page
   without fog`, `fog full screen`, `saturation every draw`, `fog and grey pages`); its `pages` case still cycles part

@@ -56,7 +56,8 @@ only mesh and 3D entry points link: a 2D-only game links no 3D code (its cost: t
   rewrites every frame (`mesh_create_dynamic` / `mesh_dynamic_vertices` / `mesh_dynamic_written`; two, alternated by
   frame so the GPU never reads one being written) — each run one platform draw. `AlphaMode::Add` is blend mode 3.
 - **Fog and saturation (spec 040 part B, D65)**: a record also holds its saturation (104 bytes). The pass carries the
-  screen's fog (`Pass3D::fog`, its colour and range, the camera's planes) and each draw its material's `fog` flag (false
+  screen's fog (`Pass3D::fog`, its colour and range, the planes of the eye's projection: spec 041's comfort depth is the near
+  plane when it moves it) and each draw its material's `fog` flag (false
   for background draws) and its saturation byte (`Draw3D::saturation`, the draw's or the screen's). Both backends build
   the same 128-entry table from the pass (`engine/platforms/shared/raster3d/fog_table.cpp`): the rasteriser saturates
   the 8-bit colour after shading, then fogs it by the table at the pixel's view depth, then blends; the 3DS uses the fog

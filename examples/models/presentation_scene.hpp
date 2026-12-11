@@ -35,9 +35,10 @@ public:
     /// The camera page `page` uses at frame `t`.
     static nnh::Camera3D camera(int page, int t);
     /// The fog page (presentation_fog_grey.cpp, part B): `fog_on` false draws it without fog (the bench's base case),
-    /// `world` is the screen's saturation (1 on the page; the bench's "saturation every draw" case passes 0.5). Sets
-    /// the camera, the lighting and the clear colour.
-    void fog(int t, bool fog_on = true, float world = 1) const;
+    /// `screen_saturation` is the screen's saturation (1 on the page; the bench's "saturation every draw" case passes
+    /// 0.5), `backdrop` adds an opaque quad behind everything that fills the screen (the bench's fog cases: every pixel
+    /// fogged). Sets the camera, the lighting and the clear colour.
+    void fog(int t, bool fog_on = true, float screen_saturation = 1, bool backdrop = false) const;
     /// The fog page's fog and clear colour.
     static constexpr nnh::Color kFogColour{190, 200, 220, 255};
 

@@ -5,10 +5,13 @@
 //         and last: the depth test in the W-buffer pass). A floor and pillars recede into the fog below the horizon; a
 //         yellow marker at 45 has a material with fog = false. The wants are the fog unit's model (the shared table
 //         read as the 3DS stores it, the mix truncated): the simulator gives them exactly, the console came within 1
-//         of them in the spike (tolerance 3).
+//         of them in the spike (tolerance 3). The floor is the checker unlit (texels 230 and 70, 90, 70): one probe
+//         on a dark square at a known view depth, its want the model too.
 //   grey  the world (floor) at the screen's saturation 0, the ship overriding it with 1; lit quads (blue, orange) at
-//         saturation 1, 0 and 0.5. The lit colour's want is the lighting formula (±6, the console's lighting tables);
-//         the others are relative: the reference saturation of what the quad at 1 read (±3; the console came within 2).
+//         saturation 1, 0 and 0.5, a blue one at the screen's saturation (0) and an unlit one at 0. The lit colour's want
+//         is the lighting formula (±6, the console's lighting tables); the lit quads below 1 are relative: the reference
+//         saturation of what the quad at 1 read (±3; the console came within 2); the unlit one is its colour's
+//         reference grey (±3).
 
 #include <nnh/transform.hpp>
 
@@ -18,7 +21,6 @@ namespace {
 
 using nnh::Screen;
 
-constexpr nnh::Color kClear{20, 24, 40, 255}; // the top screen's clear colour (main.cpp)
 constexpr nnh::Color kRed{230, 50, 50, 255}, kGreen{40, 200, 60, 255}, kBlue{50, 80, 230, 255};
 constexpr nnh::Color kNear{235, 235, 235, 255}, kFar{220, 40, 200, 255}, kMarker{255, 220, 60, 255};
 
@@ -56,6 +58,12 @@ const nnh::Material3D kGreyOrange{.base_color = {235, 150, 40, 255}};
 constexpr float kGreyX[3] = {-1.6f, 0, 1.6f};
 constexpr float kGreyS[3] = {1, 0, 0.5f};
 constexpr float kGreyRow[2] = {1.4f, 0.1f};
+constexpr float kGreyLowRow = -1.2f;           ///< the quad at the screen's saturation (left) and the unlit one (right)
+constexpr nnh::Color kGreyUnlit{200, 120, 40, 255};
+
+/// The fog page's floor probe: the middle of a dark checker square (70, 90, 70), 1.5 below the camera; it lands on
+/// pixel (220, 140), whose centre sees the floor at view depth 1.5 / (tan 30° × (1 − 2 × 140.5 / 240)) = 15.21.
+constexpr nnh::Vec3 kFloorProbe{1.5f, -1.5f, -14.875f};
 
 /// A lit +z quad's colour under the default lighting seen from a camera that isn't turned: base × (ambient + N·L).
 nnh::Color lit_colour(nnh::Color base) {
@@ -66,13 +74,16 @@ nnh::Color lit_colour(nnh::Color base) {
 
 } // namespace
 
-void PresentationPages::fog(int t, bool fog_on, float world) const {
+void PresentationPages::fog(int t, bool fog_on, float screen_saturation, bool backdrop) const {
     nnh::gfx3d::set_camera(Screen::Top, camera(5, t));
     nnh::gfx3d::set_lighting(Screen::Top, nnh::Lighting{});
     nnh::gfx3d::set_fog(Screen::Top, {.enabled = fog_on, .color = kFogColour, .start = 8, .end = 40});
-    nnh::gfx3d::set_saturation(Screen::Top, world);
+    nnh::gfx3d::set_saturation(Screen::Top, screen_saturation);
     nnh::gfx::set_clear_color(Screen::Top, kFogColour); // the fog matched to the clear colour
-    nnh::gfx3d::draw(Screen::Top, world_->floor, nnh::Transform3D{.position = {0, -1.5f, -25}, .scale = {2, 1, 4.5f}});
+    static nnh::Material3D floor;                       // the checker, unlit: its texels are the probe's colours
+    floor = {.texture = nnh::texture_id(world_->checker), .lit = false};
+    nnh::gfx3d::draw(Screen::Top, world_->floor, nnh::Transform3D{.position = {0, -1.5f, -25}, .scale = {2, 1, 4.5f}},
+                     {.material = &floor});
     for (int i = 0; i < 16; ++i) { // pillars every 6 units on both sides, below the horizon
         const nnh::Vec3 at{i % 2 == 0 ? -3.5f : 3.5f, -0.75f, -6.0f * static_cast<float>(i / 2 + 1)};
         nnh::gfx3d::draw(Screen::Top, world_->cube, nnh::Transform3D{.position = at, .scale = {0.6f, 1.5f, 0.6f}});
@@ -85,6 +96,12 @@ void PresentationPages::fog(int t, bool fog_on, float world) const {
         const nnh::Vec3 hi = ndc_point(q.x + q.half_w, q.y + q.half_h, q.depth);
         const nnh::Transform3D place{.position = ndc_point(q.x, q.y, q.depth), .scale = {hi.x - lo.x, hi.y - lo.y, 1}};
         nnh::gfx3d::draw(Screen::Top, quad_, place, {.material = &materials[i]});
+    }
+    if (backdrop) { // the bench: an opaque quad at 45 filling the screen, behind everything
+        static const nnh::Material3D grey{.base_color = {120, 130, 140, 255}, .lit = false};
+        const nnh::Vec3 lo = ndc_point(-1.05f, -1.05f, 45), hi = ndc_point(1.05f, 1.05f, 45);
+        const nnh::Transform3D place{.position = ndc_point(0, 0, 45), .scale = {hi.x - lo.x, hi.y - lo.y, 1}};
+        nnh::gfx3d::draw(Screen::Top, quad_, place, {.material = &grey});
     }
 }
 
@@ -101,6 +118,11 @@ void PresentationPages::grey(int t) const {
             nnh::gfx3d::draw(Screen::Top, quad_,
                              nnh::Transform3D{.position = {kGreyX[i], kGreyRow[row], 0}, .scale = {1.2f, 1.1f, 1}},
                              {.material = row == 0 ? &kGreyBlue : &kGreyOrange, .saturation = kGreyS[i]});
+    static const nnh::Material3D unlit{.base_color = kGreyUnlit, .lit = false};
+    const nnh::Transform3D low{.position = {kGreyX[0], kGreyLowRow, 0}, .scale = {1.2f, 1.1f, 1}};
+    nnh::gfx3d::draw(Screen::Top, quad_, low, {.material = &kGreyBlue}); // the screen's saturation, 0
+    const nnh::Transform3D right{.position = {kGreyX[2], kGreyLowRow, 0}, .scale = {1.2f, 1.1f, 1}};
+    nnh::gfx3d::draw(Screen::Top, quad_, right, {.material = &unlit, .saturation = 0});
 }
 
 int fog_probes(PresentationProbe* out) {
@@ -111,7 +133,8 @@ int fog_probes(PresentationProbe* out) {
                             ndc_point(-0.45f, 0.22f, 12), ndc_point(-0.28f, 0.22f, 30), ndc_point(0.45f, 0.22f, 12),
                             ndc_point(0, 0.02f, 45)};
     for (int i = 0; i < 7; ++i) out[i] = {probe_at(5, at[i]), want[i], 3};
-    return 7;
+    out[7] = {probe_at(5, kFloorProbe), {97, 114, 103, 255}, 3}; // the model of (70, 90, 70) at 15.21
+    return 8;
 }
 
 int grey_probes(PresentationProbe* out) {
@@ -123,7 +146,9 @@ int grey_probes(PresentationProbe* out) {
             if (i > 0) p.tolerance = 3, p.relative = row * 3, p.saturation = i == 1 ? 0 : 128;
         }
     }
-    return 6;
+    out[6] = {probe_at(6, {kGreyX[0], kGreyLowRow, 0}), {}, 3, 0, 0}; // the screen's 0: relative to the blue at 1
+    out[7] = {probe_at(6, {kGreyX[2], kGreyLowRow, 0}), reference_saturation(kGreyUnlit, 0), 3};
+    return 8;
 }
 
 nnh::Color reference_saturation(nnh::Color c, int s) {

@@ -17,6 +17,6 @@ additive    40      shot=additive               7cf03a2e87e6c655999874016edde449
 overlay     40      shot=overlay                ecf0997112535cfc837053a0e4efb0953aaf68558f1899b3325623b0148e64ea
 nearfade    40      shot=nearfade               5d76ca0a4e4f5b8fb90de99e6e2319c4a4506de380d185d174dd742af188dff2
 sky         40      shot=sky                    bfd84c1883f47a3a17ee65f8eaf093b12fafd14bcc1271c0ac169df966e39682
-# Spec 040 part B: the fog and grey pages.
-fog         40      shot=fog                    59e0c6cac4e8c3144c79ded9cf4f3f39da1c5f873645c226f00b8d15cc0e7711
-grey        40      shot=grey                   1bf6492544b74f4f6bc926f3ac4b1a95104915108916006fd55ae10f4abf3c79
+# Spec 040 part B: the fog and grey pages (after the review of 2026-12-11: the unlit floor, the third grey row).
+fog         40      shot=fog                    dca2a2c0e4c8d24f16b604dab8430a9bd7714d0f8d1a063113c84667cbccc7dc
+grey        40      shot=grey                   f23c642cf8a1d23f0b43b96d9a7750b07f844887853adb7fd2642cee36acd3ed

@@ -4,7 +4,8 @@
 // The costs go into docs/api/gfx3d.md "Costs" from the Old 3DS XL with the case and the date; no budget is judged
 // until that run sets them (AC-10's targets: 64 billboards < 0.5 ms; the background sphere ≤ the same sphere drawn
 // normally; 60 Hz on the pages; part B: fog on a full screen adds < 0.3 ms over the same page without fog). Part B's
-// cases: the fog page without fog, with fog, without fog at the screen's saturation 0.5 (every draw through combiner
+// cases: the fog page with an opaque backdrop filling the screen, without fog and with it (every pixel fogged: the
+// difference is the fog's cost), the page without fog at the screen's saturation 0.5 (every draw through combiner
 // stages 3–5), and the fog and grey pages in turn.
 
 #include <cstdio>
@@ -103,7 +104,7 @@ void PresentationScene::bench_draw() {
     }
     case 5: pages_.draw(frame_ % PresentationPages::kPartAPages, frame_); break; // part A's five, as measured
     case 6:
-    case 7: pages_.fog(frame_, case_ == 7); break;
+    case 7: pages_.fog(frame_, case_ == 7, 1, true); break; // a backdrop: every pixel fogged in case 7
     case 8: pages_.fog(frame_, false, 0.5f); break;
     case 9: pages_.draw(PresentationPages::kPartAPages + frame_ % 2, frame_); break;
     default: break;

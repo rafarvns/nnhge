@@ -555,7 +555,7 @@ python -I scripts/docs_tool.py check                           # docs: broken li
 python -I scripts/docs_tool.py changelog --after 033           # a CHANGELOG draft (printed, never written)
 NNH_RELEASE_JOBS=6 sh scripts/release/make_all.sh --ref HEAD --out build/release-snap --snapshot   # every release asset locally
 cmake -DVERSION=1.0.0-rc.1 -P scripts/release/set_version.cmake   # the version bump (release commits only)
-scripts/check_release_strings.sh build/3ds-release/examples/hello/hello.elf   # Release has no debug strings
+scripts/check_release_strings.sh build/3ds-release/examples/hello/hello.3dsx  # Release has no debug strings (the .elf keeps DWARF names)
 ```
 
 Linux checks and libFuzzer run on the homelab build VM `nnhge-build` (VM 120, off by default; the

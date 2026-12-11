@@ -2,9 +2,11 @@
 # X runs the presentation check (the self-check, every page's probes; part B's pages log their own verdict lines):
 #   fog   quads at view depths 4, 24 and 46 with fog 8..40 (far 50): their colour, the mix, the fog colour; two
 #         overlapping pairs drawn in both orders (the depth test in the W-buffer pass); a marker whose material has
-#         fog = false keeps its colour at 45. Wants: the fog unit's model, ±3 (the spike came within 1)
+#         fog = false keeps its colour at 45; the unlit checker floor on a dark square at view depth 15.21. Wants: the
+#         fog unit's model, ±3 (the spike came within 1)
 #   grey  lit blue and orange quads at saturation 1 (the lighting formula, ±6), 0 and 0.5 (the reference saturation of
-#         what the quad at 1 read, ±3); the world at the screen's saturation 0 with the ship overriding it with 1
+#         what the quad at 1 read, ±3), a blue quad at the screen's saturation (0, relative too) and an unlit quad at 0
+#         (its reference grey, ±3); the world at the screen's saturation 0 with the ship overriding it with 1
 # Then both pages are shown and screenshot, mono and with the slider up (both eyes), for the maintainer's yes/no: the
 # fog melts the floor and pillars into the clear colour with no band or pop; the grey page's world is grey and the ship
 # in colour.

@@ -472,7 +472,11 @@ Built 2026-12-07 on the PC, reviewed and checked on Linux; the console checks (s
 - **The example's probes**: part B's pages probe themselves in the presentation check (`presentation probes fog:
   PASS`, `... grey: PASS`); `kMaxPresentationProbes` 6 → 8. The bench has 10 cases (the four new ones: `fog page
   without fog`, `fog full screen`, `saturation every draw`, `fog and grey pages`); its `pages` case still cycles part
-  A's five pages, so part A's measured numbers stay comparable.
+  A's five pages, so part A's measured numbers stay comparable. After the first console run (2026-12-11: the stereo
+  `fog and grey pages` case missed 293/600), three cases were appended — `grey page`, `fog page`, `fog and grey pages
+  every 30 frames` — and every line ends with the GPU's busy time (`profile::frame_parts()`), to tell a page over the
+  frame from a cost of swapping pages; no per-swap cost was found in the backend (the fog table is made only when its
+  range changes; binding it re-sends its 128 words on every fogged pass, the same in the fog-only cases).
 
 ## Part B (built; later work)
 

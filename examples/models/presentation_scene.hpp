@@ -113,6 +113,8 @@ private:
     int frame_ = 0;
     int frames_per_case_ = 600;
     std::int64_t sum_ns_ = 0, worst_ns_ = 0, sub_ns_ = 0;
+    std::int64_t gpu_ns_ = 0, gpu_worst_ns_ = 0; ///< profile::frame_parts().gpu, when the platform measures it
+    int gpu_frames_ = 0;
     int missed_ = 0, submissions_ = 0;
     nnh::Mesh quad_; ///< the "64 separate" case's quad
     bool load_failed_ = false;

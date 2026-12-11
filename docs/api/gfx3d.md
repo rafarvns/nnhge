@@ -419,6 +419,10 @@ these measured numbers as their budgets (2026-12-09).
 
 Spec 040 part B (fog and saturation, AC-10's "fog on a full screen adds under 0.3 ms"): pending the console run of
 `presentation_bench.nnhs`, whose cases `fog page without fog` and `fog full screen` (the fog page with an opaque backdrop
-that fills the screen, without and with fog: every pixel fogged, the difference is the fog's cost), `saturation every draw` (the same page without fog at the screen's saturation 0.5: every draw
-through three more combiner stages) and `fog and grey pages` give the numbers to write here with their date. The
+that fills the screen, without and with fog: every pixel fogged, the difference is the fog's cost), `saturation every
+draw` (the same page without fog at the screen's saturation 0.5: every draw through three more combiner stages) and
+`fog and grey pages` give the numbers to write here with their date; the cases appended after them — `grey page`, `fog
+page` (as shown, no backdrop) and `fog and grey pages every 30 frames` — tell a page over the frame from a cost of
+swapping pages, and each line ends with the GPU's busy time per frame (`gpu <avg> worst <ms>` from
+`profile::frame_parts()`, `gpu -` where it isn't measured). The
 pictures' probes (AC-5, AC-6) are `examples/models/tests/fog_grey.nnhs`.

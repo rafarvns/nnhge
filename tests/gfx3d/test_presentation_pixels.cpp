@@ -259,6 +259,16 @@ void every_option() {
                                    {.fade_start = 4, .fade_end = 9});
     nnh::gfx3d::draw_billboard(Screen::Top, {.position = {0, -1, 0}, .facing = nnh::Facing3D::Axis},
                                {.group = DrawGroup3D::Overlay});
+    // Part B (AC-12): the fog, a screen saturation, a draw overriding it, a material out of the fog.
+    static nnh::Material3D marker = [] {
+        nnh::Material3D m = unlit({255, 255, 0, 255});
+        m.fog = false;
+        return m;
+    }();
+    nnh::gfx3d::set_fog(Screen::Top, {.enabled = true, .color = {90, 100, 120, 255}, .start = 2, .end = 20});
+    nnh::gfx3d::set_saturation(Screen::Top, 0.5f);
+    nnh::gfx3d::draw(Screen::Top, g_b, at({-1, 0, -6}), {.saturation = 1});
+    nnh::gfx3d::draw(Screen::Top, g_b, at({1, 0, -6}), {.material = &marker});
 }
 
 } // namespace
@@ -277,6 +287,8 @@ NNH_TEST(frame_with_every_option_allocates_nothing) {
     next_frame();
     nnh::test::alloc_counter::enable(false);
     CHECK(nnh::test::alloc_counter::count() == 0 && nnh::mem::live_allocations() == live);
-    CHECK(nnh::gfx3d::stats().draws == 13 && nnh::gfx3d::stats().eyes == 2);
+    CHECK(nnh::gfx3d::stats().draws == 15 && nnh::gfx3d::stats().eyes == 2);
+    nnh::gfx3d::set_fog(Screen::Top, {});
+    nnh::gfx3d::set_saturation(Screen::Top, 1);
     release();
 }

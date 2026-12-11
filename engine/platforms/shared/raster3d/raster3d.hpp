@@ -7,10 +7,12 @@
 // every flavour, so the same frame gives the same bytes on every host compiler. No SDL; no allocation.
 //
 // Files: vertex_stage.cpp (decode and transform), clip.cpp, raster.cpp (setup, coverage, depth), shade.cpp (FR-10),
-// sample.cpp (textures), light_tables.cpp (shared with the 3DS backend).
+// sample.cpp (textures), light_tables.cpp and fog_table.cpp (shared with the 3DS backend). Spec 040 part B: the
+// saturation after shading, then the fog by the shared table at the pixel's view depth, then blending.
 
 #include <cstdint>
 
+#include "fog_table.hpp"
 #include "light_tables.hpp"
 #include "nnh/platform/video3d.hpp"
 
@@ -46,9 +48,13 @@ void clear(const Target& target, Color clear);
 /// Fills only the depth with +1 (a pass over 2D already drawn).
 void clear_depth(const Target& target);
 
-/// Draws one submesh range. `pass` gives the projection and the view-space lights.
+/// Draws one submesh range. `pass` gives the projection, the view-space lights and the fog; `fog` is the table made
+/// for the pass's fog range (null: no fog, whatever the pass says).
 void draw(const Target& target, const platform::Pass3D& pass, const LightTables& tables, const platform::Draw3D& draw,
-          const MeshView& mesh, const TextureView& texture);
+          const MeshView& mesh, const TextureView& texture, const float* fog = nullptr);
+
+/// The fog range of a pass (its Pass3D fog fields).
+FogRange fog_range(const platform::Pass3D& pass);
 
 // ---- Stages (internal, tested on their own) -----------------------------------------------------------------------
 
@@ -98,5 +104,9 @@ void shade(const platform::Pass3D& pass, const LightTables& tables, const platfo
 
 /// A 0..1 channel → 0..255 (round half up, clamped).
 std::uint8_t to_byte(float c);
+
+/// Spec 040 part B (FR-11): an 8-bit colour at saturation `s` (0 grey .. 255 unchanged): grey = (77 r + 150 g + 29 b +
+/// 128)/256, then (grey · (255 − s) + c · s + 127)/255 per channel.
+void saturate(std::uint8_t rgb[3], std::uint8_t s);
 
 } // namespace nnh::raster3d

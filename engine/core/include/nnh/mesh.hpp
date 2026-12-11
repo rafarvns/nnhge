@@ -70,6 +70,7 @@ struct Material3D {
     bool lit = true;                  ///< false: the surface colour as is
     bool vertex_colors = true;        ///< multiply the mesh's vertex colours (white when it has none)
     bool cull_back = true;            ///< skip triangles facing away (counter-clockwise = front)
+    bool fog = true;                  ///< spec 040 (experimental): false = never fogged by gfx3d::set_fog (a sky, a marker)
 };
 
 // Aabb3 and Sphere live in <nnh/collision3d.hpp> (spec 042), included above.

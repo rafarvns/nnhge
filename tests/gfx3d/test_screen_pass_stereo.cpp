@@ -8,6 +8,7 @@
 
 #include "gfx/gfx_state.hpp"
 #include "gfx3d/pass3d.hpp"
+#include "draw_items.hpp"
 #include "gfx3d_fixture.hpp"
 #include "nnh/debug.hpp"
 #include "nnh/system.hpp"
@@ -47,7 +48,7 @@ const nnh::platform_fake::Fake3DCall* nth_begin(int n) {
 }
 
 bool same_item(const nnh::platform::DrawItem2D& a, const nnh::platform::DrawItem2D& b) {
-    return std::memcmp(&a, &b, sizeof a) == 0;
+    return nnh_test::same_item(a, b); // by field: items have padding
 }
 
 } // namespace

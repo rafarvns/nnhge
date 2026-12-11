@@ -83,6 +83,14 @@ struct Pass3D {
     int light_count = 0;
     bool below_2d = false; ///< 2D was drawn on this screen before the pass (the colour buffer isn't just the clear)
     Color clear{};         ///< the screen's clear colour
+    /// Spec 040 part B (FR-8): linear fog towards `fog_color` from view depth `fog_start` to `fog_end`, through the
+    /// shared table (raster3d/fog_table.hpp) over `fog_near`..`fog_far`, the planes of this pass's projection (the
+    /// eye's near plane: spec 041's comfort depth when it moves it); draws whose material has
+    /// `fog = false` aren't fogged. false = no fog (the pass as before).
+    bool fog = false;
+    Color fog_color{};
+    float fog_start = 0, fog_end = 1;
+    float fog_near = 0, fog_far = 1;
 };
 
 /// A resolved material (FR-9/FR-10): textures as platform handles, colours 0..1 with the tint folded into base.
@@ -99,6 +107,7 @@ struct Material3DGpu {
     bool lit = true;
     bool vertex_colors = true;
     bool cull_back = true;
+    bool fog = true;               ///< spec 040 part B: fogged when the pass has fog (false: a sky, a marker, background)
 };
 
 /// One draw: a submesh's index range with its model-view (the mesh's quantisation decode folded in, so it applies to
@@ -119,6 +128,10 @@ struct Draw3D {
     /// vertex (z = the vertex's view z, negative ahead) and interpolated; {0, 1, 0, 1} = no fade (core then sends an
     /// alpha mode that ignores it as before). A draw with a fade always arrives blended (alpha 2) or additive (3).
     float fade[4] = {0, 1, 0, 1};
+    /// Spec 040 part B (FR-11): s = 0 (grey) .. 255 (its colours, the default) applied to the lit colour, before fog
+    /// and blending: grey = (77 r + 150 g + 29 b + 128)/256, then (grey · (255 − s) + c · s + 127)/255 (3DS: combiner
+    /// stages 3–5, only while s < 255).
+    std::uint8_t saturation = 255;
 };
 
 /// Starts a 3D pass on `screen` (only Top in spec 026), between its draw_2d calls: depth cleared, lights set.

@@ -15,10 +15,11 @@ bool same_colour(Color a, Color b) { return a.r == b.r && a.g == b.g && a.b == b
 
 bool billboard(const DrawRecord& r) { return (r.flags & kRecordBillboard) != 0; }
 
-/// May record `b` join the run led by record `a`?
-bool joins(const DrawRecord& a, const DrawRecord& b) {
+/// May record `b` join the run led by record `a`? Saturations compare as the bytes the draws get (-1 = the screen's).
+bool joins(const DrawRecord& a, const DrawRecord& b, float screen_saturation) {
     return record_group(a) == record_group(b) && record_group(a) != DrawGroup3D::Background &&
            a.near_fade == b.near_fade && a.fade_start == b.fade_start && a.fade_end == b.fade_end &&
+           saturation_byte(a.saturation, screen_saturation) == saturation_byte(b.saturation, screen_saturation) &&
            same_material(a.material, b.material);
 }
 
@@ -58,7 +59,7 @@ bool same_material(const Material3D& a, const Material3D& b) {
     return same_colour(a.base_color, b.base_color) && same_colour(a.specular, b.specular) && a.texture == b.texture &&
            a.shininess == b.shininess && a.alpha == b.alpha && a.alpha_cutoff == b.alpha_cutoff &&
            a.filter == b.filter && a.wrap_u == b.wrap_u && a.wrap_v == b.wrap_v && a.lit == b.lit &&
-           a.vertex_colors == b.vertex_colors && a.cull_back == b.cull_back;
+           a.vertex_colors == b.vertex_colors && a.cull_back == b.cull_back && a.fog == b.fog;
 }
 
 void billboards_place(State3D& g, const Camera3D& cam, const Mat4& view) {
@@ -98,7 +99,7 @@ void billboards_batch(State3D& g, const Order& order, const Camera3D& cam) {
             const Sphere& sphere = g.spheres[i];
             const Vec2 w = g.billboards[r.reserved].world;
             const float size = w.x < w.y ? w.x : w.y;
-            if (lead < 0 || !joins(g.records[lead], r) || !extent.fits(sphere, size)) {
+            if (lead < 0 || !joins(g.records[lead], r, g.saturation[0]) || !extent.fits(sphere, size)) {
                 lead = i;
                 g.runs[g.run_count++] = {static_cast<std::uint16_t>(n), 0, static_cast<std::uint16_t>(i)};
                 extent = {};

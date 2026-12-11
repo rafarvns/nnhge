@@ -1,6 +1,6 @@
 # Tasks 040: 3D presentation: billboards, overlays, fades and blend modes
 
-Status: approved 2026-12-07 (with plan.md, under the maintainer's delegation); part A implemented, reviewed (again 2026-12-08) and checked on Linux (stages 0–7, 2026-12-07); **console checks passed** (stage 8, 2026-12-08: T8.1, T8.2; AC-10's targets not all met, the measured numbers accepted as budgets by the maintainer, 2026-12-09; T8.3's look approved 2026-12-10; the spikes T8.4–T8.5 passed 2026-12-11: fog W-buffer, grey mask 0x4), then part B
+Status: approved 2026-12-07 (with plan.md, under the maintainer's delegation); part A implemented, reviewed (again 2026-12-08) and checked on Linux (stages 0–7, 2026-12-07); **console checks passed** (stage 8, 2026-12-08: T8.1, T8.2; AC-10's targets not all met, the measured numbers accepted as budgets by the maintainer, 2026-12-09; T8.3's look approved 2026-12-10; the spikes T8.4–T8.5 passed 2026-12-11: fog W-buffer, grey mask 0x4); **part B implemented, console and Linux checks passed** (2026-12-11: fog by the fog unit with a shared 128-entry table in a W-buffer pass, saturation by combiner stages 3-5 with mask `0x4`; [reviewed](../../docs/reviews/2026-12-11-spec-040-part-b.md); `fog_grey.nnhs`, `presentation.nnhs` and `presentation_bench.nnhs` PASS on the Old 3DS XL, fog on a full screen +0.03 ms (AC-10 met), costs in gfx3d.md; Linux: GCC 14, 32-bit and ASan unit runs clean)
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
 Each task is one or a few TDD loops (test first, then code). `[P]` = can be done in parallel with the previous task.
@@ -163,15 +163,30 @@ tests, `dialogue` `30B775F9`, `audio` speech `2611094F`, `determinism` `56A3FAFD
   (the first mask tried); grey 0 and 128 within 2 of the plan's reference and within 1 of the printed combiner model
   (e.g. 67,67,68 vs 66; 176,142,102 vs 175,141,102). Path: the three combiner stages with mask `0x4` for T9.3
 
-## Stage 9 — part B (after stage 8)
+## Stage 9 — part B (built 2026-12-11; console and Linux checks passed the same day)
 
-- [ ] **T9.1** `Fog3D`, `set_fog`, `Material3D::fog`, the shared table — files: `include/nnh/gfx3d.hpp`,
+- [x] **T9.1** `Fog3D`, `set_fog`, `Material3D::fog`, the shared table — files: `include/nnh/gfx3d.hpp`,
   `mesh.hpp`, `src/gfx3d/fog.cpp`, `engine/platforms/shared/raster3d/fog_table.hpp/.cpp`,
   `tests/gfx3d/test_fog_table.cpp` — test: `table_linear_start_end`, `fog_end_before_start_asserts`,
-  `fog_keeps_opaque_in_opaque_group` — covers FR-8, FR-15
-- [ ] **T9.2** Fog in the rasteriser and the 3DS (the path stage 8 picked) — test: pixels at three distances, a
-  material that opts out, background never fogged (AC-5 fog half) — covers FR-8, FR-13
-- [ ] **T9.3** `set_saturation`, `DrawOptions3D::saturation`, the rasteriser and the 3DS combiners — test:
+  `fog_keeps_opaque_in_opaque_group` — covers FR-8, FR-15 — done: also `fog_table_reads_the_console_spike_probes_within_one`,
+  `fog_table_rebuilds_only_for_a_new_range`, `fog_and_saturation_default_off`
+- [x] **T9.2** Fog in the rasteriser and the 3DS (the path stage 8 picked) — test: pixels at three distances, a
+  material that opts out, background never fogged (AC-5 fog half) — covers FR-8, FR-13 — done:
+  `tests/gfx3d/test_fog_pixels.cpp` (five tests); the 3DS in `engine/platforms/3ds/src/fog_grey_3ds.cpp`
+- [x] **T9.3** `set_saturation`, `DrawOptions3D::saturation`, the rasteriser and the 3DS combiners — test:
   `blue_at_0_is_its_grey`, `at_1_unchanged`, `screen_0_draw_override_1_keeps_colour` (AC-6) — covers FR-11, FR-13
-- [ ] **T9.4** Example pages `fog` and `grey`, bench cases (fog full screen, saturation on every draw), docs, a
-  console run — covers FR-16, AC-8 – AC-11
+  — done: `tests/gfx3d/test_saturation_pixels.cpp` (six tests), `draw_saturation_out_of_range_asserts`,
+  `saturation_resolved_per_draw_with_screen_default`, `billboards_of_another_saturation_or_fog_split_a_batch`
+- [x] **T9.4** Example pages `fog` and `grey`, bench cases (fog full screen, saturation on every draw), docs, a
+  console run — covers FR-16, AC-8 – AC-11 — done on the PC: pages `fog` and `grey`
+  (`presentation_fog_grey.cpp`), their probes in the presentation check (eight each, the floor and the screen's
+  saturation included after the review), four bench cases, the console script `tests/fog_grey.nnhs` (PASS in the
+  simulator), golden hashes for both pages; [reviewed](../../docs/reviews/2026-12-11-spec-040-part-b.md)
+- [x] **T9.5** The console run on the Old 3DS XL: `nnh run models --script examples/models/tests/fog_grey.nnhs`,
+  `presentation.nnhs` and `presentation_bench.nnhs` (its part B numbers into `gfx3d.md` "Costs"), the maintainer's
+  yes/no on the fog and grey pictures — covers AC-5, AC-6, AC-10, AC-11 — done 2026-12-11 (Development build of
+  `feat/040-part-b`): `fog_grey.nnhs` PASS (probes fog and grey PASS; the pictures: the fog melts without bands, the
+  marker stays yellow, the world grey with the ship in colour, the right eye right), `presentation.nnhs` PASS mono
+  and stereo (`02D1A0A8`, part A unchanged), `presentation_bench.nnhs` PASS: fog on a full screen +0.004 ms mono,
+  +0.03 ms stereo, no GPU time (AC-10 met); each page alone at 60 Hz, the GPU at most 5.7 ms; misses only when the
+  whole scene swaps every frame (an open note, not a budget miss); numbers in `gfx3d.md` "Costs"

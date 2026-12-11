@@ -1,6 +1,6 @@
 # Plan 040: 3D presentation: billboards, overlays, fades and blend modes
 
-Status: approved 2026-12-07 (written under the maintainer's delegation of specs 035–042; decisions D64, D65); **part A implemented, console and Linux checks passed** (console 2026-12-08; AC-10's targets not all met, the measured numbers accepted as budgets by the maintainer, 2026-12-09; the part B spikes passed on the console 2026-12-11: fog in W-buffer mode, grey with mask `0x4`)
+Status: approved 2026-12-07 (written under the maintainer's delegation of specs 035–042; decisions D64, D65); **part A implemented, console and Linux checks passed** (console 2026-12-08; AC-10's targets not all met, the measured numbers accepted as budgets by the maintainer, 2026-12-09; the part B spikes passed on the console 2026-12-11: fog in W-buffer mode, grey with mask `0x4`); **part B implemented, console and Linux checks passed** (2026-12-11: fog by the fog unit with a shared 128-entry table in a W-buffer pass, saturation by combiner stages 3-5 with mask `0x4`; [reviewed](../../docs/reviews/2026-12-11-spec-040-part-b.md); `fog_grey.nnhs`, `presentation.nnhs` and `presentation_bench.nnhs` PASS on the Old 3DS XL, fog on a full screen +0.03 ms (AC-10 met), costs in gfx3d.md; Linux: GCC 14, 32-bit and ASan unit runs clean)
 Spec: [spec.md](spec.md) · Tasks: [tasks.md](tasks.md)
 
 **Part A** (spec Q9) is built now, on the PC, the Linux VM and in the 3DS code: billboards and `make_quad` (FR-1 –
@@ -451,10 +451,36 @@ Built 2026-12-07 on the PC, reviewed and checked on Linux; the console checks (s
   unscaled colour with a −½ bias); `FAIL` only at 0/128: compare the printed combiner model with the console's values
   before choosing the fallback.
 
-## Part B (later)
+## Stage 9 refinements (part B, built 2026-12-11 on branch `feat/040-part-b`)
 
-Fog (FR-8) and saturation (FR-11), the tasks of stage 9, after the console spikes of stage 8 choose each path.
-Also later, if a game asks: a 3D emitter on batched billboards; a dither near fade; multiply blending.
+- **`Draw3D::saturation` is a byte** (`round(s · 255)`, 255 = unchanged), not a float: the combiner's constant and
+  the rasteriser's mix both work in bytes, and the record stays 104 B. `DrawOptions3D::saturation` stays a float
+  (−1 = the screen's).
+- **`Pass3D` carries the fog's range and the camera's planes** (`fog`, `fog_color`, `fog_start`, `fog_end`,
+  `fog_near`, `fog_far`), not a table: each backend keeps a `raster3d::FogTable` and rebuilds it only when the range
+  changes (the 3DS from the same `fog_table.cpp`, so both read the same numbers). The 3DS builds its depth map from
+  the pass's projection (`near = P[14] / (P[10] − 1)`) and restores citro3d's defaults before citro2d draws.
+- **The rasteriser's saturation is the plan's reference** (`grey = (77r + 150g + 29b + 128) / 256`, then
+  `(grey · (255 − s) + c · s + 127) / 255`), not a model of the combiner: the console's combiners came within 2 of it in
+  the spike, inside AC-6's tolerance. The fog's mix truncates like the fog unit (the console read 230 where the model
+  gives 229 for the red probe, 199 for 200: within ±3).
+- **Order in the rasteriser**: shading → bytes, the cut-out (alpha) test first, then saturation → fog → blend; with
+  both off the bytes are those of part A (every golden unchanged).
+- **The fog's near plane is the eye's** (review of 2026-12-11, item 1): `EyeView::near_plane` (the camera's, or
+  spec 041's comfort depth when `max_pop_out` moves each eye's near plane) goes into `Pass3D::fog_near`, so the
+  3DS's W-buffer depth map, which follows the projection, and the table agree.
+- **The example's probes**: part B's pages probe themselves in the presentation check (`presentation probes fog:
+  PASS`, `... grey: PASS`); `kMaxPresentationProbes` 6 → 8. The bench has 10 cases (the four new ones: `fog page
+  without fog`, `fog full screen`, `saturation every draw`, `fog and grey pages`); its `pages` case still cycles part
+  A's five pages, so part A's measured numbers stay comparable. After the first console run (2026-12-11: the stereo
+  `fog and grey pages` case missed 293/600), three cases were appended — `grey page`, `fog page`, `fog and grey pages
+  every 30 frames` — and every line ends with the GPU's busy time (`profile::frame_parts()`), to tell a page over the
+  frame from a cost of swapping pages; no per-swap cost was found in the backend (the fog table is made only when its
+  range changes; binding it re-sends its 128 words on every fogged pass, the same in the fog-only cases).
+
+## Part B (built; later work)
+
+Fog (FR-8) and saturation (FR-11) are stage 9 above. Also later, if a game asks: a 3D emitter on batched billboards; a dither near fade; multiply blending.
 
 ## Constitution Check (after design)
 

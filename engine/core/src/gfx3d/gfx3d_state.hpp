@@ -16,8 +16,8 @@ inline constexpr std::uint8_t kRecordGroupMask = 6;
 inline constexpr std::uint8_t kRecordBillboard = 8;   ///< `reserved` is the billboard's index (spec 040)
 inline constexpr std::uint8_t kRecordFading = 16;     ///< set by the pass: a fade can bite this frame (spec 040)
 
-/// One recorded draw (100 bytes on a 64-bit PC): the model's rows 0..2, an optional material, the mesh by handle,
-/// the group and fades (spec 040).
+/// One recorded draw (104 bytes on a 64-bit PC): the model's rows 0..2, an optional material, the mesh by handle,
+/// the group, fades and saturation (spec 040).
 struct DrawRecord {
     float model[12];             ///< rows 0..2 of the model matrix (row-major)
     Material3D material;         ///< the override when flags & kRecordHasMaterial
@@ -30,6 +30,7 @@ struct DrawRecord {
     std::uint16_t reserved;      ///< a billboard's index (kRecordBillboard)
     float near_fade;             ///< spec 040 FR-10 (0 = off)
     float fade_start, fade_end;  ///< spec 040 FR-9 (off unless end > start)
+    float saturation;            ///< spec 040 FR-11: 0..1, or −1 = the screen's
 };
 
 inline DrawGroup3D record_group(const DrawRecord& r) {
@@ -102,6 +103,8 @@ struct State3D {
     float comfort_full = 0;
     Camera3D cameras[2];
     Lighting lighting[2];
+    Fog3D fog[2];                    ///< spec 040 FR-8 (fog.cpp)
+    float saturation[2] = {1, 1};    ///< spec 040 FR-11: the screens' factors
     int world_layer[2] = {8, 8};
     Stats3D last{};
     bool debug_draw = false;

@@ -95,6 +95,7 @@ void draw(Screen screen, const Mesh& mesh, const Mat4& model, const DrawOptions3
     d.near_fade = options.near_fade;
     d.fade_start = options.fade_start;
     d.fade_end = options.fade_end;
+    d.saturation = options.saturation;
     g.spheres[g.count] = world_sphere(model, r->sphere);
     ++g.count;
 }

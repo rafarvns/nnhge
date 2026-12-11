@@ -4,6 +4,7 @@
 
 add_library(nnh_raster3d STATIC
     clip.cpp
+    fog_table.cpp
     light_tables.cpp
     raster.cpp
     raster3d.cpp

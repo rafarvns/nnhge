@@ -1,9 +1,16 @@
-// The presentation bench (spec 040 FR-16, AC-10's setup): six cases of 600 frames (MODELS_BENCH_FRAMES shortens them),
-// stereo when the slider is up. One line each — "presentation bench: <case> avg <ms> worst <ms> missed <n>/<frames>
-// sub <ms> submissions <n>" (sub = the "gfx submit" scope, Development builds only) — then "presentation bench: done".
+// The presentation bench (spec 040 FR-16, AC-10's setup): thirteen cases of 600 frames (MODELS_BENCH_FRAMES shortens
+// them), stereo when the slider is up. One line each — "presentation bench: <case> avg <ms> worst <ms> missed
+// <n>/<frames> sub <ms> submissions <n> gpu <ms> worst <ms>" (sub = the "gfx submit" scope, Development builds only;
+// gpu = the GPU's busy time of a frame from profile::frame_parts(), "gpu -" where the platform can't measure it: the
+// simulator, Debug and Release) — then "presentation bench: done".
 // The costs go into docs/api/gfx3d.md "Costs" from the Old 3DS XL with the case and the date; no budget is judged
 // until that run sets them (AC-10's targets: 64 billboards < 0.5 ms; the background sphere ≤ the same sphere drawn
-// normally; 60 Hz on the pages).
+// normally; 60 Hz on the pages; part B: fog on a full screen adds < 0.3 ms over the same page without fog). Part B's
+// cases: the fog page with an opaque backdrop filling the screen, without fog and with it (every pixel fogged: the
+// difference is the fog's cost), the page without fog at the screen's saturation 0.5 (every draw through combiner
+// stages 3–5), and the fog and grey pages in turn; then, appended so the first ten keep their numbers, the grey page
+// alone, the fog page alone (as shown, no backdrop) and the two pages swapped every 30 frames (where a miss comes
+// from: one page over the frame, or the swap).
 
 #include <cstdio>
 #include <cstring>
@@ -17,9 +24,14 @@ namespace {
 
 using nnh::Screen;
 
-constexpr int kCases = 6;
-constexpr const char* kCaseNames[kCases] = {"billboards 64 one texture", "quads 64 separate", "additive full screen",
-                                            "background sphere",         "sphere normal",     "pages"};
+constexpr int kCases = 13;
+constexpr const char* kCaseNames[kCases] = {"billboards 64 one texture", "quads 64 separate",
+                                            "additive full screen",      "background sphere",
+                                            "sphere normal",             "pages",
+                                            "fog page without fog",      "fog full screen",
+                                            "saturation every draw",     "fog and grey pages",
+                                            "grey page",                 "fog page",
+                                            "fog and grey pages every 30 frames"};
 constexpr std::int64_t kMissedNs = 17'500'000; // a frame took longer than one vsync
 
 double ms(std::int64_t ns) { return static_cast<double>(ns) / 1e6; }
@@ -45,14 +57,23 @@ void PresentationScene::bench_update() {
         missed_ += d > kMissedNs ? 1 : 0;
         sub_ns_ += scope_ns("gfx submit");
         submissions_ = nnh::gfx3d::stats().submissions;
+        const nnh::profile::FrameParts parts = nnh::profile::frame_parts();
+        if (parts.gpu_measured) {
+            gpu_ns_ += parts.gpu.ns;
+            gpu_worst_ns_ = parts.gpu.ns > gpu_worst_ns_ ? parts.gpu.ns : gpu_worst_ns_;
+            ++gpu_frames_;
+        }
     }
     if (++frame_ < frames_per_case_) return;
     const std::int64_t timed = frames_per_case_ > 2 ? frames_per_case_ - 2 : 1;
-    NNH_LOG_INFO(example, "presentation bench: %s avg %.2f worst %.2f missed %d/%d sub %.3f submissions %d",
+    char gpu[48] = "gpu -";
+    if (gpu_frames_ > 0)
+        std::snprintf(gpu, sizeof gpu, "gpu %.2f worst %.2f", ms(gpu_ns_ / gpu_frames_), ms(gpu_worst_ns_));
+    NNH_LOG_INFO(example, "presentation bench: %s avg %.2f worst %.2f missed %d/%d sub %.3f submissions %d %s",
                  kCaseNames[case_], ms(sum_ns_ / timed), ms(worst_ns_), missed_, frames_per_case_, ms(sub_ns_ / timed),
-                 submissions_);
-    sum_ns_ = worst_ns_ = sub_ns_ = 0;
-    missed_ = frame_ = 0;
+                 submissions_, gpu);
+    sum_ns_ = worst_ns_ = sub_ns_ = gpu_ns_ = gpu_worst_ns_ = 0;
+    missed_ = frame_ = gpu_frames_ = 0;
     if (++case_ == kCases) {
         std::snprintf(status_, sizeof status_, "bench done");
         mode_ = Mode::Show; // the line below comes next frame: one line per frame
@@ -61,6 +82,9 @@ void PresentationScene::bench_update() {
 }
 
 void PresentationScene::bench_draw() {
+    nnh::gfx3d::set_fog(Screen::Top, {}); // part A's cases: no fog, full saturation, the usual clear colour
+    nnh::gfx3d::set_saturation(Screen::Top, 1);
+    nnh::gfx::set_clear_color(Screen::Top, nnh::rgb(20, 24, 40));
     nnh::Camera3D cam;
     cam.position = {0, 0, 4};
     nnh::gfx3d::set_camera(Screen::Top, cam);
@@ -93,7 +117,14 @@ void PresentationScene::bench_draw() {
                          {.material = &sky, .group = background ? nnh::DrawGroup3D::Background : nnh::DrawGroup3D::World});
         break;
     }
-    case 5: pages_.draw(frame_ % PresentationPages::kPages, frame_); break;
+    case 5: pages_.draw(frame_ % PresentationPages::kPartAPages, frame_); break; // part A's five, as measured
+    case 6:
+    case 7: pages_.fog(frame_, case_ == 7, 1, true); break; // a backdrop: every pixel fogged in case 7
+    case 8: pages_.fog(frame_, false, 0.5f); break;
+    case 9: pages_.draw(PresentationPages::kPartAPages + frame_ % 2, frame_); break;
+    case 10: pages_.draw(PresentationPages::kPartAPages + 1, frame_); break; // grey
+    case 11: pages_.draw(PresentationPages::kPartAPages, frame_); break;     // fog
+    case 12: pages_.draw(PresentationPages::kPartAPages + frame_ / 30 % 2, frame_); break;
     default: break;
     }
     char line[64];

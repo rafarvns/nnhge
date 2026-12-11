@@ -15,14 +15,15 @@ Eyes make_eyes(const Camera3D& c, float slider) {
     Eyes e;
     e.eye[0].view = camera_view(c);
     e.eye[0].projection = camera_projection(c);
+    e.eye[0].near_plane = c.near_plane;
     const float half = stereo_separation(c, slider) * 0.5f;
     if (!(half > 0.0f)) return e;
     e.count = 2;
     const ComfortPair comfort = comfort_pair(c, slider);
     if (comfort.cut > 0.0f) {
         const float far_cap = c.far_plane * 0.999f; // a comfort depth past the far plane leaves an empty picture
-        e.eye[0].projection =
-            perspective(c.fov_y, 400.0f / 240.0f, comfort.cut < far_cap ? comfort.cut : far_cap, c.far_plane);
+        e.eye[0].near_plane = comfort.cut < far_cap ? comfort.cut : far_cap;
+        e.eye[0].projection = perspective(c.fov_y, 400.0f / 240.0f, e.eye[0].near_plane, c.far_plane);
     }
     e.eye[1] = e.eye[0];
     for (int i = 0; i < 2; ++i) {

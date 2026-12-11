@@ -78,6 +78,7 @@ void gfx3d::draw_billboard(Screen screen, const Billboard& b, const DrawOptions3
     d.near_fade = options.near_fade;
     d.fade_start = options.fade_start;
     d.fade_end = options.fade_end;
+    d.saturation = options.saturation;
     detail::BillboardRecord& r = g.billboards[g.billboard_count];
     r.position = b.position;
     r.size = b.size;

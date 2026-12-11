@@ -47,4 +47,16 @@ void pica_projection(const float core_projection[16], C3D_Mtx& out);
 /// Development: compares F × P with Mtx_PerspTilt and Mtx_OrthoTilt for other parameters.
 const char* tilt_self_test();
 
+/// fog_grey_3ds.cpp (spec 040 part B): a fogged pass's fog unit, table, colour and W-buffer depth map (nothing without
+/// fog).
+void fog_begin(const Pass3D& pass);
+/// The fog unit on or off for the next draws of a fogged pass (a material with fog = false).
+void fog_draw(bool on);
+/// Combiner stages 3–5 for saturation `s` (0..254) and the buffer mask 0x4; 255: stages 3–5 passing, no buffer writes.
+void grey_stages(int s);
+/// Only stage 5's constant (s), when stages 3–5 are already set.
+void grey_level(int s);
+/// Fog off, citro3d's default depth map, no buffer updates (when a pass changed them).
+void fog_grey_end();
+
 } // namespace nnh::platform::ctr

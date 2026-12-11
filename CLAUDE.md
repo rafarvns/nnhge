@@ -255,7 +255,13 @@ call order) with `Draw3D::depth = 1`; `near_fade`/`fade_start`/`fade_end` as a p
 spec 026's order bit for bit without them), the eye's loop in `pass_draws.cpp`; contract `mesh_create_dynamic`/
 `mesh_dynamic_vertices`/`mesh_dynamic_written`; `Stats3D::submissions`/`max_billboards`; self-check `02D1A0A8`
 ([api/gfx3d.md](docs/api/gfx3d.md#presentation), guide [models](docs/guides/models.md#presentation-patterns)). Part B
-(fog, saturation, D65) after its console spikes.
+(D65; implemented, console and Linux checks passed; pages `fog`, `grey`, script `tests/fog_grey.nnhs`): `gfx3d::set_fog`
+(`Fog3D`: linear start..end towards a colour, per screen; `Material3D::fog = false` opts out, background never
+fogged) through `Pass3D`'s fog fields and one 128-entry table (`engine/platforms/shared/raster3d/fog_table.*`) that
+the rasteriser reads as the fog unit does and the 3DS loads into it, the pass in W-buffer mode
+(`engine/platforms/3ds/src/fog_grey_3ds.cpp`); `set_saturation(screen, s)` and `DrawOptions3D::saturation` (−1 = the
+screen's) as `Draw3D::saturation` (a byte), Rec. 601 grey, combiner stages 3–5 with mask `0x4` on the 3DS; the
+rasteriser's order shading → saturation → fog → blend, both off = part A's bytes.
 Stereo comfort and 2D at a depth (spec 041 part A, implemented, console and Linux checks passed, the readout's
 cost over target; D66, D67, experimental; demo `examples/models` comfort page, RIGHT in the showcase): `<nnh/gfx3d.hpp>` —
 `view_depth`, `parallax` (runs `make_eyes`' projections: the per-eye `to_screen` difference bit for bit),
@@ -508,7 +514,8 @@ build/pc-debug/tools/nnh/nnh run ui [--pc] --script examples/ui/tests/check.nnhs
 build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/stereo.nnhs  # stereo: slider 1, both eyes, golden B3550D40
 build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/presentation.nnhs  # spec 040: self-check 02D1A0A8, probes mono + stereo, pages
 build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/presentation_bench.nnhs  # spec 040 costs (judged on the console)
-MODELS_SHOT=overlay NNH_EXIT_AFTER_FRAMES=40 NNH_SCREENSHOT=build/overlay.png build/pc-debug/examples/models/models.exe   # billboards|additive|overlay|nearfade|sky
+MODELS_SHOT=overlay NNH_EXIT_AFTER_FRAMES=40 NNH_SCREENSHOT=build/overlay.png build/pc-debug/examples/models/models.exe   # billboards|additive|overlay|nearfade|sky|fog|grey
+build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/fog_grey.nnhs   # spec 040 part B: fog and grey probes, both eyes
 build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/comfort.nnhs   # spec 041: self-check 84ADFF09, readout at the cut, anaglyph PNGs
 build/pc-debug/tools/nnh/nnh run models [--pc] --script examples/models/tests/comfort_bench.nnhs   # spec 041 costs (judged on the console; MODELS_BENCH_FRAMES)
 NNH_SIM_SLIDER=1 MODELS_SHOT=comfort NNH_EXIT_AFTER_FRAMES=130 NNH_SCREENSHOT=build/comfort.png build/pc-debug/examples/models/models.exe   # NNH_SIM_EYE=left|right|anaglyph
@@ -548,7 +555,7 @@ python -I scripts/docs_tool.py check                           # docs: broken li
 python -I scripts/docs_tool.py changelog --after 033           # a CHANGELOG draft (printed, never written)
 NNH_RELEASE_JOBS=6 sh scripts/release/make_all.sh --ref HEAD --out build/release-snap --snapshot   # every release asset locally
 cmake -DVERSION=1.0.0-rc.1 -P scripts/release/set_version.cmake   # the version bump (release commits only)
-scripts/check_release_strings.sh build/3ds-release/examples/hello/hello.elf   # Release has no debug strings
+scripts/check_release_strings.sh build/3ds-release/examples/hello/hello.3dsx  # Release has no debug strings (the .elf keeps DWARF names)
 ```
 
 Linux checks and libFuzzer run on the homelab build VM `nnhge-build` (VM 120, off by default; the

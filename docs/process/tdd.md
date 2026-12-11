@@ -65,6 +65,9 @@ NNH_TEST(press_is_reported_only_on_first_frame) {
 - Name: `behaviour_when_condition`, read as a sentence.
 - One behaviour per test. Arrange, act, check. No logic (loops, ifs) in tests unless it's table data.
 - Tests are deterministic: no real clock, no real files, seeded randomness.
+- Compare structs by field, never with `memcmp`, when they have padding: its bytes are whatever ran before, so the
+  test passes alone and fails in the suite's order (the fake's 2D items: `nnh_test::same_item` in
+  `tests/framework/draw_items.hpp`).
 
 ## What gets unit tests
 

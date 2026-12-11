@@ -38,10 +38,12 @@ void normal_matrix(const Mat4& m, float out[9]) {
     for (int i = 0; i < 9; ++i) out[i] = usable ? c[i] / det : (i % 4 == 0 ? 1.0f : 0.0f);
 }
 
-void apply_presentation(const DrawRecord& r, const float fade[4], platform::Draw3D& d) {
+void apply_presentation(const DrawRecord& r, const float fade[4], float screen_saturation, platform::Draw3D& d) {
     d.depth = record_group(r) == DrawGroup3D::World ? 0 : 1;
     for (int i = 0; i < 4; ++i) d.fade[i] = fade[i];
     if ((r.flags & kRecordFading) != 0 && d.material.alpha < 2) d.material.alpha = 2; // drawn blended while it fades
+    d.saturation = saturation_byte(r.saturation, screen_saturation); // part B (FR-11)
+    if (record_group(r) == DrawGroup3D::Background) d.material.fog = false; // part B: a background is never fogged
 }
 
 const Material3D& draw_material(const DrawRecord& r, const MeshRecord& mesh, int submesh) {
@@ -84,6 +86,7 @@ void resolve_material(const Material3D& m, Color tint, platform::Material3DGpu& 
     g.wrap_u = static_cast<std::uint8_t>(m.wrap_u);
     g.wrap_v = static_cast<std::uint8_t>(m.wrap_v);
     g.lit = m.lit, g.vertex_colors = m.vertex_colors, g.cull_back = m.cull_back;
+    g.fog = m.fog;
     g.texture = 0;
     if (m.texture.slot >= 0) {
         const TextureData* tex = gfx_state().textures.get(m.texture.slot, m.texture.generation);

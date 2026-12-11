@@ -82,6 +82,19 @@ uses them (UP in the showcase):
   instead of slicing them. A large surface (a floor, a wall) needs vertices about that far apart:
   `make_plane(40, 40, 32)` has 1.25-unit cells.
 - **The far end of rain or streaks**: `{.fade_start = 20, .fade_end = 30}` with a blended or additive material.
+- **Fog that hides the far plane** (part B): give the fog the clear colour and end it just before the far plane, so
+  scenery melts into the background instead of popping in:
+
+  ```cpp
+  const nnh::Color haze{190, 200, 220, 255};
+  nnh::gfx::set_clear_color(nnh::Screen::Top, haze);
+  nnh::gfx3d::set_fog(nnh::Screen::Top, {.enabled = true, .color = haze, .start = 0.3f * far, .end = 0.95f * far});
+  ```
+
+  A marker or a sky drawn in the world keeps its colour with `Material3D::fog = false`; background draws are never
+  fogged. Additive glows are fogged towards the fog colour too: opt them out or fade them by distance.
+- **The world grey, the hero in colour** (part B): `nnh::gfx3d::set_saturation(nnh::Screen::Top, 0)` and
+  `{.saturation = 1}` on the hero's draws. Tween the screen's factor for a "flashback" fade to grey.
 
 A draw that can fade is drawn blended that frame (sorted, no depth write, a cut-out loses its alpha test): keep fading
 meshes convex.

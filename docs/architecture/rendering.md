@@ -55,6 +55,13 @@ only mesh and 3D entry points link: a 2D-only game links no 3D code (its cost: t
   order and writes their quads once (before the first eye) into a **dynamic mesh** — a platform vertex buffer core
   rewrites every frame (`mesh_create_dynamic` / `mesh_dynamic_vertices` / `mesh_dynamic_written`; two, alternated by
   frame so the GPU never reads one being written) — each run one platform draw. `AlphaMode::Add` is blend mode 3.
+- **Fog and saturation (spec 040 part B, D65)**: a record also holds its saturation (104 bytes). The pass carries the
+  screen's fog (`Pass3D::fog`, its colour and range, the planes of the eye's projection: spec 041's comfort depth is the near
+  plane when it moves it) and each draw its material's `fog` flag (false
+  for background draws) and its saturation byte (`Draw3D::saturation`, the draw's or the screen's). Both backends build
+  the same 128-entry table from the pass (`engine/platforms/shared/raster3d/fog_table.cpp`): the rasteriser saturates
+  the 8-bit colour after shading, then fogs it by the table at the pixel's view depth, then blends; the 3DS uses the fog
+  unit with the pass in W-buffer mode and combiner stages 3–5 (`fog_grey_3ds.cpp`). Off, the pass is spec 040 part A's.
 - **Stereo (026b, FR-14/FR-15)**: core reads `system::stereo_slider()` and, when it is above 0 with a perspective camera
   whose stereo is on, makes two eyes (`gfx3d/eye_setup.cpp`: the view moved by ∓separation/2 along the camera's right,
   an off-axis projection that keeps the focal plane on the same pixels). Culling runs once with both eyes' frusta (a

@@ -3,7 +3,9 @@
 // the lights set; each draw sets its matrices, the rest of its state (attribute layout with its fixed values, vertex
 // buffer, uv decode and colour scale, texture, combiners, lighting, culling, alpha test or blending) only when it
 // changes (pass_cache3d.hpp; the optimisation round of 026a: citro3d resends what it is given), and draws its index
-// range; end_3d restores every texture parameter it touched and the 2D state.
+// range; end_3d restores every texture parameter it touched and the 2D state. Spec 040 part B (fog_grey_3ds.cpp): a
+// fogged pass in W-buffer mode with the fog unit switched per material, saturation in combiner stages 3–5 while a
+// draw's s is under 255.
 
 #include <3ds.h>
 #include <citro2d.h>
@@ -23,6 +25,9 @@ struct PassState {
     int alpha = -1;
     int cutoff = -1;
     int depth = -1;           ///< spec 040: the depth mode last set
+    bool fog_pass = false;    ///< part B: the pass has fog
+    int fog = -1;             ///< part B: the fog unit's state last set (1 on, 0 off)
+    int grey = 255;           ///< part B: stages 3–5's saturation (255 = passing)
     std::uint8_t flags = 0xFF; ///< attribute layout in use
     C3D_Tex* touched[kMaxTouched]; ///< textures whose filter/wrap we changed, and their parameters
     u32 saved[kMaxTouched];
@@ -93,7 +98,7 @@ void blend_and_depth(int alpha, int depth) {
 
 void material_state(const Material3DGpu& m, std::uint8_t depth) {
     const int mode = (m.texture != 0 ? 1 : 0) | (m.lit ? 2 : 0);
-    if (mode != g.mode) combiners(m.texture != 0, m.lit), g.mode = mode;
+    if (mode != g.mode) combiners(m.texture != 0, m.lit), g.mode = mode, g.grey = 255; // stages 3–5 passing again
     if (m.texture != 0) bind_texture(m.texture, m);
     ctr::lights3d_material(m);
     const int cull = m.cull_back ? 1 : 0;
@@ -125,6 +130,8 @@ void begin_3d(Screen screen, const Pass3D& pass) {
     C3D_FVUnifMtx4x4(GPU_VERTEX_SHADER, s.projection, &projection);
     ctr::lights3d_begin(pass);
     g = PassState{};
+    ctr::fog_begin(pass); // part B: nothing without fog
+    g.fog_pass = pass.fog, g.fog = pass.fog ? 1 : -1;
 }
 
 void draw_3d(const Draw3D& d) {
@@ -165,6 +172,12 @@ void draw_3d(const Draw3D& d) {
         C3D_FVUnifSet(GPU_VERTEX_SHADER, s.fade, d.fade[0], d.fade[1], d.fade[2], d.fade[3]); // spec 040
     }
     material_state(m, d.depth);
+    if (d.saturation != g.grey) { // part B: only stage 5's constant when stages 3–5 are already set
+        if (d.saturation < 255 && g.grey < 255) ctr::grey_level(d.saturation);
+        else ctr::grey_stages(d.saturation);
+        g.grey = d.saturation;
+    }
+    if (g.fog_pass && (m.fog ? 1 : 0) != g.fog) ctr::fog_draw(m.fog), g.fog = m.fog ? 1 : 0;
     C3D_DrawElements(GPU_TRIANGLES, static_cast<int>(d.index_count), C3D_UNSIGNED_SHORT,
                      mesh->indices + d.first_index);
 }
@@ -175,6 +188,7 @@ void end_3d() {
     ctr::lights3d_end();
     C3D_AlphaTest(false, GPU_ALWAYS, 0);
     C3D_CullFace(GPU_CULL_NONE);
+    ctr::fog_grey_end(); // part B: citro3d's defaults again (fog off, Z-buffer, no buffer updates)
     for (int i = 0; i < 6; ++i) C3D_TexEnvInit(C3D_GetTexEnv(i));
     ctr::restore_2d_state(); // citro2d's shader, attributes, buffers and combiners, the blending, depth off
     ctr::context().current_target = nullptr;

@@ -9,6 +9,7 @@ add_library(nnh_platform_3ds STATIC
     src/draw2d_3ds.cpp
     src/draw_tiles_3ds.cpp
     src/eyes_3ds.cpp
+    src/fog_grey_3ds.cpp
     src/float_env_3ds.cpp
     src/hbldr_args.cpp
     src/input_3ds.cpp
@@ -36,6 +37,7 @@ add_library(nnh_platform_3ds STATIC
     src/video3d_3ds.cpp
     ../shared/read_ahead_ring.cpp # the read-ahead ring (D75), tested on the host with the fake platform
     ../shared/stdio_fs.cpp
+    ../shared/raster3d/fog_table.cpp # the fog table the simulator uses too (spec 040 part B)
     ../shared/raster3d/light_tables.cpp # the lighting tables the simulator uses too (spec 026)
 )
 add_library(nnh::platform_3ds ALIAS nnh_platform_3ds)
@@ -43,7 +45,8 @@ target_include_directories(nnh_platform_3ds PUBLIC include PRIVATE ../shared)
 # Extension headers <nnh/3ds/...> check this to refuse non-3DS builds.
 target_compile_definitions(nnh_platform_3ds PUBLIC NNH_PLATFORM_3DS)
 target_include_directories(nnh_platform_3ds PRIVATE ../shared/raster3d)
-set_source_files_properties(../shared/raster3d/light_tables.cpp PROPERTIES COMPILE_OPTIONS -ffp-contract=off)
+set_source_files_properties(../shared/raster3d/light_tables.cpp ../shared/raster3d/fog_table.cpp PROPERTIES
+                            COMPILE_OPTIONS -ffp-contract=off)
 # The 3D mesh shader (spec 026): PICA200 assembly built by devkitPro's picasso and embedded with bin2s; only
 # video3d_3ds.cpp references it, so a 2D game links none of it.
 ctr_add_shader_library(nnh_mesh3d_shader shaders/mesh3d.v.pica)

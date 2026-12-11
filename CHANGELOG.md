@@ -173,7 +173,7 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
   `Material3D::fog = false` opts a material out, background draws are never fogged, opaque draws stay opaque) and a
   screen's saturation with a per-draw override (`gfx3d::set_saturation`, `saturation`, `DrawOptions3D::saturation`:
   "the world grey, the ship in colour") ([gfx3d.md](docs/api/gfx3d.md#fog-and-saturation); spec
-  [040](specs/040-3d-presentation/spec.md) part B; console checks pending).
+  [040](specs/040-3d-presentation/spec.md) part B; console checks passed).
 - Stereo comfort and 2D at a depth: the numbers of stereo (`gfx3d::parallax`, `depth_at_parallax`, `view_depth`,
   `pixels_per_unit`, `visible_size`, `set_stereo_intent`, `comfort_depth`), comfort limits the engine keeps
   (`StereoSettings::max_pop_out`, `max_behind`, `comfort_fade`), a top layer at a view depth (`gfx3d::set_layer_depth`),

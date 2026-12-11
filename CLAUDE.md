@@ -255,7 +255,7 @@ call order) with `Draw3D::depth = 1`; `near_fade`/`fade_start`/`fade_end` as a p
 spec 026's order bit for bit without them), the eye's loop in `pass_draws.cpp`; contract `mesh_create_dynamic`/
 `mesh_dynamic_vertices`/`mesh_dynamic_written`; `Stats3D::submissions`/`max_billboards`; self-check `02D1A0A8`
 ([api/gfx3d.md](docs/api/gfx3d.md#presentation), guide [models](docs/guides/models.md#presentation-patterns)). Part B
-(D65; implemented, console checks pending; pages `fog`, `grey`, script `tests/fog_grey.nnhs`): `gfx3d::set_fog`
+(D65; implemented, console and Linux checks passed; pages `fog`, `grey`, script `tests/fog_grey.nnhs`): `gfx3d::set_fog`
 (`Fog3D`: linear start..end towards a colour, per screen; `Material3D::fog = false` opts out, background never
 fogged) through `Pass3D`'s fog fields and one 128-entry table (`engine/platforms/shared/raster3d/fog_table.*`) that
 the rasteriser reads as the fog unit does and the 3DS loads into it, the pass in W-buffer mode

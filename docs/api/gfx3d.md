@@ -417,12 +417,27 @@ Spec 041 (stereo comfort, AC-9), measured on an Old 3DS XL in a Development buil
 time for 256 items; the readout over 64 draws costs 0.119 ms, over the spec's 0.05 ms target. The maintainer accepted
 these measured numbers as their budgets (2026-12-09).
 
-Spec 040 part B (fog and saturation, AC-10's "fog on a full screen adds under 0.3 ms"): pending the console run of
-`presentation_bench.nnhs`, whose cases `fog page without fog` and `fog full screen` (the fog page with an opaque backdrop
-that fills the screen, without and with fog: every pixel fogged, the difference is the fog's cost), `saturation every
-draw` (the same page without fog at the screen's saturation 0.5: every draw through three more combiner stages) and
-`fog and grey pages` give the numbers to write here with their date; the cases appended after them — `grey page`, `fog
-page` (as shown, no backdrop) and `fog and grey pages every 30 frames` — tell a page over the frame from a cost of
-swapping pages, and each line ends with the GPU's busy time per frame (`gpu <avg> worst <ms>` from
-`profile::frame_parts()`, `gpu -` where it isn't measured). The
-pictures' probes (AC-5, AC-6) are `examples/models/tests/fog_grey.nnhs`.
+Spec 040 part B (fog and saturation, AC-10), measured on an Old 3DS XL in a Development build on 2026-12-11 with
+`examples/models/tests/presentation_bench.nnhs` (600 frames a case; `sub` as above; `gpu` = the GPU's busy time per
+frame from `profile::frame_parts()`, average / worst). Every case averaged 16.71 ms a frame. Part A's cases, run again
+the same day, gave the same picture (mono `pages` 9/600 missed, stereo 71/600; GPU 1.9–2.6 ms mono, 3.3–4.9 ms
+stereo).
+
+| Case (bench line) | Mono: missed, sub, gpu | Stereo: missed, sub, gpu | Submissions |
+|-------------------|------------------------|--------------------------|-------------|
+| `fog page without fog` (backdrop) | 0/600, 1.888 ms, 2.83 / 3.29 ms | 0/600, 3.154 ms, 5.07 / 5.64 ms | 26 |
+| `fog full screen` (the same, fogged) | 0/600, 1.892 ms, 2.83 / 3.19 ms | 0/600, 3.183 ms, 5.07 / 5.67 ms | 26 |
+| `saturation every draw` | 0/600, 1.884 ms, 2.33 / 2.69 ms | 0/600, 3.150 ms, 4.08 / 4.56 ms | 25 |
+| `fog and grey pages` (swapped every frame) | 10/600, 1.641 ms, 2.17 / 2.65 ms | 293/600, 2.671 ms, 3.73 / 4.63 ms | 11 |
+| `grey page` | 0/600, 1.380 ms, 1.97 / 2.31 ms | 0/600, 2.160 ms, 3.37 / 4.08 ms | 11 |
+| `fog page` | 0/600, 1.827 ms, 2.33 / 2.76 ms | 0/600, 3.059 ms, 4.06 / 4.61 ms | 25 |
+| `fog and grey pages every 30 frames` | 0/600, 1.708 ms, 2.16 ms avg | 8/600, 2.779 ms, 3.73 ms avg | 11 |
+
+(The last case's worst GPU time was cut off in the console's log.) Fog on a full screen adds 0.004 ms of submit time
+in mono and 0.03 ms in stereo and no GPU time: AC-10's "under 0.3 ms" is met. Saturation on every draw is below what
+the bench can tell (its case is the fog page without the backdrop, so its GPU time is lower). Each page alone holds
+60 Hz in mono and stereo, the GPU busy at most 5.7 of 16.7 ms. The misses come only from swapping the whole scene every
+frame — part A's `pages` too — and are not GPU time: 293/600 in stereo for the fog and grey pages, 8/600 when they swap
+every 30 frames (under half a frame per swap). No per-swap cost was found in the backend; the cause is open (a note for
+the maintainer). Recorded as measured, not as a budget miss of fog or saturation: a game turns grey or fog on and off
+rarely. The pictures' probes (AC-5, AC-6) are `examples/models/tests/fog_grey.nnhs`, passed on the console the same day.

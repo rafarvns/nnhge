@@ -146,16 +146,18 @@ tests unchanged and green; `python -I scripts/docs_tool.py check`.
   `sound_reload_keeps_a_replaced_channel_voice_quiet`, `channel_negative_cut_fade_asserts_or_cuts`, `code_of` in the
   facts tests); four nits left for the maintainer
 
-## Stage 9 — console checks (T9.1 done, T9.2 pending)
+## Stage 9 — console checks (done)
 
 - [x] **T9.1** `nnh run audio --script examples/audio/tests/speech.nnhs` on the Old 3DS XL (Development): `nnh: PASS`
   (2026-12-09; the pause held at 0.264 s, 10 ms after the call);
   by ear, yes or no: the duck is smooth, the cut between two lines does not click — covers AC-11, AC-12
-- [ ] **T9.2** `nnh run audio --script examples/audio/tests/bench.nnhs`: the 60 Hz verdict with the memory track,
+- [x] **T9.2** `nnh run audio --script examples/audio/tests/bench.nnhs`: the 60 Hz verdict with the memory track,
   three voices and both ducks moving; the `"audio mix"` cost (< 0.05 ms target; the budget is set from it); the
   streamed costs per format and the memory each saves, written into `docs/api/audio.md` with the date — covers
-  AC-12, AC-13. **Pending:** the 2026-12-09 runs fail on the `mix` and `memory` cases (1 frame of 600 missed each;
-  `"audio mix"` 25.4 µs, memory music 60.1 µs, written into `audio.md`); the streamed cases wait for the streaming fix
+  AC-12, AC-13. **Passed** on the Old 3DS XL (Development, 2026-12-09, with D75's read-ahead, commit `2ac6dd1f`):
+  every case 0 display slots lost, `"audio mix"` 24.4 µs, memory music 64.7 µs, the streamed costs per format in
+  `audio.md`'s "Costs". The earlier "1 frame of 600" in `mix` and `memory` was the first run's rule (any frame over
+  17.5 ms counted, so normal jitter did); the bench now counts lost display slots by spec 038's `FrameMeter`
 
 ## Part B (later)
 

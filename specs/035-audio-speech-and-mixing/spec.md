@@ -1,8 +1,9 @@
 # Spec 035: Audio for speech and mixing
 
-Status: **part A implemented; console: `speech.nnhs` passed on the Old 3DS XL (2026-12-09); the bench (`bench.nnhs`: AC-12's 60 Hz verdict, AC-13's streamed-music costs) pending** (2026-12-07: built, independently
-[reviewed](../../docs/reviews/2026-12-07-spec-035.md) and checked on the PC and Linux; the bench's `mix` and `memory`
-cases miss 1 frame of 600 on the console and streamed music is being fixed on its own branch); part B (the build side) later. Approved 2026-12-07 (the maintainer approved specs 035–042 together
+Status: **part A implemented, console and Linux checks passed, budgets set** (2026-12-07: built, independently
+[reviewed](../../docs/reviews/2026-12-07-spec-035.md) and checked on the PC and Linux; on the Old 3DS XL `speech.nnhs`
+and the bench `bench.nnhs` (AC-12, AC-13: every case 0 slots lost, with D75's read-ahead) passed 2026-12-09, the costs in
+[audio.md](../../docs/api/audio.md#costs)); part B (the build side) later. Approved 2026-12-07 (the maintainer approved specs 035–042 together
 and delegated the order and the open questions); the twelve open questions decided the same day, with the
 [plan](plan.md) (D60, D61) and the [tasks](tasks.md)
 Author: NNHGE maintainers · Date: 2026-12-07
@@ -319,5 +320,5 @@ cheap to change):
 7. **New build keywords are stable from their first release** (Q12); the same answer is meant for specs 038, 041
    and 042.
 8. **On the console:** `examples/audio/tests/speech.nnhs` passed (Old 3DS XL, 2026-12-09; by ear, a smooth duck and
-   no click, is your yes/no). **Still pending:** `bench.nnhs` (its `mix` and `memory` cases miss 1 frame of 600; the
-   `"audio mix"` scope measured 25.4 µs) and the streamed-music costs per format, after the streaming fix.
+   no click, is your yes/no). `bench.nnhs` passed the same day with D75's read-ahead (every case 0 slots lost;
+   `"audio mix"` 24.4 µs; the streamed-music costs per format in `docs/api/audio.md`'s "Costs").

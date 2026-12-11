@@ -1,6 +1,6 @@
 # Plan 035: Audio for speech and mixing
 
-Status: approved 2026-12-07 (written under the maintainer's delegation of specs 035–042; decisions D60, D61); **part A implemented; console: `speech.nnhs` passed on the Old 3DS XL (2026-12-09); the bench (`bench.nnhs`: AC-12's 60 Hz verdict, AC-13's streamed-music costs) pending**
+Status: approved 2026-12-07 (written under the maintainer's delegation of specs 035–042; decisions D60, D61); **part A implemented, console and Linux checks passed, budgets set** (`speech.nnhs` and `bench.nnhs` passed on the Old 3DS XL 2026-12-09)
 Spec: [spec.md](spec.md) · Tasks: [tasks.md](tasks.md)
 
 **Part A** (FR-1 to FR-12, FR-16) is the mixer at run time and is built now. **Part B** (FR-13 to FR-15) is the build
@@ -317,7 +317,7 @@ console. Nothing in part A's API changes for it: `SoundInfo::bytes` then reports
 | FR-12 | `test_mixer_alloc.cpp`: 600 frames, 0 `operator new` calls, no `nnh::mem` growth; spec 008's tests unchanged; the `pc-release` `hello` symbol list has no new audio symbol (a game without audio) |
 | FR-16 | `test_sound_facts.cpp`: the bytes form without `nnh::init()`; part B adds the comparison with the build's printed lines (AC-8's last sentence, AC-9) |
 | AC-11 | `examples/audio/tests/speech.nnhs` in the simulator and on the Old 3DS XL (`nnh: PASS`, 2026-12-09) |
-| AC-12, AC-13 | `examples/audio/tests/bench.nnhs` on the Old 3DS XL: still failing (2026-12-09: `mix` and `memory` miss 1 frame of 600; streamed music being fixed); the numbers go into `docs/api/audio.md`'s "Costs" with the case and the date |
+| AC-12, AC-13 | `examples/audio/tests/bench.nnhs` on the Old 3DS XL: passed (2026-12-09, with D75's read-ahead: every case 0 slots lost); the numbers are in `docs/api/audio.md`'s "Costs" with the case and the date |
 
 Goldens: no example golden changes. The mixer page of `examples/audio` keeps its behaviour (AC-8): the default
 `AUDIO_DEMO` is that page, its screenshot is compared before and after.
@@ -392,7 +392,7 @@ pc-release 364/364, `3ds-release` and `3ds-dev` without a warning; Linux `final`
 
 **Numbers (PC simulator, Debug, 2026-12-07; `bench.nnhs`, not judged in Debug):** `mix` scope 3.2 µs per frame (ducks
 moving, three voices); `"audio music"` per frame: streamed Ogg 32 kHz 120 µs, WAV 32 kHz 22 µs, Ogg 16 kHz 58 µs, the
-track from memory 2–3 µs. The console numbers: `speech.nnhs` passed; the bench is pending (stage 9, T9.2).
+track from memory 2–3 µs. The console numbers: `speech.nnhs` and the bench passed (2026-12-09, stage 9; the bench's numbers in `audio.md`'s "Costs").
 
 ## Constitution Check (after design)
 

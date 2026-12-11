@@ -85,7 +85,7 @@ assets), `audio::play` voices with volume/pan/pitch/priority, groups and master,
 vendored `third_party/stb_vorbis`; PC output via SDL 3 + a software mixer, 3DS via ndsp (streamed tracks read ahead by a platform thread, D75,
 console checks passed: contract `asset_read_ahead`, pure ring `engine/platforms/shared/read_ahead_ring.*`); demo
 `examples/audio` ([api/audio.md](docs/api/audio.md)).
-Audio for speech and mixing (spec 035 part A, implemented, Linux checks passed, `speech.nnhs` passed on the console, **the console bench pending**; D60;
+Audio for speech and mixing (spec 035 part A, implemented, console and Linux checks passed, budgets set; D60;
 experimental parts of `<nnh/audio.hpp>`; demo `examples/audio`'s speech page): `AudioGroup::Interface`
 (`kAudioGroupCount` 4); a duck factor per group apart from its volume (voice × group × duck × master) — `audio::duck`/
 `release_duck`/`duck_level` and rules `duck_while(sounding, target, Duck)`/`stop_ducking` (≤ `kMaxDuckRules` 4, by

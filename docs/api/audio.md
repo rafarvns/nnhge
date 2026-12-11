@@ -340,13 +340,12 @@ run while the main thread works or waits for the display.
 What memory saves: a track from memory costs its decoded size (`sound_info(path).bytes`; the example's 12 s stereo
 32 kHz track takes 1,536,000 bytes) instead of an Ogg decoder's ~256 KB while it plays. The first game's evidence on
 an Old 3DS XL (spec 035, constraint II): streamed Ogg 32 kHz missed 98 vsyncs in 600 frames, WAV 32 kHz 220, Ogg
-16 kHz 93; the same stage ran at 60 Hz with its three tracks in memory. On the console the bench still
-fails: its judged `mix` and `memory` cases miss 1 frame of 600, and streamed music cost milliseconds a frame there
-(the [streaming review](../reviews/2026-12-09-music-streaming-cost.md)). D74 (fewer reads, a frame's worth of decoding
-per frame) is in; the streamed rows and the budgets wait for its console run. The first one (2026-12-09, commit
-c4a2b3c) counted frames over 17.5 ms as missed, so the jitter of frames averaging 16.71 ms counted too; the bench now
-counts lost display slots. That run's worst `audio decode` frames (Ogg 32 kHz 13.93 ms, preloaded 7.77, Ogg 16 kHz
-10.66) came away from the loop; the `audio fills:` line tells whether the low-queue rule decoded them.
+16 kHz 93; the same stage ran at 60 Hz with its three tracks in memory. History of the bench on the console (the
+[streaming review](../reviews/2026-12-09-music-streaming-cost.md)): its first run (2026-12-09, commit c4a2b3c) counted
+frames over 17.5 ms as missed, so the jitter of frames averaging 16.71 ms made `mix` and `memory` "miss 1 frame of 600";
+the bench now counts lost display slots. That run's worst `audio decode` frames (Ogg 32 kHz 13.93 ms, preloaded 7.77,
+Ogg 16 kHz 10.66) came away from the loop. D74 (fewer reads, a frame's worth of decoding per frame) and D75 (the
+read-ahead) followed, and the run of the table above passed every case.
 
 ## Events
 

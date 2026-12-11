@@ -488,7 +488,8 @@ from the `devkitpro/devkitarm` image, uploads `.3dsx`). Job ids must start with 
 12 (glibc 2.36), and the prebuilt `makerom` and `bannertool` that make the `.cia` files and banners
 ([nnh_fetch_ctr_tools.cmake](../../cmake/nnh_fetch_ctr_tools.cmake)) need glibc 2.38, so `audio.bnr` and
 `nnh-link.bnr` fail inside it. `ci.yml`'s `nintendo-3ds` and `release.yml`'s `three-ds` run on `ubuntu-24.04` and copy
-`/opt/devkitpro` out of the pinned image (`docker create` + `docker cp`, as on the build VM), then set `DEVKITPRO` and
+`/opt/devkitpro` out of the pinned image (`docker create` + `docker export | tar`, as on the build VM; `docker cp` refuses a pacman link that points out of
+the folder), then set `DEVKITPRO` and
 `DEVKITARM`. `check_workflows.sh` refuses a `container: devkitpro/...` line.
 
 **The devkitPro image is pinned by digest** (spec 034 FR-26), the same in `ci.yml` and `release.yml`:

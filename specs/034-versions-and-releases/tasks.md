@@ -253,7 +253,9 @@ Every stage runs from `releasing.md`; each public step is marked **(OK)**.
   SDL3 dependencies) and `three-ds` failed (`audio.bnr`, `nnh-link.bnr`: the image's glibc 2.36 can't run the prebuilt
   `bannertool`/`makerom`, which need 2.38; the 3DS jobs of both workflows now copy `/opt/devkitpro` out of the pinned
   image on `ubuntu-24.04`, and `check_workflows.sh` refuses a devkitPro `container:`, tested first in
-  `test_workflows.sh`)
+  `test_workflows.sh`). Lessons from the reruns: a dry run of a changed workflow starts with `gh workflow run
+  release.yml --ref <branch>` (without it GitHub runs the default branch's file on the given ref); `docker cp` refuses
+  a pacman link in `/opt/devkitpro` that points out of the folder, so the copy is `docker export | tar`
 
 ## R2: preparing `v1.0.0-rc.1`
 

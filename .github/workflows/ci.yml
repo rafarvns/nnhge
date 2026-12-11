@@ -65,7 +65,7 @@ jobs:
       - name: devkitPro from the pinned image; build tools
         run: |
           docker create --name dkp "$DKP_IMAGE" > /dev/null
-          sudo docker cp dkp:/opt/devkitpro /opt/
+          docker export dkp | sudo tar -x -C / opt/devkitpro # docker cp refuses its links that point out of the folder
           docker rm dkp > /dev/null
           { echo "DEVKITPRO=/opt/devkitpro"; echo "DEVKITARM=/opt/devkitpro/devkitARM"; } >> "$GITHUB_ENV"
           echo "/opt/devkitpro/tools/bin" >> "$GITHUB_PATH"

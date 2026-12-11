@@ -206,6 +206,17 @@ Spec 004, [rendering.md](../architecture/rendering.md). Files: `texture_3ds.cpp`
   first `begin_3d` and `mesh_dynamic_written` flushes them from the data cache (`GSPGPU_FlushDataCache`); two meshes
   alternate by frame, so one is never written while the GPU may read it. A missing flush would show last frame's quads
   on the console only: the `billboards` page moves every frame to show it.
+- **Fog and grey, proved on the console for spec 040 part B (T8.4/T8.5, 2026-12-11)**; the spike code stays on branch
+  `spike/040-fog-grey`. Fog: `FogLut_FromArray` of a table core-side code computes, `C3D_FogGasMode(GPU_FOG,
+  GPU_PLAIN_DENSITY, true)` (z-flip), `C3D_FogColor` (`0x00BBGGRR`), `C3D_FogLutBind`, and the pass in W-buffer mode
+  `C3D_DepthMap(false, −1/near, 0)`: the engine's PICA projection gives `z = −near·(far − d)/(far − near)`, so the depth
+  is `(far − d)/(far − near)` (linear, 1 at the near plane: the reversed `GREATER` test and the 0 clear hold) and the fog
+  index `(1 − depth)·128` is linear in `d`; every probe came within 1 of the expected colour, while the default Z-buffer
+  depth puts every probe past the table's end. Grey: stage 3 `MULTIPLY_ADD(previous, 128, 128)`, stage 4 `DOT3_RGB`
+  with the constant `(166, 202, 142)` (weights 77/149/29 of 255), stage 5 `INTERPOLATE(PREVIOUS_BUFFER, PREVIOUS,
+  constant alpha = s)` with `C3D_TexEnvBufUpdate(C3D_RGB, 0x4)`: a stage's buffer write is read two stages later, so
+  mask `0x4` keeps stage 2's lit colour (exact at s = 255, within 2 of the reference at 0 and 128). Put back citro3d's
+  defaults (no fog, `C3D_DepthMap(true, −1, 0)`, no buffer updates) before citro2d draws.
 - **Never delete a render target inside citro3d's frame**: `C3D_RenderTargetDelete` there is a `svcBreak` (the console
   freezes). At exit core has already waited for the GPU through `finish_frames`, which leaves citro3d inside an empty
   frame, so `video3d_shutdown` deletes no target: `C3D_Fini` frees them all after `shutdown()` closes that frame.

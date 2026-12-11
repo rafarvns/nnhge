@@ -188,11 +188,12 @@ in Debug/Development and records nothing (or clamps) in Release.
 
 ## Presentation
 
-Spec 040 part A (experimental; [decision D64](../architecture/decisions.md)): small options that make a 3D world look
-right. Each is off by default; with none used a frame records, orders and submits exactly as before. Demo:
+Spec 040 (experimental; [decisions D64 and D65](../architecture/decisions.md)): small options that make a 3D world
+look right. Each is off by default; with none used a frame records, orders and submits exactly as before. Demo:
 `examples/models` presentation page (UP in the showcase), guide [models](../guides/models.md#presentation-patterns).
-Console checks passed on an Old 3DS XL (2026-12-08: `presentation.nnhs`, probes mono and stereo, self-check
-`02D1A0A8`); the costs are under [Costs](#costs); fog and saturation are part B, after their console spikes.
+Part A (groups, additive, fades, billboards) passed its console checks on an Old 3DS XL (2026-12-08: `presentation.nnhs`,
+probes mono and stereo, self-check `02D1A0A8`); the costs are under [Costs](#costs). Part B ([fog and
+saturation](#fog-and-saturation)) is implemented; its console checks are pending.
 
 ### Draw groups
 
@@ -265,6 +266,37 @@ and 6 indices).
 For a game's own lit or shaped quad: `make_quad()` ([mesh.md](mesh.md#making-meshes)) and
 `facing_rotation(camera, position, facing, axis)`, the rotation that turns it as `draw_billboard` would.
 
+### Fog and saturation
+
+Spec 040 part B ([D65](../architecture/decisions.md)):
+
+```cpp
+nnh::gfx::set_clear_color(Screen::Top, haze);                       // fog matched to the clear colour
+nnh::gfx3d::set_fog(Screen::Top, {.enabled = true, .color = haze, .start = 20, .end = 60});
+nnh::gfx3d::set_saturation(Screen::Top, 0);                         // the world grey ...
+nnh::gfx3d::draw(Screen::Top, ship, ship_pose, {.saturation = 1});  // ... the ship in colour
+```
+
+- **Fog** (`Fog3D`, `set_fog(screen, fog)`, `fog(screen)`): each pixel is mixed towards `color` by its **view depth**:
+  its own colour up to `start`, the fog colour from `end` on, linear between — lit and unlit, opaque, cut-out, blended
+  and additive alike (additive glows fog towards the fog colour too: give them `fog = false` or a distance fade). An
+  opaque draw stays opaque: fog adds no sorting. A material with **`Material3D::fog = false`** is never fogged (a
+  marker, a sky that isn't a background draw); **background draws are never fogged**. The fog's range is read
+  through a 128-entry table over the camera's planes (`near`..`far`), so a fog that ends far before the far plane uses
+  few entries: keep `far_plane` near where the fog ends. Off by default (`enabled = false` costs nothing).
+  `end ≤ start` or a value not finite asserts and keeps the previous fog.
+- **Saturation** (`set_saturation(screen, 0..1)`, `DrawOptions3D::saturation`): after lighting and texturing, before
+  the fog and blending, a draw's colour is mixed towards its grey — `grey = (77 r + 150 g + 29 b + 128) / 256`, then
+  `grey + s·(colour − grey)` in 8-bit steps (s as `round(s × 255)`). The screen's factor (1 by default) applies to every
+  draw whose own `saturation` is −1 (the default); a draw's value 0..1 overrides it. Outside 0..1 (other than −1) or
+  not finite asserts (the draw records nothing in Release; `set_saturation` keeps the previous value). A billboard
+  batch shares one saturation (a different one starts a new batch).
+
+On the console the fog is the GPU's fog unit with the engine's table and the pass's depth in W-buffer mode while fog
+is on (linear in depth, so the table's entries are evenly spread); saturation takes three more texture-combiner stages
+for draws below 1 (draws at 1 keep three stages). The simulator computes the same table, read the same way, per pixel.
+Neither adds a shader instruction; see [Costs](#costs) for what they cost.
+
 ### How the options combine
 
 | Option | World | Background | Overlay | Billboard (any group) |
@@ -272,6 +304,8 @@ For a game's own lit or shaped quad: `make_quad()` ([mesh.md](mesh.md#making-mes
 | Culling | yes | never | yes | yes (its sphere) |
 | Near and distance fades | yes | asserts | yes | yes, by its world depth (also sized in pixels) |
 | Additive | with the blended draws | drawn first anyway, no depth | in call order | as its group |
+| Fog | unless `Material3D::fog = false` | never | unless the material opts out | as its group |
+| Saturation | the draw's, else the screen's | the same | the same | the same |
 | Stereo | its depth's parallax | infinity's parallax | its depth's parallax | flat at its position's depth |
 
 `stats().submissions`: the platform draws of the frame's first picture — one per drawn submesh, one per billboard
@@ -320,6 +354,8 @@ the console's are close: probes at least 2 px from an edge within ±2 per channe
 (blended), ±10 (lit) — proposed values, confirmed by the first console run. Spec 040 (passed on the Old 3DS XL, 2026-12-08):
 additive ±3, faded pixels ±6 (the PICA200's 24-bit vertex floats), the rest as above. `facing_rotation` and the
 billboards' placement are pure core math: the same bits everywhere (the presentation page's self-check `02D1A0A8`).
+Part B: fogged pixels ±3 of the fog unit's model (the console's spike came within 1: 2026-12-11); saturated pixels ±3
+of the reference applied to the same draw's colour at saturation 1 (the spike: within 2).
 
 ## Costs
 
@@ -379,3 +415,9 @@ Spec 041 (stereo comfort, AC-9), measured on an Old 3DS XL in a Development buil
 2D at a depth adds no submission and no frame time (both 16.71 ms a frame on average) but about 0.46 ms of submit
 time for 256 items; the readout over 64 draws costs 0.119 ms, over the spec's 0.05 ms target. The maintainer accepted
 these measured numbers as their budgets (2026-12-09).
+
+Spec 040 part B (fog and saturation, AC-10's "fog on a full screen adds under 0.3 ms"): pending the console run of
+`presentation_bench.nnhs`, whose cases `fog page without fog`, `fog full screen` (the same page with fog: the difference
+is the fog's cost), `saturation every draw` (the same page without fog at the screen's saturation 0.5: every draw
+through three more combiner stages) and `fog and grey pages` give the numbers to write here with their date. The
+pictures' probes (AC-5, AC-6) are `examples/models/tests/fog_grey.nnhs`.

@@ -70,6 +70,7 @@ Example: 6 100 vertices × 20 B + 36 000 indices × 2 B ≈ 194 KB.
 | `lit` | true | false: the surface colour as is |
 | `vertex_colors` | true | multiply the mesh's vertex colours (white when it has none) |
 | `cull_back` | true | skip triangles facing away |
+| `fog` | true | spec 040 (experimental): false = never fogged by `gfx3d::set_fog` (a marker, a sky drawn in the world; background draws are never fogged anyway; [gfx3d.md](gfx3d.md#fog-and-saturation)). The glTF converter never writes it |
 
 The shading formula and how a draw overrides a material: [gfx3d.md](gfx3d.md#materials-and-the-shading-formula).
 

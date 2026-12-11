@@ -457,7 +457,11 @@ spec; the order below is a proposal.
      `presentation.nnhs` PASS in the simulator and on Linux, [reviewed](reviews/2026-12-07-spec-040.md); on the Old 3DS XL (2026-12-08)
      `presentation.nnhs`, `presentation_bench.nnhs` (costs in gfx3d.md) and spec 026's `bench.nnhs` PASS; AC-10's
      targets not all met (the pages miss 23/600 slots mono, 81/600 stereo: the measured numbers accepted as budgets by the maintainer, 2026-12-09); the near fade's look approved on the
-     console (2026-12-10, the blended switch stays); pending: the fog and grey spikes; part B (fog, saturation) after them
+     console (2026-12-10, the blended switch stays); the fog and grey spikes passed (2026-12-11); part B implemented,
+     console checks pending (2026-12-11): `gfx3d::set_fog` (`Fog3D`, linear, `Material3D::fog` to opt out; the fog
+     unit with a shared 128-entry table in a W-buffer pass on the 3DS), `set_saturation` and
+     `DrawOptions3D::saturation` (combiner stages 3-5 on the 3DS); pages `fog` and `grey`, `fog_grey.nnhs` PASS in
+     the simulator
    - [x] [041 Stereo comfort and depth for 2D](../specs/041-stereo-comfort/spec.md): implemented, console and Linux
      checks passed (part A, 2026-12-08: D66, D67; [plan](../specs/041-stereo-comfort/plan.md),
      [tasks](../specs/041-stereo-comfort/tasks.md)): the numbers of stereo as pure functions (`gfx3d::parallax` equals

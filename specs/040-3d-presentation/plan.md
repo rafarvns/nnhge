@@ -1,6 +1,6 @@
 # Plan 040: 3D presentation: billboards, overlays, fades and blend modes
 
-Status: approved 2026-12-07 (written under the maintainer's delegation of specs 035–042; decisions D64, D65); **part A implemented, console and Linux checks passed** (console 2026-12-08; AC-10's targets not all met, the measured numbers accepted as budgets by the maintainer, 2026-12-09; the part B spikes passed on the console 2026-12-11: fog in W-buffer mode, grey with mask `0x4`)
+Status: approved 2026-12-07 (written under the maintainer's delegation of specs 035–042; decisions D64, D65); **part A implemented, console and Linux checks passed** (console 2026-12-08; AC-10's targets not all met, the measured numbers accepted as budgets by the maintainer, 2026-12-09; the part B spikes passed on the console 2026-12-11: fog in W-buffer mode, grey with mask `0x4`); **part B implemented, console checks pending** (2026-12-11, on the PC: fog by the fog unit with a shared 128-entry table in a W-buffer pass, saturation by combiner stages 3-5 with mask `0x4`; `fog_grey.nnhs` PASS in the simulator; Linux checks and the console run pending)
 Spec: [spec.md](spec.md) · Tasks: [tasks.md](tasks.md)
 
 **Part A** (spec Q9) is built now, on the PC, the Linux VM and in the 3DS code: billboards and `make_quad` (FR-1 –
@@ -451,10 +451,29 @@ Built 2026-12-07 on the PC, reviewed and checked on Linux; the console checks (s
   unscaled colour with a −½ bias); `FAIL` only at 0/128: compare the printed combiner model with the console's values
   before choosing the fallback.
 
-## Part B (later)
+## Stage 9 refinements (part B, built 2026-12-11 on branch `feat/040-part-b`)
 
-Fog (FR-8) and saturation (FR-11), the tasks of stage 9, after the console spikes of stage 8 choose each path.
-Also later, if a game asks: a 3D emitter on batched billboards; a dither near fade; multiply blending.
+- **`Draw3D::saturation` is a byte** (`round(s · 255)`, 255 = unchanged), not a float: the combiner's constant and
+  the rasteriser's mix both work in bytes, and the record stays 104 B. `DrawOptions3D::saturation` stays a float
+  (−1 = the screen's).
+- **`Pass3D` carries the fog's range and the camera's planes** (`fog`, `fog_color`, `fog_start`, `fog_end`,
+  `fog_near`, `fog_far`), not a table: each backend keeps a `raster3d::FogTable` and rebuilds it only when the range
+  changes (the 3DS from the same `fog_table.cpp`, so both read the same numbers). The 3DS builds its depth map from
+  the pass's projection (`near = P[14] / (P[10] − 1)`) and restores citro3d's defaults before citro2d draws.
+- **The rasteriser's saturation is the plan's reference** (`grey = (77r + 150g + 29b + 128) / 256`, then
+  `(grey · (255 − s) + c · s + 127) / 255`), not a model of the combiner: the console's combiners came within 2 of it in
+  the spike, inside AC-6's tolerance. The fog's mix truncates like the fog unit (the console read 230 where the model
+  gives 229 for the red probe, 199 for 200: within ±3).
+- **Order in the rasteriser**: shading → bytes → saturation → fog → cut-out and blend; with both off the bytes are
+  those of part A (every golden unchanged).
+- **The example's probes**: part B's pages probe themselves in the presentation check (`presentation probes fog:
+  PASS`, `... grey: PASS`); `kMaxPresentationProbes` 6 → 8. The bench has 10 cases (the four new ones: `fog page
+  without fog`, `fog full screen`, `saturation every draw`, `fog and grey pages`); its `pages` case still cycles part
+  A's five pages, so part A's measured numbers stay comparable.
+
+## Part B (built; later work)
+
+Fog (FR-8) and saturation (FR-11) are stage 9 above. Also later, if a game asks: a 3D emitter on batched billboards; a dither near fade; multiply blending.
 
 ## Constitution Check (after design)
 

@@ -206,8 +206,10 @@ Spec 004, [rendering.md](../architecture/rendering.md). Files: `texture_3ds.cpp`
   first `begin_3d` and `mesh_dynamic_written` flushes them from the data cache (`GSPGPU_FlushDataCache`); two meshes
   alternate by frame, so one is never written while the GPU may read it. A missing flush would show last frame's quads
   on the console only: the `billboards` page moves every frame to show it.
-- **Fog and grey, proved on the console for spec 040 part B (T8.4/T8.5, 2026-12-11)**; the spike code stays on branch
-  `spike/040-fog-grey`. Fog: `FogLut_FromArray` of a table core-side code computes, `C3D_FogGasMode(GPU_FOG,
+- **Fog and grey, proved on the console for spec 040 part B (T8.4/T8.5, 2026-12-11)**, built into the backend by part B
+  (`fog_grey_3ds.cpp`, called from `pass3d_3ds.cpp`: the fog unit only in a fogged pass, switched off per draw for a
+  material with `fog = false`; stages 3–5 only while a draw's saturation is under 255, stage 5's constant alone when
+  only the level changes; the table is `engine/platforms/shared/raster3d/fog_table.cpp`, the rasteriser's own). Fog: `FogLut_FromArray` of a table core-side code computes, `C3D_FogGasMode(GPU_FOG,
   GPU_PLAIN_DENSITY, true)` (z-flip), `C3D_FogColor` (`0x00BBGGRR`), `C3D_FogLutBind`, and the pass in W-buffer mode
   `C3D_DepthMap(false, −1/near, 0)`: the engine's PICA projection gives `z = −near·(far − d)/(far − near)`, so the depth
   is `(far − d)/(far − near)` (linear, 1 at the near plane: the reversed `GREATER` test and the 0 clear hold) and the fog

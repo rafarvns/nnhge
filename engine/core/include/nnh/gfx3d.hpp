@@ -228,12 +228,16 @@ Result<void> reserve_billboards(int max_per_frame);
 /// Misuse (no reservation, a bad value) asserts in Debug/Development and records nothing in Release. No allocation.
 void draw_billboard(Screen screen, const Billboard& billboard, const DrawOptions3D& options = {});
 /// Spec 040 FR-8 (experimental): the screen's fog from the next frame end on. Invalid values (end ≤ start, a value not
-/// finite) assert in Debug/Development and keep the previous fog. Costs nothing while `enabled` is false.
+/// finite) assert in Debug/Development and keep the previous fog. Costs nothing while `enabled` is false. Any time,
+/// per frame safe, no allocation. The bottom screen's fog is kept but unused (3D draws on the top screen only).
 void set_fog(Screen screen, const Fog3D& fog);
+/// The screen's fog as set (Fog3D{} until set_fog()). A copy; per frame safe.
 Fog3D fog(Screen screen);
 /// Spec 040 FR-11 (experimental): the screen's saturation, 0 (grey) .. 1 (its colours, the default), after lighting;
 /// a draw's DrawOptions3D::saturation ≥ 0 overrides it. Outside 0..1 or not finite asserts and keeps the previous one.
+/// Any time, per frame safe, no allocation. The bottom screen's value is kept but unused (3D on the top screen only).
 void set_saturation(Screen screen, float saturation);
+/// The screen's saturation as set (1 until set_saturation()). Per frame safe.
 float saturation(Screen screen);
 
 /// Spec 040 (experimental): the rotation that turns a make_quad() mesh at `position` to face `camera` as

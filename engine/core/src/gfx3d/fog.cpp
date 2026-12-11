@@ -3,7 +3,6 @@
 // builds the shared table from them (engine/platforms/shared/raster3d/fog_table.hpp). -ffp-contract=off.
 
 #include <bit>
-#include <cmath>
 
 #include "gfx3d/pass3d.hpp"
 #include "nnh/assert.hpp"
@@ -19,20 +18,20 @@ int screen_index(Screen s) { return s == Screen::Top ? 0 : 1; }
 
 namespace detail {
 
-void fog_to_pass(const Fog3D& fog, const Camera3D& camera, platform::Pass3D& pass) {
+void fog_to_pass(const Fog3D& fog, float near_plane, float far_plane, platform::Pass3D& pass) {
     pass.fog = fog.enabled;
     if (!fog.enabled) return;
     pass.fog_color = fog.color;
     pass.fog_start = fog.start;
     pass.fog_end = fog.end;
-    pass.fog_near = camera.near_plane;
-    pass.fog_far = camera.far_plane;
+    pass.fog_near = near_plane;
+    pass.fog_far = far_plane;
 }
 
 std::uint8_t saturation_byte(float record_saturation, float screen_saturation) {
     const float s = record_saturation >= 0.0f ? record_saturation : screen_saturation;
-    const float v = std::floor((s < 0.0f ? 0.0f : (s > 1.0f ? 1.0f : s)) * 255.0f + 0.5f);
-    return static_cast<std::uint8_t>(v);
+    const float clamped = s < 0.0f ? 0.0f : (s > 1.0f ? 1.0f : s);
+    return static_cast<std::uint8_t>(static_cast<int>(clamped * 255.0f + 0.5f)); // non-negative: truncation = floor
 }
 
 } // namespace detail

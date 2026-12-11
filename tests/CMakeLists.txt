@@ -1510,6 +1510,7 @@ target_sources(nnh_tests PRIVATE
     gfx3d/test_draw_options_check.cpp
     gfx3d/test_fades.cpp
     gfx3d/test_fog_pixels.cpp
+    gfx3d/test_fog_cases.cpp
     gfx3d/test_fog_table.cpp
     gfx3d/test_pixels_fake.cpp
     gfx3d/test_presentation_pass.cpp

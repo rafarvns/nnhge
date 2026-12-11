@@ -15,11 +15,12 @@ bool same_colour(Color a, Color b) { return a.r == b.r && a.g == b.g && a.b == b
 
 bool billboard(const DrawRecord& r) { return (r.flags & kRecordBillboard) != 0; }
 
-/// May record `b` join the run led by record `a`?
-bool joins(const DrawRecord& a, const DrawRecord& b) {
+/// May record `b` join the run led by record `a`? Saturations compare as the bytes the draws get (-1 = the screen's).
+bool joins(const DrawRecord& a, const DrawRecord& b, float screen_saturation) {
     return record_group(a) == record_group(b) && record_group(a) != DrawGroup3D::Background &&
            a.near_fade == b.near_fade && a.fade_start == b.fade_start && a.fade_end == b.fade_end &&
-           a.saturation == b.saturation && same_material(a.material, b.material);
+           saturation_byte(a.saturation, screen_saturation) == saturation_byte(b.saturation, screen_saturation) &&
+           same_material(a.material, b.material);
 }
 
 /// A run's bounds, kept so that its quantisation step (extent / 65 534) stays under 1/256 of its smallest quad: a run
@@ -98,7 +99,7 @@ void billboards_batch(State3D& g, const Order& order, const Camera3D& cam) {
             const Sphere& sphere = g.spheres[i];
             const Vec2 w = g.billboards[r.reserved].world;
             const float size = w.x < w.y ? w.x : w.y;
-            if (lead < 0 || !joins(g.records[lead], r) || !extent.fits(sphere, size)) {
+            if (lead < 0 || !joins(g.records[lead], r, g.saturation[0]) || !extent.fits(sphere, size)) {
                 lead = i;
                 g.runs[g.run_count++] = {static_cast<std::uint16_t>(n), 0, static_cast<std::uint16_t>(i)};
                 extent = {};

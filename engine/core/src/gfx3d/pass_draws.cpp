@@ -66,7 +66,7 @@ void eye_pass(State3D& g, Screen screen, const EyeView& e, int eye, const Order&
     p.eye = static_cast<std::uint8_t>(eye);
     for (int i = 0; i < 16; ++i) p.projection[i] = e.projection.m[i];
     lights_to_view(g.lighting[0], e.view, p);
-    fog_to_pass(g.fog[0], g.cameras[0], p); // spec 040 part B
+    fog_to_pass(g.fog[0], e.near_plane, g.cameras[0].far_plane, p); // spec 040 part B
     p.below_2d = below_2d;
     p.clear = clear_color(screen);
     platform::begin_3d(screen, p);

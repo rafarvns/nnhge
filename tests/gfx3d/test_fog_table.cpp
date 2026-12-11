@@ -8,6 +8,7 @@
 #include "fog_table.hpp"
 #include "gfx3d/draw_options_check.hpp"
 #include "gfx3d/gfx3d_state.hpp"
+#include "gfx3d/pass3d.hpp"
 #include "gfx3d_fixture.hpp"
 
 using namespace gfx3d_test;
@@ -193,4 +194,28 @@ NNH_TEST(billboards_of_another_saturation_or_fog_split_a_batch) {
     CHECK(last_draws(d, 3) == 3);
     CHECK(d[0]->saturation == 255 && d[1]->saturation == 0 && d[1]->material.fog && !d[2]->material.fog);
     nnh::shutdown();
+}
+
+NNH_TEST(billboards_at_the_screens_saturation_and_at_1_join) {
+    restart();
+    CHECK(nnh::gfx3d::reserve_billboards(16).ok());
+    next_frame();
+    const nnh::Material3D plain{.lit = false};
+    const nnh::Billboard b{.size = {0.4f, 0.4f}, .material = &plain};
+    for (int i = 0; i < 4; ++i) nnh::gfx3d::draw_billboard(Screen::Top, b, {.saturation = i % 2 == 0 ? -1.0f : 1.0f});
+    next_frame();
+    CHECK(nnh::gfx3d::stats().draws == 4 && nnh::gfx3d::stats().submissions == 1); // both are 255
+    nnh::shutdown();
+}
+
+NNH_TEST(saturation_byte_rounds_as_floor_of_half_up) {
+    bool same = true;
+    for (int i = 0; i <= 1 << 20; ++i) { // every 2^-20 step of 0..1, the record's value and the screen's
+        const float s = static_cast<float>(i) / static_cast<float>(1 << 20);
+        const auto want = static_cast<std::uint8_t>(std::floor(s * 255.0f + 0.5f));
+        same = same && nnh::detail::saturation_byte(s, 0.25f) == want && nnh::detail::saturation_byte(-1, s) == want;
+    }
+    CHECK(same);
+    CHECK(nnh::detail::saturation_byte(0.5f, 1) == 128 && nnh::detail::saturation_byte(-1, 0) == 0);
+    CHECK(nnh::detail::saturation_byte(2, 0) == 255 && nnh::detail::saturation_byte(-1, -3) == 0); // clamped
 }

@@ -13,7 +13,8 @@ namespace nnh::raster3d {
 
 inline constexpr int kFogEntries = 128;
 
-/// What a fogged pass needs (the contract's Pass3D fog fields): the fog's start and end and the camera's planes.
+/// What a fogged pass needs (the contract's Pass3D fog fields): the fog's start and end and the planes of the
+/// pass's projection.
 struct FogRange {
     float start = 0;
     float end = 1;        ///< > start

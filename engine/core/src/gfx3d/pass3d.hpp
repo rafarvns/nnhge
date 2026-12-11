@@ -16,7 +16,8 @@ namespace nnh::detail {
 struct EyeView {
     Mat4 view;
     Mat4 projection;
-    float offset = 0; ///< along the camera's right, world units (left eye negative)
+    float offset = 0;     ///< along the camera's right, world units (left eye negative)
+    float near_plane = 0; ///< the projection's near plane: the camera's, or spec 041's comfort depth (the fog's table)
 };
 struct Eyes {
     int count = 1;
@@ -89,9 +90,9 @@ void fold_decode(const Mat4& model_view, const float scale[3], const float offse
 /// texture draws untextured and asserts).
 void resolve_material(const Material3D& material, Color tint, platform::Material3DGpu& out);
 
-/// fog.cpp (spec 040 part B, D65): the pass's fog fields from the screen's fog and the camera's planes (fog off: the
-/// pass as before).
-void fog_to_pass(const Fog3D& fog, const Camera3D& camera, platform::Pass3D& pass);
+/// fog.cpp (spec 040 part B, D65): the pass's fog fields from the screen's fog and the planes of the eye's projection
+/// (near_plane: EyeView::near_plane, which the 3DS's depth map follows; fog off: the pass as before).
+void fog_to_pass(const Fog3D& fog, float near_plane, float far_plane, platform::Pass3D& pass);
 /// The contract's saturation of a record: its own factor (≥ 0) or else the screen's, as round(s × 255).
 std::uint8_t saturation_byte(float record_saturation, float screen_saturation);
 

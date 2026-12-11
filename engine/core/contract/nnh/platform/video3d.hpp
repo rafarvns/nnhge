@@ -84,7 +84,8 @@ struct Pass3D {
     bool below_2d = false; ///< 2D was drawn on this screen before the pass (the colour buffer isn't just the clear)
     Color clear{};         ///< the screen's clear colour
     /// Spec 040 part B (FR-8): linear fog towards `fog_color` from view depth `fog_start` to `fog_end`, through the
-    /// shared table (raster3d/fog_table.hpp) over the camera's planes `fog_near`..`fog_far`; draws whose material has
+    /// shared table (raster3d/fog_table.hpp) over `fog_near`..`fog_far`, the planes of this pass's projection (the
+    /// eye's near plane: spec 041's comfort depth when it moves it); draws whose material has
     /// `fog = false` aren't fogged. false = no fog (the pass as before).
     bool fog = false;
     Color fog_color{};

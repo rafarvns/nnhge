@@ -85,6 +85,7 @@ void fog_grey_end() {
     if (!g_fg.touched) return;
     g_fg.touched = false;
     C3D_FogGasMode(GPU_NO_FOG, GPU_PLAIN_DENSITY, false); // citro3d's defaults (C3D_Init), which citro2d expects
+    C3D_FogLutBind(nullptr);                              // no table left bound: nothing uploads it again
     C3D_DepthMap(true, -1.0f, 0.0f);
     C3D_TexEnvBufUpdate(C3D_Both, 0);
 }

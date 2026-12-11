@@ -35,6 +35,6 @@ screenshot self-check
 tap SELECT
 expect "animation bench: started, 512 animators" 20
 expect "animation bench: 512 animators avg" 700
-wait 10
+wait 30 # the bench's last frames are busy: 10 frames left the screenshot's input 1 frame late (1.0.0-rc.1 run)
 screenshot bench
 end

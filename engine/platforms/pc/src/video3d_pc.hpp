@@ -17,6 +17,9 @@ void texels3d_update(TextureHandle handle, int x, int y, int w, int h, const std
 void eyes_shutdown();
 
 /// Spec 038: 3D is on (between video3d_init() and video3d_shutdown()); measure_pc.cpp reports the eye targets' VRAM.
-bool video3d_on();
+/// Defined in measure_pc.cpp, not here: a 2D game calls region_reserved() too and must link no 3D code (spec 026 AC-9,
+/// ctest hello_links_no_3d). video3d_pc.cpp sets it.
+bool eye_targets_on();
+void set_eye_targets_on(bool on);
 
 } // namespace nnh::platform::pc

@@ -35,6 +35,16 @@ add_test(NAME count_new_nothrow COMMAND count_new_nothrow)
 set_tests_properties(count_new_nothrow PROPERTIES PASS_REGULAR_EXPRESSION "count_new nothrow: PASS"
                      ENVIRONMENT "ASAN_OPTIONS=allocator_may_return_null=1")
 
+# Spec 026 AC-9 kept by spec 038's VRAM query (found by the 1.0.0-rc.1 checklist): region_reserved() asks whether 3D
+# is on, and a 2D game must still link no 3D code. Release on the PC, as scripts/check_no_3d_symbols.sh.
+if(NNH_PLATFORM STREQUAL "pc" AND CMAKE_BUILD_TYPE STREQUAL "Release" AND CMAKE_NM AND TARGET hello)
+    add_test(NAME hello_links_no_3d
+             COMMAND ${CMAKE_COMMAND} -DNM=${CMAKE_NM} -DFILE=$<TARGET_FILE:hello>
+                     "-DFORBIDDEN=raster3d::;video3d_init;begin_3d;draw_3d;mesh_create;gfx3d::"
+                     -P ${PROJECT_SOURCE_DIR}/cmake/nnh_symbol_check.cmake)
+    set_tests_properties(hello_links_no_3d PROPERTIES PASS_REGULAR_EXPRESSION "symbol check: PASS")
+endif()
+
 # The examples' scripts in the simulator (AC-3, AC-7, AC-8): measured only, so they pass on any PC.
 if(NNH_PLATFORM STREQUAL "pc" AND NOT CMAKE_BUILD_TYPE STREQUAL "Release")
     set(_me_env "SDL_VIDEO_DRIVER=offscreen;SDL_RENDER_DRIVER=software;NNH_SIM_RENDERER=sdl;SDL_AUDIO_DRIVER=dummy")

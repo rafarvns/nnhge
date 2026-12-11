@@ -239,9 +239,13 @@ Every stage runs from `releasing.md`; each public step is marked **(OK)**.
 
 - [ ] **R1.1** Immutable releases turned on in the repository settings **(OK: the maintainer, told by the checklist)** —
   spec Q13
-- [ ] **R1.2** Dry run on `main` in preview mode, `dry_run: true` **(OK: the maintainer starts it, or an agent after his
+- [x] **R1.2** Dry run on `main` in preview mode, `dry_run: true` **(OK: the maintainer starts it, or an agent after his
   OK)**: every FR-15 asset as a workflow artifact with the right names; `gh release list` unchanged; macOS result
-  recorded — covers FR-23, AC-7
+  recorded — covers FR-23, AC-7. **Passed** 2026-12-11 (run 48849450676, on the candidate branch with R1.4's fixes,
+  the maintainer's OK): every job green, `draft` skipped; the `release` artifact holds exactly the six assets
+  (`nnhge-1.0.0-rc.1-src.tar.gz`, `nnh-1.0.0-rc.1-windows-x64.zip`, `nnh-1.0.0-rc.1-linux-x64.tar.gz`,
+  `nnhge-1.0.0-rc.1-3ds.zip`, `nnhge-1.0.0-rc.1-docs.zip`, `SHA256SUMS`, plus `notes.md`), `sha256sum -c` passes, the
+  notes link the files at `v1.0.0-rc.1`; `gh release list` empty; macOS pass
 - [ ] **R1.3** From the dry run's artifacts: Linux `nnh` `--version`/`doctor` (22.04 and 24.04 from the jobs; the VM by
   hand); Windows `nnh.exe` `--version`/`doctor` in Windows Sandbox (maintainer) with only system DLLs; the pin equals the
   archive's `SHA256SUMS` line; `nnh new demo` + `NNHGE_ENGINE_DIR` at the unpacked archive → smoke exits 0 — covers
@@ -259,13 +263,19 @@ Every stage runs from `releasing.md`; each public step is marked **(OK)**.
 
 ## R2: preparing `v1.0.0-rc.1`
 
-- [ ] **R2.1** The release issue `Release v1.0.0-rc.1` from `docs_tool.py checklist 1.0.0-rc.1` **(OK: created by the
-  maintainer, or an agent after his OK)** — covers FR-24
-- [ ] **R2.2** The candidate commit: `set_version.cmake 1.0.0-rc.1`, `CHANGELOG.md` section `[1.0.0-rc.1]` from the
-  draft and Unreleased — covers FR-5, FR-13
+- [x] **R2.1** The release issue `Release v1.0.0-rc.1` from `docs_tool.py checklist 1.0.0-rc.1` **(OK: created by the
+  maintainer, or an agent after his OK)** — covers FR-24. Issue #1 (2026-12-11, the maintainer's OK)
+- [x] **R2.2** The candidate commit: `set_version.cmake 1.0.0-rc.1`, `CHANGELOG.md` section `[1.0.0-rc.1]` from the
+  draft and Unreleased — covers FR-5, FR-13. Branch `release/1.0.0-rc.1` (17d2c28, then R1.4's and R2.3's fixes)
 - [ ] **R2.3** The full checklist on that commit (Windows, VM `final` and fuzz per Q11, the consumer project and `nnh new`
   from the source archive on Windows and Linux, audits, console runs, command length), ticked in the issue — covers
-  FR-24, AC-11
+  FR-24, AC-11. So far (2026-12-11): Windows `pc-debug` (427/427), `pc-release` (366/366), `3ds-dev`, `3ds-release`
+  with 0 warnings; release strings clean on both `hello`s. **Found:** the `pc-release` `hello` linked the simulator's
+  3D rasteriser (spec 026 AC-9 broken since spec 038: `measure_pc.cpp` asked `video3d_on()`, defined in
+  `video3d_pc.cpp`); the flag now lives in `measure_pc.cpp` (`pc::eye_targets_on()`), guarded by the new ctest
+  `hello_links_no_3d` (failed first); `check_no_3d_symbols.sh` reported "none" when devkitARM's `nm` was missing (Git
+  Bash's `DEVKITARM` is devkitPro MSYS2's path): it now finds the Windows install and exits 2 when it can't read the
+  symbols
 
 ## R3: tag, draft, publish
 

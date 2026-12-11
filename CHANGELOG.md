@@ -10,7 +10,10 @@ Added, Changed, Deprecated, Removed, Fixed, Security, and Experimental for the p
 
 ## [Unreleased]
 
-The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` until then).
+## [1.0.0-rc.1] - 2026-12-11
+
+The first release candidate of 1.0: everything the engine has, below. The final 1.0 will hold the same, plus the
+fixes found while checking this candidate and a first game made with it.
 
 ### Added
 

@@ -1,7 +1,9 @@
-# Spec 040 FR-16 (AC-10's setup), on the console: the presentation bench (UP, then Y) runs six cases of 600 frames —
+# Spec 040 FR-16 (AC-10's setup), on the console: the presentation bench (UP, then Y) runs ten cases of 600 frames —
 # 64 billboards of one texture (one submission), the same 64 as separate make_quad draws, a full-screen additive quad
-# over the ship, the background sphere and the same sphere drawn normally around the camera, then the five pages in turn
-# — mono, then again with the slider up. One line each:
+# over the ship, the background sphere and the same sphere drawn normally around the camera, part A's five pages in turn,
+# then part B's: the fog page without fog, the same with fog (the difference: fog on a full screen, target < 0.3 ms),
+# the same without fog at the screen's saturation 0.5 (every draw through three more combiner stages), and the fog and
+# grey pages in turn — mono, then again with the slider up. One line each:
 #   presentation bench: <case> avg <ms> worst <ms> missed <n>/600 sub <ms> submissions <n>
 # (sub = the "gfx submit" scope, Development builds only). Write the console's numbers into docs/api/gfx3d.md "Costs"
 # with the case and the date (AC-10's targets: 64 billboards < 0.5 ms in stereo, the background sphere no dearer than
@@ -22,6 +24,10 @@ expect "presentation bench: additive full screen avg" 700
 expect "presentation bench: background sphere avg" 700
 expect "presentation bench: sphere normal avg" 700
 expect "presentation bench: pages avg" 700
+expect "presentation bench: fog page without fog avg" 700
+expect "presentation bench: fog full screen avg" 700
+expect "presentation bench: saturation every draw avg" 700
+expect "presentation bench: fog and grey pages avg" 700
 expect "presentation bench: done" 10
 slider 1
 wait 10
@@ -33,6 +39,10 @@ expect "presentation bench: additive full screen avg" 700
 expect "presentation bench: background sphere avg" 700
 expect "presentation bench: sphere normal avg" 700
 expect "presentation bench: pages avg" 700
+expect "presentation bench: fog page without fog avg" 700
+expect "presentation bench: fog full screen avg" 700
+expect "presentation bench: saturation every draw avg" 700
+expect "presentation bench: fog and grey pages avg" 700
 expect "presentation bench: done" 10
 wait 10
 screenshot bench eyes

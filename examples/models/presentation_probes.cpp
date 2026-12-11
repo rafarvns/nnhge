@@ -2,6 +2,7 @@
 // formulas give — unlit colours as they are; additive = what is behind + colour × alpha (±3); blended = the 8-bit mix
 // (±3); a faded floor pixel = the clear colour mixed towards white by (depth − near) / near_fade at that pixel's depth
 // (±6, the console's 24-bit vertex floats); the rest ±2 (spec 026's flat tolerance). Positions come from to_screen.
+// Part B's fog and grey probes are in presentation_fog_grey.cpp.
 
 #include <cmath>
 
@@ -52,6 +53,8 @@ int presentation_probes(int page, PresentationProbe* out) {
         out[2] = {at(3, {-1, 1.5f, -4}), {255, 255, 255, 255}};
         out[3] = {at(3, {1.5f, 1.5f, -20}), kClear};
         return 4;
+    case 5: return fog_probes(out);
+    case 6: return grey_probes(out);
     default: { // sky: the cube 35 units ahead (far plane 40) over the sky; the sky in a corner; the sun
         const nnh::Camera3D c = PresentationPages::camera(4, 0);
         out[0] = {at(4, {5, 2, -5}), {255, 0, 0, 255}};

@@ -11,8 +11,8 @@
 //   bench      AC-8's workloads timed: "3d bench: <case> avg <ms> worst <ms> missed <n>/600 cpu <ms>" and a verdict;
 //              two stereo cases follow once the slider is up (tests/bench.nnhs sets it).
 //   smoke      (DOWN in the showcase) a flat cube, then (A) a lit textured one; the backend logs "3d tilt: ..." at init.
-//   presentation (UP in the showcase; spec 040) billboards, additive, overlay, nearfade and sky pages (L/R), their
-//              check (X: self-check and probes) and bench (Y); B back. MODELS_SHOT=<page> starts on a page.
+//   presentation (UP in the showcase; spec 040) billboards, additive, overlay, nearfade, sky, fog and grey pages
+//              (L/R), their check (X: self-check and probes) and bench (Y); B back. MODELS_SHOT=<page> starts on a page.
 //   comfort    (RIGHT in the showcase; spec 041) stereo comfort: a limit of 8 px, the HUD at −3 px, a 2D reticle at a
 //              drone's depth, debris passing the camera, the readout; X check, Y bench, B back. MODELS_SHOT=comfort.
 //   probe      (LEFT in the showcase; spec 038) a steady frame for the headroom probe and the frame's parts: live values

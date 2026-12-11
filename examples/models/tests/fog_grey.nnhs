@@ -1,0 +1,50 @@
+# Spec 040 part B (FR-8, FR-11, FR-13; AC-5, AC-6, AC-8, AC-9): the fog and grey pages of the presentation page.
+# X runs the presentation check (the self-check, every page's probes; part B's pages log their own verdict lines):
+#   fog   quads at view depths 4, 24 and 46 with fog 8..40 (far 50): their colour, the mix, the fog colour; two
+#         overlapping pairs drawn in both orders (the depth test in the W-buffer pass); a marker whose material has
+#         fog = false keeps its colour at 45. Wants: the fog unit's model, ±3 (the spike came within 1)
+#   grey  lit blue and orange quads at saturation 1 (the lighting formula, ±6), 0 and 0.5 (the reference saturation of
+#         what the quad at 1 read, ±3); the world at the screen's saturation 0 with the ship overriding it with 1
+# Then both pages are shown and screenshot, mono and with the slider up (both eyes), for the maintainer's yes/no: the
+# fog melts the floor and pillars into the clear colour with no band or pop; the grey page's world is grey and the ship
+# in colour.
+# PC:      nnh run models --pc --script examples/models/tests/fog_grey.nnhs
+# Console: nnh run models --script examples/models/tests/fog_grey.nnhs   (Homebrew Launcher open, press Y)
+fail-on "] E "
+fail-on "presentation: FAIL"
+fail-on "presentation probes: FAIL"
+
+wait 30
+tap UP
+expect "presentation: billboards" 20
+wait 10
+tap X
+expect "presentation: check started" 10
+expect "presentation: PASS 02D1A0A8" 30
+expect "presentation probes fog: PASS" 200
+expect "presentation probes grey: PASS" 60
+expect "presentation probes stereo: skipped (slider at 0)" 10
+
+# The pages, mono: L from the first page wraps to the last.
+wait 10
+tap L
+expect "presentation: grey" 10
+wait 20
+screenshot grey
+tap L
+expect "presentation: fog" 10
+wait 20
+screenshot fog
+
+# Stereo: fog is applied in each eye's pass.
+slider 1
+wait 20
+screenshot fog-stereo eyes
+tap R
+expect "presentation: grey" 10
+wait 20
+screenshot grey-stereo eyes
+slider off
+tap B
+expect "models: showcase" 20
+end

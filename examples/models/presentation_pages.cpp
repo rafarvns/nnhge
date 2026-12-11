@@ -1,5 +1,6 @@
-// The presentation pages (presentation_scene.hpp, spec 040 part A). Every probed surface is unlit with a plain colour,
-// so its pixel follows from the formulas (presentation_probes.cpp); textured and animated pieces sit beside them.
+// The presentation pages (presentation_scene.hpp, spec 040 part A; part B's fog and grey pages are in
+// presentation_fog_grey.cpp). Every probed surface is unlit with a plain colour, so its pixel follows from the formulas
+// (presentation_probes.cpp); textured and animated pieces sit beside them.
 
 #include <cstring>
 #include <nnh/transform.hpp>
@@ -11,7 +12,9 @@ namespace {
 
 using nnh::Screen;
 
-constexpr const char* kNames[PresentationPages::kPages] = {"billboards", "additive", "overlay", "nearfade", "sky"};
+constexpr const char* kNames[PresentationPages::kPages] = {"billboards", "additive", "overlay", "nearfade",
+                                                           "sky",        "fog",      "grey"};
+constexpr nnh::Color kClear{20, 24, 40, 255}; // the top screen's clear colour (main.cpp)
 
 nnh::Material3D unlit(nnh::Color c, nnh::AlphaMode mode = nnh::AlphaMode::Opaque) {
     return {.base_color = c, .alpha = mode, .lit = false};
@@ -35,14 +38,15 @@ bool PresentationPages::load(const World& world) {
     auto wall = nnh::make_quad({.size = {8, 5}});
     auto sky = nnh::make_sphere(1, 12, 24, {.cull_back = false});
     auto ball = nnh::make_sphere(1.5f, 16, 32);
-    if (!floor || !wall || !sky || !ball || !nnh::gfx3d::reserve_billboards(128)) return false;
+    auto quad = nnh::make_quad({.size = {1, 1}});
+    if (!floor || !wall || !sky || !ball || !quad || !nnh::gfx3d::reserve_billboards(128)) return false;
     floor_ = std::move(floor.value()), wall_ = std::move(wall.value());
-    sky_ = std::move(sky.value()), ball_ = std::move(ball.value());
+    sky_ = std::move(sky.value()), ball_ = std::move(ball.value()), quad_ = std::move(quad.value());
     return true;
 }
 
 void PresentationPages::release() {
-    floor_.reset(), wall_.reset(), sky_.reset(), ball_.reset();
+    floor_.reset(), wall_.reset(), sky_.reset(), ball_.reset(), quad_.reset();
     static_cast<void>(nnh::gfx3d::reserve_billboards(0));
 }
 
@@ -58,6 +62,12 @@ nnh::Camera3D PresentationPages::camera(int page, int t) {
     case 1:
     case 2: c.position = {nnh::sin_cos(frames(t, 0.02f)).sin * 0.5f, 0, 6}; break;
     case 3: c.position = {0, 0.3f, -static_cast<float>(t % 25) * 0.05f}; break; // the floor repeats every 1.25
+    case 5: // fog: the console spike's planes (spec 040 T8.4)
+        c.position = {0, 0, 0};
+        c.near_plane = 0.5f;
+        c.far_plane = 50;
+        break;
+    case 6: break; // grey: the default camera
     default:
         c.position = {5, 2, 30};
         c.far_plane = 40;
@@ -68,13 +78,18 @@ nnh::Camera3D PresentationPages::camera(int page, int t) {
 }
 
 void PresentationPages::draw(int page, int t) const {
+    if (page == 5) return fog(t);
     nnh::gfx3d::set_camera(Screen::Top, camera(page, t));
     nnh::gfx3d::set_lighting(Screen::Top, nnh::Lighting{});
+    nnh::gfx3d::set_fog(Screen::Top, {}); // part B's pages set their own; the others have none
+    nnh::gfx3d::set_saturation(Screen::Top, 1);
+    nnh::gfx::set_clear_color(Screen::Top, kClear);
     switch (page) {
     case 0: return billboards(t);
     case 1: return additive(t);
     case 2: return overlay(t);
     case 3: return nearfade(t);
+    case 6: return grey(t);
     default: return sky(t);
     }
 }

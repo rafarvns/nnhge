@@ -1,9 +1,11 @@
-// The presentation bench (spec 040 FR-16, AC-10's setup): six cases of 600 frames (MODELS_BENCH_FRAMES shortens them),
+// The presentation bench (spec 040 FR-16, AC-10's setup): ten cases of 600 frames (MODELS_BENCH_FRAMES shortens them),
 // stereo when the slider is up. One line each — "presentation bench: <case> avg <ms> worst <ms> missed <n>/<frames>
 // sub <ms> submissions <n>" (sub = the "gfx submit" scope, Development builds only) — then "presentation bench: done".
 // The costs go into docs/api/gfx3d.md "Costs" from the Old 3DS XL with the case and the date; no budget is judged
 // until that run sets them (AC-10's targets: 64 billboards < 0.5 ms; the background sphere ≤ the same sphere drawn
-// normally; 60 Hz on the pages).
+// normally; 60 Hz on the pages; part B: fog on a full screen adds < 0.3 ms over the same page without fog). Part B's
+// cases: the fog page without fog, with fog, without fog at the screen's saturation 0.5 (every draw through combiner
+// stages 3–5), and the fog and grey pages in turn.
 
 #include <cstdio>
 #include <cstring>
@@ -17,9 +19,12 @@ namespace {
 
 using nnh::Screen;
 
-constexpr int kCases = 6;
-constexpr const char* kCaseNames[kCases] = {"billboards 64 one texture", "quads 64 separate", "additive full screen",
-                                            "background sphere",         "sphere normal",     "pages"};
+constexpr int kCases = 10;
+constexpr const char* kCaseNames[kCases] = {"billboards 64 one texture", "quads 64 separate",
+                                            "additive full screen",      "background sphere",
+                                            "sphere normal",             "pages",
+                                            "fog page without fog",      "fog full screen",
+                                            "saturation every draw",     "fog and grey pages"};
 constexpr std::int64_t kMissedNs = 17'500'000; // a frame took longer than one vsync
 
 double ms(std::int64_t ns) { return static_cast<double>(ns) / 1e6; }
@@ -61,6 +66,9 @@ void PresentationScene::bench_update() {
 }
 
 void PresentationScene::bench_draw() {
+    nnh::gfx3d::set_fog(Screen::Top, {}); // part A's cases: no fog, full saturation, the usual clear colour
+    nnh::gfx3d::set_saturation(Screen::Top, 1);
+    nnh::gfx::set_clear_color(Screen::Top, nnh::rgb(20, 24, 40));
     nnh::Camera3D cam;
     cam.position = {0, 0, 4};
     nnh::gfx3d::set_camera(Screen::Top, cam);
@@ -93,7 +101,11 @@ void PresentationScene::bench_draw() {
                          {.material = &sky, .group = background ? nnh::DrawGroup3D::Background : nnh::DrawGroup3D::World});
         break;
     }
-    case 5: pages_.draw(frame_ % PresentationPages::kPages, frame_); break;
+    case 5: pages_.draw(frame_ % PresentationPages::kPartAPages, frame_); break; // part A's five, as measured
+    case 6:
+    case 7: pages_.fog(frame_, case_ == 7); break;
+    case 8: pages_.fog(frame_, false, 0.5f); break;
+    case 9: pages_.draw(PresentationPages::kPartAPages + frame_ % 2, frame_); break;
     default: break;
     }
     char line[64];

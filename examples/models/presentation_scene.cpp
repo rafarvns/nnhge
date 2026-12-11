@@ -37,6 +37,9 @@ void PresentationScene::on_enter() {
 void PresentationScene::on_exit() {
     quad_.reset();
     pages_.release();
+    nnh::gfx3d::set_fog(nnh::Screen::Top, {}); // part B's pages leave no fog, grey or clear colour behind
+    nnh::gfx3d::set_saturation(nnh::Screen::Top, 1);
+    nnh::gfx::set_clear_color(nnh::Screen::Top, nnh::rgb(20, 24, 40));
 }
 
 bool PresentationScene::compare(const PresentationProbe* e, int n, const char* what) {
@@ -44,14 +47,17 @@ bool PresentationScene::compare(const PresentationProbe* e, int n, const char* w
     const int answered = nnh::gfx3d::probe_results(got, n);
     if (answered < n && ++waited_ < kMaxProbeWait) return false;
     for (int i = 0; i < n && !failed_; ++i) {
-        if (answered == n && close(got[i], e[i].want, e[i].tolerance)) continue;
+        const nnh::Color want = e[i].relative >= 0 && e[i].relative < answered
+                                    ? reference_saturation(got[e[i].relative], e[i].saturation)
+                                    : e[i].want; // part B's grey probes: relative to the quad at saturation 1
+        if (answered == n && close(got[i], want, e[i].tolerance)) continue;
         failed_ = true;
         if (answered < n) {
             NNH_LOG_INFO(example, "presentation probes: FAIL %s: no answer after %d frames", what, waited_);
             break;
         }
         NNH_LOG_INFO(example, "presentation probes: FAIL %s %d,%d got %d,%d,%d want %d,%d,%d", what, e[i].at.x,
-                     e[i].at.y, got[i].r, got[i].g, got[i].b, e[i].want.r, e[i].want.g, e[i].want.b);
+                     e[i].at.y, got[i].r, got[i].g, got[i].b, want.r, want.g, want.b);
     }
     phase_ = waited_ = 0;
     return true;
@@ -92,6 +98,8 @@ void PresentationScene::update_check() {
         mode_ = Mode::Show;
         return;
     }
+    if (step_ - 1 >= PresentationPages::kPartAPages && !stereo) // part B's own verdict lines
+        NNH_LOG_INFO(example, "presentation probes %s: PASS", PresentationPages::name(step_ - 1));
     ++step_;
     if (step_ == kPages + 1) {
         NNH_LOG_INFO(example, "presentation probes: PASS");

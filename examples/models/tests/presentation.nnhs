@@ -1,7 +1,8 @@
-# Spec 040 part A (AC-8, AC-9, FR-13): the presentation pages. From the showcase, UP opens them; X runs the check: the
-# self-check (facing_rotation and to_screen over 2 000 seeded cameras: the console must print the PC's sum), then probe
-# pixels of each page's probe pose (unlit colours ±2, additive and blended ±3, the near-faded floor ±6), then, with
-# the slider up, the overlay page's reticle and marker in both eyes. Then each page is shown and screenshot (mono, and
+# Spec 040 (AC-8, AC-9, FR-13): the presentation pages (part A's five, part B's fog and grey; tests/fog_grey.nnhs is
+# part B's own check). From the showcase, UP opens them; X runs the check: the self-check (facing_rotation and
+# to_screen over 2 000 seeded cameras: the console must print the PC's sum), then probe pixels of each page's probe
+# pose (unlit colours ±2, additive and blended ±3, the near-faded floor ±6, fogged and saturated ±3), then, with the
+# slider up, the overlay page's reticle and marker in both eyes. Then each page is shown and screenshot (mono, and
 # the overlay and sky pages with the slider up) for the maintainer's yes/no.
 # PC:      nnh run models --pc --script examples/models/tests/presentation.nnhs
 # Console: nnh run models --script examples/models/tests/presentation.nnhs   (Homebrew Launcher open, press Y)
@@ -41,6 +42,19 @@ tap R
 expect "presentation: sky" 10
 wait 20
 screenshot sky
+tap R
+expect "presentation: fog" 10
+wait 20
+screenshot fog
+tap R
+expect "presentation: grey" 10
+wait 20
+screenshot grey
+tap L
+expect "presentation: fog" 10
+wait 5
+tap L
+expect "presentation: sky" 10
 
 # Stereo: the overlay's reticle and marker at their depth's parallax in each eye (probes), then pictures of both eyes.
 slider 1

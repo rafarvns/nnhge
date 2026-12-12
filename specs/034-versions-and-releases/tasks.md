@@ -283,10 +283,12 @@ Every stage runs from `releasing.md`; each public step is marked **(OK)**.
   generated, new example art byte copies). Console (Old 3DS XL): every example's `check.nnhs`, the platformer's
   `level`/`gate`/`doors`, `models` `stereo`, the generated project's smoke passed, prints looked at — the animation
   script waits 30 frames after its bench now (the screenshot came a frame late); the `audio` `.cia` from FBI starts
-  from the HOME Menu with sound; NNH Link built and ran `text` through `nnh serve`. **Open:** the pathfinding bench's
-  `sync` case at 4.869 ms over its 4.8 ms budget (3.8 ms when recorded; code unchanged since 2026-11-24, the other nine
-  cases as recorded: the maintainer decides); a Release `.3dsx` copied to the SD card (later, the maintainer);
-  immutable releases (the maintainer)
+  from the HOME Menu with sound; NNH Link built and ran `text` through `nnh serve`. The pathfinding bench's `sync` case
+  measured 4.869 ms over its 4.8 ms budget (3.8 ms when recorded); a console bisect (2026-12-12) found the code
+  unchanged and only its place moving (3.84 up to spec 037, 4.00 at 038, 4.77 at a remote-session fix that never
+  touches it); `sync_span` and `grid_cell_masked` aligned to 32 bytes: 3.86 ms (the maintainer chose aligning over a new
+  budget; [devkitpro-3ds.md](../../docs/tech/devkitpro-3ds.md#hardware-limits-design-for-old-3ds)). **Open:** a Release
+  `.3dsx` copied to the SD card (later, the maintainer); immutable releases (the maintainer)
 
 ## R3: tag, draft, publish
 

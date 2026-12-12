@@ -118,6 +118,8 @@ this candidate and a first game made with it.
 
 ### Fixed
 
+- 3DS: `PathMap::sync` had become 25 % slower on the Old 3DS (3.84 → 4.8 ms in the pathfinding bench) only because
+  other code moved it in memory; its two hot functions are now aligned to a cache line (3.86 ms).
 - 3DS: streamed music read its file through newlib's small buffer, about four times slower than needed (Old 3DS: a
   WAV stream's reads fell from 12.8 to 3.2 ms a frame). The audio bench now shows where streaming's time goes.
 - Streamed music no longer spends whole frames at once: a WAV track reads each buffer in one read, an Ogg track decodes

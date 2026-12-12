@@ -18,8 +18,10 @@ std::uint8_t weight_from(const PathWeights& w, int gx, int gy) {
     return v < 1 ? 1 : 255; // Release: clamped
 }
 
-void sync_span(detail::PathMapBlock& b, const collision::Grid& grid, const detail::CellSpan& s,
-               const PathWeights& w) {
+// Aligned to a 32-byte cache line: the Old 3DS ran this same loop at 3.84 or 4.8 ms (pathfinding bench `sync`) as
+// unrelated code moved it by a few bytes (1.0.0-rc.1, docs/tech/devkitpro-3ds.md "Code placement").
+__attribute__((aligned(32))) void sync_span(detail::PathMapBlock& b, const collision::Grid& grid,
+                                            const detail::CellSpan& s, const PathWeights& w) {
     for (int y = s.y0; y <= s.y1; ++y) {
         const int gy = b.grid_y + y;
         for (int x = s.x0; x <= s.x1; ++x) {

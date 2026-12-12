@@ -41,7 +41,9 @@ Cell masked_kind(std::uint8_t* block, Layers mask, int x, int y) {
     return result;
 }
 
-Cell grid_cell_masked(const void* context, int x, int y) {
+// Aligned to a 32-byte cache line: it is called once per cell by hot loops (PathMap::sync), whose Old 3DS time moved
+// by 25 % with this function's place (1.0.0-rc.1, docs/tech/devkitpro-3ds.md "Code placement").
+__attribute__((aligned(32))) Cell grid_cell_masked(const void* context, int x, int y) {
     const auto* slot = static_cast<const detail::GridMaskSlot*>(context);
     auto* block = const_cast<std::uint8_t*>(reinterpret_cast<const std::uint8_t*>(slot) - slot->block_offset);
     return masked_kind(block, slot->mask, x, y);

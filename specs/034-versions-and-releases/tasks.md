@@ -287,8 +287,9 @@ Every stage runs from `releasing.md`; each public step is marked **(OK)**.
   measured 4.869 ms over its 4.8 ms budget (3.8 ms when recorded); a console bisect (2026-12-12) found the code
   unchanged and only its place moving (3.84 up to spec 037, 4.00 at 038, 4.77 at a remote-session fix that never
   touches it); `sync_span` and `grid_cell_masked` aligned to 32 bytes: 3.86 ms (the maintainer chose aligning over a new
-  budget; [devkitpro-3ds.md](../../docs/tech/devkitpro-3ds.md#hardware-limits-design-for-old-3ds)). **Open:** a Release
-  `.3dsx` copied to the SD card (later, the maintainer); immutable releases (the maintainer)
+  budget; [devkitpro-3ds.md](../../docs/tech/devkitpro-3ds.md#hardware-limits-design-for-old-3ds)). A Release `.3dsx`
+  copied to the SD card opens from the Homebrew Launcher and the `.cia` from the HOME Menu (the maintainer, 2026-12-12).
+  **Open:** immutable releases (the maintainer)
 
 ## R3: tag, draft, publish
 

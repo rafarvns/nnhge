@@ -10,7 +10,7 @@ Added, Changed, Deprecated, Removed, Fixed, Security, and Experimental for the p
 
 ## [Unreleased]
 
-## [1.0.0-rc.1] - 2026-12-11
+## [1.0.0-rc.1] - 2026-12-12
 
 Everything the engine has is listed below. The final 1.0 will hold the same, plus the fixes found while checking
 this candidate and a first game made with it.

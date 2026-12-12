@@ -52,3 +52,9 @@ template's `tools/nnh/make_template_player.py` and `tests/data/sounds/make_sound
 Example Sans JP* (a subset of Noto Sans JP, SIL Open Font License 1.1, its licence packed with the game:
 [fonts/README.md](../../examples/localization/fonts/README.md)). NNH Link has no assets (the built-in font). No Nintendo
 material.
+
+The 1.0.0-rc.1 audit (2026-12-11) found the same picture: the sounds added since (the audio example's speech lines,
+wind, `memory.ogg` and bench tracks, the dialogue example's voices) are made by `examples/audio/make_sounds.py` and
+`examples/dialogue/make_sounds.py`; the rail example's models and `art/ship.png` are byte-identical copies of the models
+example's, and the text example's fonts (with the OFL licence file) of the localization example's; stb_vorbis is still
+unmodified (core's `stb_vorbis_unit.c` includes it), and no library was added.

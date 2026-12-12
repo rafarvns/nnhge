@@ -19,8 +19,8 @@
 #define NNH_VERSION_MAJOR 1
 #define NNH_VERSION_MINOR 0
 #define NNH_VERSION_PATCH 0
-#define NNH_VERSION_LABEL "dev"
-#define NNH_VERSION_STRING "1.0.0-dev"
+#define NNH_VERSION_LABEL "rc.1"
+#define NNH_VERSION_STRING "1.0.0-rc.1"
 
 /// One comparable integer for a version: `major * 1000000 + minor * 1000 + patch` (minor and patch stay below
 /// 1000).

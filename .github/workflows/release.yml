@@ -131,8 +131,13 @@ jobs:
         with:
           name: source
           path: out
-      - name: Build tools (GCC 12 of Ubuntu 22.04, plan question 7)
-        run: sudo apt-get update && sudo apt-get install -y ninja-build g++-12
+      - name: Build tools (GCC 12 of Ubuntu 22.04, plan question 7) and SDL3's build dependencies (as tests-linux)
+        run: >
+          sudo apt-get update && sudo apt-get install -y ninja-build g++-12
+          libasound2-dev libpulse-dev libaudio-dev libfribidi-dev libjack-dev libsndio-dev
+          libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev
+          libxkbcommon-dev libdrm-dev libgbm-dev libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev
+          libdbus-1-dev libibus-1.0-dev libudev-dev libpipewire-0.3-dev libwayland-dev libdecor-0-dev liburing-dev
       - name: Prebuilt nnh (static C++ runtime, glibc 2.35)
         run: |
           git fetch --tags --force origin
@@ -232,14 +237,23 @@ jobs:
 
   three-ds:
     needs: [check, source]
-    runs-on: ubuntu-22.04
+    # On the runner, not in the image: the image's Debian 12 (glibc 2.36) can't run the prebuilt makerom and bannertool
+    # (glibc 2.38) that make the .cia files and banners, so devkitPro is copied out of the pinned image (as on the build
+    # VM). A change of image records the new tool versions in docs/tech/cmake.md (CI).
+    runs-on: ubuntu-24.04
     env:
       RELEASE_REF: ${{ needs.check.outputs.ref }}
       RELEASE_MODE: ${{ needs.check.outputs.mode }}
-    container: devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5 # 20260610
+      DKP_IMAGE: devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5 # 20260610
     steps:
-      - name: Build tools (git before the checkout, so it is a repository; a host compiler for nnh-assetc)
-        run: apt-get update && apt-get install -y git ninja-build cmake g++ python3
+      - name: devkitPro from the pinned image; build tools (a host compiler for nnh-assetc)
+        run: |
+          docker create --name dkp "$DKP_IMAGE" > /dev/null
+          docker export dkp | sudo tar -x -C / opt/devkitpro # docker cp refuses its links that point out of the folder
+          docker rm dkp > /dev/null
+          { echo "DEVKITPRO=/opt/devkitpro"; echo "DEVKITARM=/opt/devkitpro/devkitARM"; } >> "$GITHUB_ENV"
+          echo "/opt/devkitpro/tools/bin" >> "$GITHUB_PATH"
+          sudo apt-get update && sudo apt-get install -y ninja-build
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: ${{ needs.check.outputs.sha }}
@@ -253,7 +267,6 @@ jobs:
         env:
           NNH_HOST_CXX: g++
         run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git fetch --tags --force origin
           sh scripts/release/build_3ds.sh --ref "$RELEASE_REF" --out out --"$RELEASE_MODE" --repo "$GITHUB_REPOSITORY"
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5

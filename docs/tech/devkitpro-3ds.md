@@ -60,6 +60,15 @@ Always leave through `aptMainLoop()` returning false or the game's own exit; nev
   [plan 019](../../specs/019-collision-layers-and-queries/plan.md#console-bench-refinement)). Check the disassembly
   (`arm-none-eabi-objdump -dr` of a `3ds-dev` object) for `vmrs`, `memset`/`memcpy` calls, `__aeabi_*` helpers
   (64-bit conversions, divisions: the ARM11 has no integer divide) and `floorf`/`ceilf` calls (VFPv2 can't round).
+- **Code placement.** A tight loop's Old 3DS time depends on where the linker puts it, not only on its instructions.
+  The pathfinding bench's `sync` (spec 025) measured 3.84 ms, then 4.00, then 4.77–4.87 ms across merges that never
+  touched it: the disassembly of `sync_span` and `grid_cell_masked` was identical, only their addresses moved (by 88
+  bytes in the last step, from a change to the remote session). Aligning both to a 32-byte cache line
+  (`__attribute__((aligned(32)))`, `map_sync.cpp`, `map_filtered_grid.cpp`) brought it back to 3.86 ms
+  (1.0.0-rc.1, 2026-12-12). When a console bench moves with no change to its code, compare the hot symbols'
+  addresses (`arm-none-eabi-nm -C` of the `.elf`) before looking for a cause in the code; align the hot functions
+  (and keep a file-local one out of line with `noinline`, or the alignment has nothing to apply to) rather than raising
+  the budget. Whether the cost is cache misses or fetch and branch-prediction effects was not measured.
 
 ## 2D drawing (what our backend does)
 

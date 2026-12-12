@@ -481,8 +481,16 @@ tab (CI → Run workflow) before releases or when a Linux/container check is nee
 verification happens locally (Windows: PC + 3DS presets) and on the homelab build VM (Linux).
 
 `.github/workflows/ci.yml`: `docs` (broken links, layering check), `pc-linux` (installs SDL deps,
-builds, `ctest`, runs `hello` headless with `SDL_VIDEO_DRIVER=offscreen`) and `nintendo-3ds` (container
-`devkitpro/devkitarm`, uploads `.3dsx`). Job ids must start with a letter.
+builds, `ctest`, runs `hello` headless with `SDL_VIDEO_DRIVER=offscreen`) and `nintendo-3ds` (devkitPro
+from the `devkitpro/devkitarm` image, uploads `.3dsx`). Job ids must start with a letter.
+
+**The 3DS jobs don't run in the devkitPro image** (found by the first release dry run, 2026-12-11): the image is Debian
+12 (glibc 2.36), and the prebuilt `makerom` and `bannertool` that make the `.cia` files and banners
+([nnh_fetch_ctr_tools.cmake](../../cmake/nnh_fetch_ctr_tools.cmake)) need glibc 2.38, so `audio.bnr` and
+`nnh-link.bnr` fail inside it. `ci.yml`'s `nintendo-3ds` and `release.yml`'s `three-ds` run on `ubuntu-24.04` and copy
+`/opt/devkitpro` out of the pinned image (`docker create` + `docker export | tar`, as on the build VM; `docker cp` refuses a pacman link that points out of
+the folder), then set `DEVKITPRO` and
+`DEVKITARM`. `check_workflows.sh` refuses a `container: devkitpro/...` line.
 
 **The devkitPro image is pinned by digest** (spec 034 FR-26), the same in `ci.yml` and `release.yml`:
 `devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5`, the tag `20260610`

@@ -239,24 +239,57 @@ Every stage runs from `releasing.md`; each public step is marked **(OK)**.
 
 - [ ] **R1.1** Immutable releases turned on in the repository settings **(OK: the maintainer, told by the checklist)** —
   spec Q13
-- [ ] **R1.2** Dry run on `main` in preview mode, `dry_run: true` **(OK: the maintainer starts it, or an agent after his
+- [x] **R1.2** Dry run on `main` in preview mode, `dry_run: true` **(OK: the maintainer starts it, or an agent after his
   OK)**: every FR-15 asset as a workflow artifact with the right names; `gh release list` unchanged; macOS result
-  recorded — covers FR-23, AC-7
+  recorded — covers FR-23, AC-7. **Passed** 2026-12-11 (run 48849450676, on the candidate branch with R1.4's fixes,
+  the maintainer's OK): every job green, `draft` skipped; the `release` artifact holds exactly the six assets
+  (`nnhge-1.0.0-rc.1-src.tar.gz`, `nnh-1.0.0-rc.1-windows-x64.zip`, `nnh-1.0.0-rc.1-linux-x64.tar.gz`,
+  `nnhge-1.0.0-rc.1-3ds.zip`, `nnhge-1.0.0-rc.1-docs.zip`, `SHA256SUMS`, plus `notes.md`), `sha256sum -c` passes, the
+  notes link the files at `v1.0.0-rc.1`; `gh release list` empty; macOS pass
 - [ ] **R1.3** From the dry run's artifacts: Linux `nnh` `--version`/`doctor` (22.04 and 24.04 from the jobs; the VM by
   hand); Windows `nnh.exe` `--version`/`doctor` in Windows Sandbox (maintainer) with only system DLLs; the pin equals the
   archive's `SHA256SUMS` line; `nnh new demo` + `NNHGE_ENGINE_DIR` at the unpacked archive → smoke exits 0 — covers
   FR-17, FR-18, AC-8, AC-9
-- [ ] **R1.4** Fixes from R1 (a script bug starts with a failing test in `test_scripts.sh`), re-run R1.2 **(OK)**
+- [ ] **R1.4** Fixes from R1 (a script bug starts with a failing test in `test_scripts.sh`), re-run R1.2 **(OK)**.
+  First dry run (2026-12-11, run 48843289110, on the candidate branch `release/1.0.0-rc.1`: a preview needs a candidate
+  version, so `main`'s `1.0.0-dev` was refused first): `check`, `source`, `docs`, `tests-linux`, `nnh-windows`,
+  `nnh-macos` passed; `nnh-linux` failed (SDL3's configure: no `libxcursor-dev`; the job now installs `tests-linux`'s
+  SDL3 dependencies) and `three-ds` failed (`audio.bnr`, `nnh-link.bnr`: the image's glibc 2.36 can't run the prebuilt
+  `bannertool`/`makerom`, which need 2.38; the 3DS jobs of both workflows now copy `/opt/devkitpro` out of the pinned
+  image on `ubuntu-24.04`, and `check_workflows.sh` refuses a devkitPro `container:`, tested first in
+  `test_workflows.sh`). Lessons from the reruns: a dry run of a changed workflow starts with `gh workflow run
+  release.yml --ref <branch>` (without it GitHub runs the default branch's file on the given ref); `docker cp` refuses
+  a pacman link in `/opt/devkitpro` that points out of the folder, so the copy is `docker export | tar`
 
 ## R2: preparing `v1.0.0-rc.1`
 
-- [ ] **R2.1** The release issue `Release v1.0.0-rc.1` from `docs_tool.py checklist 1.0.0-rc.1` **(OK: created by the
-  maintainer, or an agent after his OK)** — covers FR-24
-- [ ] **R2.2** The candidate commit: `set_version.cmake 1.0.0-rc.1`, `CHANGELOG.md` section `[1.0.0-rc.1]` from the
-  draft and Unreleased — covers FR-5, FR-13
+- [x] **R2.1** The release issue `Release v1.0.0-rc.1` from `docs_tool.py checklist 1.0.0-rc.1` **(OK: created by the
+  maintainer, or an agent after his OK)** — covers FR-24. Issue #1 (2026-12-11, the maintainer's OK)
+- [x] **R2.2** The candidate commit: `set_version.cmake 1.0.0-rc.1`, `CHANGELOG.md` section `[1.0.0-rc.1]` from the
+  draft and Unreleased — covers FR-5, FR-13. Branch `release/1.0.0-rc.1` (17d2c28, then R1.4's and R2.3's fixes)
 - [ ] **R2.3** The full checklist on that commit (Windows, VM `final` and fuzz per Q11, the consumer project and `nnh new`
   from the source archive on Windows and Linux, audits, console runs, command length), ticked in the issue — covers
-  FR-24, AC-11
+  FR-24, AC-11. So far (2026-12-11): Windows `pc-debug` (427/427), `pc-release` (366/366), `3ds-dev`, `3ds-release`
+  with 0 warnings; release strings clean on both `hello`s. **Found:** the `pc-release` `hello` linked the simulator's
+  3D rasteriser (spec 026 AC-9 broken since spec 038: `measure_pc.cpp` asked `video3d_on()`, defined in
+  `video3d_pc.cpp`); the flag now lives in `measure_pc.cpp` (`pc::eye_targets_on()`), guarded by the new ctest
+  `hello_links_no_3d` (failed first); `check_no_3d_symbols.sh` reported "none" when devkitARM's `nm` was missing (Git
+  Bash's `DEVKITARM` is devkitPro MSYS2's path): it now finds the Windows install and exits 2 when it can't read the
+  symbols. Then: VM `final` passed (GCC 14, 32-bit, ASan 4862/0; assetc and `nnh` tool under ASan; consumer and `nnh
+  new`; source archive reproducible); every fuzz target 5 min, no crash; build budgets in the ROADMAP (edit → simulator
+  1.8 s, → `.3dsx` 3.5 s); the consumer project (`PASS D99E1764`) and `nnh new demo` (smoke PASS, console smoke PASS on
+  Windows) from the unpacked source archive with the preview `nnh`, on Windows and Linux; command length 9.6 % (engine),
+  12.6 % (consumer, generated project); the licence and asset audit (third-party.md, no new library, new sounds
+  generated, new example art byte copies). Console (Old 3DS XL): every example's `check.nnhs`, the platformer's
+  `level`/`gate`/`doors`, `models` `stereo`, the generated project's smoke passed, prints looked at — the animation
+  script waits 30 frames after its bench now (the screenshot came a frame late); the `audio` `.cia` from FBI starts
+  from the HOME Menu with sound; NNH Link built and ran `text` through `nnh serve`. The pathfinding bench's `sync` case
+  measured 4.869 ms over its 4.8 ms budget (3.8 ms when recorded); a console bisect (2026-12-12) found the code
+  unchanged and only its place moving (3.84 up to spec 037, 4.00 at 038, 4.77 at a remote-session fix that never
+  touches it); `sync_span` and `grid_cell_masked` aligned to 32 bytes: 3.86 ms (the maintainer chose aligning over a new
+  budget; [devkitpro-3ds.md](../../docs/tech/devkitpro-3ds.md#hardware-limits-design-for-old-3ds)). A Release `.3dsx`
+  copied to the SD card opens from the Homebrew Launcher and the `.cia` from the HOME Menu (the maintainer, 2026-12-12).
+  **Open:** immutable releases (the maintainer)
 
 ## R3: tag, draft, publish
 

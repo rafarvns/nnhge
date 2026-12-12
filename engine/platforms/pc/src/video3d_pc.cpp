@@ -74,6 +74,7 @@ bool video3d_init(const Video3DConfig&) {
     SDL_SetTextureBlendMode(g->picture, SDL_BLENDMODE_NONE);
     SDL_SetTextureScaleMode(g->picture, SDL_SCALEMODE_NEAREST);
     g->ready = true;
+    pc::set_eye_targets_on(true);
     return true;
 }
 
@@ -83,9 +84,8 @@ void video3d_shutdown() {
     SDL_DestroyTexture(g->picture);
     delete g;
     g = nullptr;
+    pc::set_eye_targets_on(false);
 }
-
-bool pc::video3d_on() { return g != nullptr; }
 
 const char* video3d_self_test() { return "3d tilt: PASS (simulator: no rotated screen to match)"; }
 

@@ -10,7 +10,10 @@ Added, Changed, Deprecated, Removed, Fixed, Security, and Experimental for the p
 
 ## [Unreleased]
 
-The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` until then).
+## [1.0.0-rc.1] - 2026-12-12
+
+Everything the engine has is listed below. The final 1.0 will hold the same, plus the fixes found while checking
+this candidate and a first game made with it.
 
 ### Added
 
@@ -98,7 +101,6 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
 - A data type over 16 KiB is now refused by the build's schema step, with its size, the limit and its three largest
   members, instead of a compile error without numbers; `data.md` lists the size of every field kind
   ([data.md](docs/api/data.md#sizes); spec [042](specs/042-3d-motion-and-collision/spec.md)).
-
 - `nnh::mem::region_stats(MemRegion::Vram)` now includes the render targets the engine holds in video memory (under the
   engine tag `targets`): on the console it read 0 before; the simulator reports the console's numbers
   ([memory.md](docs/api/memory.md#what-each-region-s-stats-count); spec [038](specs/038-measuring-a-frame/spec.md)).
@@ -116,6 +118,8 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
 
 ### Fixed
 
+- 3DS: `PathMap::sync` had become about 25 % slower on the Old 3DS (3.84 → 4.87 ms in the pathfinding bench) only because
+  other code moved it in memory; its two hot functions are now aligned to a cache line (3.86 ms).
 - 3DS: streamed music read its file through newlib's small buffer, about four times slower than needed (Old 3DS: a
   WAV stream's reads fell from 12.8 to 3.2 ms a frame). The audio bench now shows where streaming's time goes.
 - Streamed music no longer spends whole frames at once: a WAV track reads each buffer in one read, an Ogg track decodes
@@ -131,7 +135,6 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
   an Ogg 16 kHz track's from 11.3 to 2.81 ms, and an Ogg 32 kHz track's from 15.4 to 7.8 ms (its decoding).
 - `load_sound` of an Ogg Vorbis file larger than 16 KB read its file bytes through a pointer that was no longer valid
   while decoding (it usually worked by luck); found by AddressSanitizer with spec 035's tests.
-
 - 3DS: after a 3D pass whose last draw was an opaque or cut-out material, the 2D drawn later on both screens (text,
   sprites with transparent pixels) lost its transparency for as long as 3D passes kept ending that way: text showed as
   solid blocks. The 3D pass now restores citro2d's blending ([devkitpro-3ds.md](docs/tech/devkitpro-3ds.md)).
@@ -181,14 +184,14 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
   parallax in the new `<nnh/stereo.hpp>` (`set_layer_parallax`, `ParallaxScope`, `eye_shift`)
   ([stereo.md](docs/api/stereo.md), [gfx3d.md](docs/api/gfx3d.md#comfort), guide
   [models](docs/guides/models.md#comfortable-stereo); spec [041](specs/041-stereo-comfort/spec.md) part A; console
-  checks pending). Stable from this release: `screenshot NAME anaglyph` in `.nnhs` scripts (an anaglyph and a
+  checks passed). Stable from this release: `screenshot NAME anaglyph` in `.nnhs` scripts (an anaglyph and a
   side-by-side pair of the top screen) and `nnh run --pc --eye left|right|anaglyph`.
 - Cheap static 2D: a text cache (`<nnh/text_cache.hpp>`: `TextCache`, `CachedText`) that keeps a piece of text as
   coverage in pages it made once and draws it as one quad per line, with the pixels `draw_text` gives (any colour at
   the draw, pages of a wrapped text, languages and hot-reloaded fonts followed, glyphs when full), and textures made
   and changed in code (`<nnh/texture_pixels.hpp>`: `create_texture`, `update_texture`, `texture_pixel_stats`)
   ([text-cache.md](docs/api/text-cache.md), [texture-pixels.md](docs/api/texture-pixels.md); spec
-  [039](specs/039-cached-text-and-dynamic-textures/spec.md) part A; console checks pending). Stable from this release:
+  [039](specs/039-cached-text-and-dynamic-textures/spec.md) part A; console checks passed). Stable from this release:
   `expect-same-picture NAME_A NAME_B` in `.nnhs` scripts (two different screenshots, each taken once). `nnh::mem` counts 47 tags apart (was 31).
 - Measuring a frame: the engine's frame meter and its 60 Hz verdict (`profile::FrameMeter`: frames rounded to whole
   display slots, slots lost, late frames, stalls; "measured only" in the simulator and in Debug builds), the headroom
@@ -197,7 +200,7 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
   (`nnh_add_game(... COUNT_NEW)` or `profile::note_new()`; `new_calls_last_frame`, `new_calls`), the VRAM the platform
   holds (`mem::region_reserved`, `engine_targets_tag`), the overlay's Frame page, and a report of each converted model's
   numbers in the build folder (`nnh-assetc mesh --report`) ([profile.md](docs/api/profile.md),
-  [memory.md](docs/api/memory.md); spec [038](specs/038-measuring-a-frame/spec.md) part A; console checks pending).
+  [memory.md](docs/api/memory.md); spec [038](specs/038-measuring-a-frame/spec.md) part A; console checks passed).
   Stable from this release: the `.nnhs` line `headroom [window N] [grid MS] [strict] [expect >= MS] [within N]`, the
   typed `headroom` command of `nnh run`, and the `nnh_add_game()` keyword `COUNT_NEW`.
 - 3D motion and collision: curves through the game's points moved along by distance with a tested accuracy (`Curve3`:
@@ -206,7 +209,7 @@ The first release, 1.0, will hold everything below (`main` says `1.0.0-dev` unti
   spheres (`<nnh/collision3d.hpp>`; `Sphere` and `Aabb3` moved there from `<nnh/mesh.hpp>`, which includes it),
   `Vec3` and `Quat` tweens, and `nnh::Vec3` fields and `data::MeshRef` model references in data assets
   ([curve.md](docs/api/curve.md), [collision3d.md](docs/api/collision3d.md), [tween.md](docs/api/tween.md#3d-values),
-  [data.md](docs/api/data.md); spec [042](specs/042-3d-motion-and-collision/spec.md) part A; console checks pending).
+  [data.md](docs/api/data.md); spec [042](specs/042-3d-motion-and-collision/spec.md) part A; console checks passed).
   Stable from this release: the written forms `at = [x, y, z]` and `model = "models/drone"` in data files.
 - Live values: tunables and watches on the debug overlay and through `nnh run` ([live.md](docs/api/live.md); spec
   [030](specs/030-live-values/spec.md)).

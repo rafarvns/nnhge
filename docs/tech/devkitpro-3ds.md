@@ -67,7 +67,8 @@ Always leave through `aptMainLoop()` returning false or the game's own exit; nev
   (`__attribute__((aligned(32)))`, `map_sync.cpp`, `map_filtered_grid.cpp`) brought it back to 3.86 ms
   (1.0.0-rc.1, 2026-12-12). When a console bench moves with no change to its code, compare the hot symbols'
   addresses (`arm-none-eabi-nm -C` of the `.elf`) before looking for a cause in the code; align the hot functions
-  rather than raising the budget.
+  (and keep a file-local one out of line with `noinline`, or the alignment has nothing to apply to) rather than raising
+  the budget. Whether the cost is cache misses or fetch and branch-prediction effects was not measured.
 
 ## 2D drawing (what our backend does)
 
